@@ -1,0 +1,2937 @@
+{
+ "generated_by": "oracle/model_unions.py",
+ "rows_dir": "build/rows",
+ "per_edge": [
+  {
+   "model": "AudioLDM-L-Full",
+   "benchmark": "audiocaps_test",
+   "edge_id": 89,
+   "train_split": "audioset_balanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio only",
+   "affected": 0
+  },
+  {
+   "model": "AudioLDM-L-Full",
+   "benchmark": "audiocaps_test",
+   "edge_id": 89,
+   "train_split": "audioset_unbalanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio only",
+   "affected": 975
+  },
+  {
+   "model": "AudioLDM-L-Full",
+   "benchmark": "audiocaps_test",
+   "edge_id": 90,
+   "train_split": "audiocaps_train",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio only",
+   "affected": 0
+  },
+  {
+   "model": "AudioLDM-L-Full",
+   "benchmark": "audiocaps_test",
+   "edge_id": 90,
+   "train_split": "audiocaps_val",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio only",
+   "affected": 0
+  },
+  {
+   "model": "CAV-MAE",
+   "benchmark": "audioset_eval",
+   "edge_id": 99,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "self-supervised",
+   "affected": 0
+  },
+  {
+   "model": "CAV-MAE",
+   "benchmark": "audioset_eval",
+   "edge_id": 99,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "self-supervised",
+   "affected": 0
+  },
+  {
+   "model": "CAV-MAE",
+   "benchmark": "audioset_eval",
+   "edge_id": 100,
+   "train_split": "vggsound_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 459
+  },
+  {
+   "model": "CAV-MAE",
+   "benchmark": "audioset_eval",
+   "edge_id": 101,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "CAV-MAE",
+   "benchmark": "vggsound_test",
+   "edge_id": 99,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "self-supervised",
+   "affected": 19
+  },
+  {
+   "model": "CAV-MAE",
+   "benchmark": "vggsound_test",
+   "edge_id": 99,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "self-supervised",
+   "affected": 331
+  },
+  {
+   "model": "CAV-MAE",
+   "benchmark": "vggsound_test",
+   "edge_id": 100,
+   "train_split": "vggsound_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 6
+  },
+  {
+   "model": "CAV-MAE",
+   "benchmark": "vggsound_test",
+   "edge_id": 101,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 19
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "audioset_eval",
+   "edge_id": 109,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "audioset_eval",
+   "edge_id": 109,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "audioset_eval",
+   "edge_id": 110,
+   "train_split": "wavcaps_as",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 15867
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "audioset_eval",
+   "edge_id": 111,
+   "train_split": "wavcaps_as",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 15867
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "audioset_eval",
+   "edge_id": 112,
+   "train_split": "wavcaps_fs",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "esc50",
+   "edge_id": 109,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "esc50",
+   "edge_id": 109,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "esc50",
+   "edge_id": 110,
+   "train_split": "wavcaps_as",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "esc50",
+   "edge_id": 111,
+   "train_split": "wavcaps_as",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "esc50",
+   "edge_id": 112,
+   "train_split": "wavcaps_fs",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 1676
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 109,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 109,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 110,
+   "train_split": "wavcaps_as",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 111,
+   "train_split": "wavcaps_as",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 112,
+   "train_split": "wavcaps_fs",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 7755
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "vggsound_test",
+   "edge_id": 109,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 19
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "vggsound_test",
+   "edge_id": 109,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 331
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "vggsound_test",
+   "edge_id": 110,
+   "train_split": "wavcaps_as",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 5743
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "vggsound_test",
+   "edge_id": 111,
+   "train_split": "wavcaps_as",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 5743
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "vggsound_test",
+   "edge_id": 112,
+   "train_split": "wavcaps_fs",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audiocaps_test",
+   "edge_id": 70,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audiocaps_test",
+   "edge_id": 70,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 975
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audiocaps_test",
+   "edge_id": 71,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audiocaps_test",
+   "edge_id": 71,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 975
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audiocaps_test",
+   "edge_id": 72,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audiocaps_test",
+   "edge_id": 72,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 975
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audiocaps_test",
+   "edge_id": 73,
+   "train_split": "vggsound_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 146
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audiocaps_test",
+   "edge_id": 74,
+   "train_split": "fsd50k_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audiocaps_test",
+   "edge_id": 75,
+   "train_split": "fsd50k_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audiocaps_test",
+   "edge_id": 76,
+   "train_split": "audiocaps_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audiocaps_test",
+   "edge_id": 77,
+   "train_split": "audiocaps_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audiocaps_test",
+   "edge_id": 78,
+   "train_split": "clotho_dev",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audiocaps_test",
+   "edge_id": 79,
+   "train_split": "clotho_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audiocaps_test",
+   "edge_id": 80,
+   "train_split": "wavcaps_fs",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audiocaps_test",
+   "edge_id": 82,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audiocaps_test",
+   "edge_id": 82,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 975
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audioset_eval",
+   "edge_id": 70,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audioset_eval",
+   "edge_id": 70,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audioset_eval",
+   "edge_id": 71,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audioset_eval",
+   "edge_id": 71,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audioset_eval",
+   "edge_id": 72,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audioset_eval",
+   "edge_id": 72,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audioset_eval",
+   "edge_id": 73,
+   "train_split": "vggsound_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 459
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audioset_eval",
+   "edge_id": 74,
+   "train_split": "fsd50k_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audioset_eval",
+   "edge_id": 75,
+   "train_split": "fsd50k_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audioset_eval",
+   "edge_id": 76,
+   "train_split": "audiocaps_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audioset_eval",
+   "edge_id": 77,
+   "train_split": "audiocaps_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audioset_eval",
+   "edge_id": 78,
+   "train_split": "clotho_dev",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audioset_eval",
+   "edge_id": 79,
+   "train_split": "clotho_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audioset_eval",
+   "edge_id": 80,
+   "train_split": "wavcaps_fs",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audioset_eval",
+   "edge_id": 82,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audioset_eval",
+   "edge_id": 82,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "clotho_eval",
+   "edge_id": 70,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "clotho_eval",
+   "edge_id": 70,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "clotho_eval",
+   "edge_id": 71,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "clotho_eval",
+   "edge_id": 71,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "clotho_eval",
+   "edge_id": 72,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "clotho_eval",
+   "edge_id": 72,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "clotho_eval",
+   "edge_id": 73,
+   "train_split": "vggsound_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "clotho_eval",
+   "edge_id": 74,
+   "train_split": "fsd50k_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 54
+  },
+  {
+   "model": "LTU",
+   "benchmark": "clotho_eval",
+   "edge_id": 75,
+   "train_split": "fsd50k_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 15
+  },
+  {
+   "model": "LTU",
+   "benchmark": "clotho_eval",
+   "edge_id": 76,
+   "train_split": "audiocaps_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "clotho_eval",
+   "edge_id": 77,
+   "train_split": "audiocaps_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "clotho_eval",
+   "edge_id": 78,
+   "train_split": "clotho_dev",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 1
+  },
+  {
+   "model": "LTU",
+   "benchmark": "clotho_eval",
+   "edge_id": 79,
+   "train_split": "clotho_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 2
+  },
+  {
+   "model": "LTU",
+   "benchmark": "clotho_eval",
+   "edge_id": 80,
+   "train_split": "wavcaps_fs",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 917
+  },
+  {
+   "model": "LTU",
+   "benchmark": "clotho_eval",
+   "edge_id": 82,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "clotho_eval",
+   "edge_id": 82,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "esc50",
+   "edge_id": 70,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "esc50",
+   "edge_id": 70,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "esc50",
+   "edge_id": 71,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "esc50",
+   "edge_id": 71,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "esc50",
+   "edge_id": 72,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "esc50",
+   "edge_id": 72,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "esc50",
+   "edge_id": 73,
+   "train_split": "vggsound_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "esc50",
+   "edge_id": 74,
+   "train_split": "fsd50k_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 399
+  },
+  {
+   "model": "LTU",
+   "benchmark": "esc50",
+   "edge_id": 75,
+   "train_split": "fsd50k_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 60
+  },
+  {
+   "model": "LTU",
+   "benchmark": "esc50",
+   "edge_id": 76,
+   "train_split": "audiocaps_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "esc50",
+   "edge_id": 77,
+   "train_split": "audiocaps_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "esc50",
+   "edge_id": 78,
+   "train_split": "clotho_dev",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 94
+  },
+  {
+   "model": "LTU",
+   "benchmark": "esc50",
+   "edge_id": 79,
+   "train_split": "clotho_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 27
+  },
+  {
+   "model": "LTU",
+   "benchmark": "esc50",
+   "edge_id": 80,
+   "train_split": "wavcaps_fs",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 1676
+  },
+  {
+   "model": "LTU",
+   "benchmark": "esc50",
+   "edge_id": 82,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "esc50",
+   "edge_id": 82,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 70,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 70,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 71,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 71,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 72,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 72,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 73,
+   "train_split": "vggsound_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 74,
+   "train_split": "fsd50k_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 75,
+   "train_split": "fsd50k_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 76,
+   "train_split": "audiocaps_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 77,
+   "train_split": "audiocaps_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 78,
+   "train_split": "clotho_dev",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 137
+  },
+  {
+   "model": "LTU",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 79,
+   "train_split": "clotho_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 31
+  },
+  {
+   "model": "LTU",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 80,
+   "train_split": "wavcaps_fs",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 7755
+  },
+  {
+   "model": "LTU",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 82,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 82,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "vggsound_test",
+   "edge_id": 70,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 19
+  },
+  {
+   "model": "LTU",
+   "benchmark": "vggsound_test",
+   "edge_id": 70,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 331
+  },
+  {
+   "model": "LTU",
+   "benchmark": "vggsound_test",
+   "edge_id": 71,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 19
+  },
+  {
+   "model": "LTU",
+   "benchmark": "vggsound_test",
+   "edge_id": 71,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 331
+  },
+  {
+   "model": "LTU",
+   "benchmark": "vggsound_test",
+   "edge_id": 72,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 19
+  },
+  {
+   "model": "LTU",
+   "benchmark": "vggsound_test",
+   "edge_id": 72,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 331
+  },
+  {
+   "model": "LTU",
+   "benchmark": "vggsound_test",
+   "edge_id": 73,
+   "train_split": "vggsound_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 6
+  },
+  {
+   "model": "LTU",
+   "benchmark": "vggsound_test",
+   "edge_id": 74,
+   "train_split": "fsd50k_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "vggsound_test",
+   "edge_id": 75,
+   "train_split": "fsd50k_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "vggsound_test",
+   "edge_id": 76,
+   "train_split": "audiocaps_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 15
+  },
+  {
+   "model": "LTU",
+   "benchmark": "vggsound_test",
+   "edge_id": 77,
+   "train_split": "audiocaps_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "vggsound_test",
+   "edge_id": 78,
+   "train_split": "clotho_dev",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "vggsound_test",
+   "edge_id": 79,
+   "train_split": "clotho_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "vggsound_test",
+   "edge_id": 80,
+   "train_split": "wavcaps_fs",
+   "status": "confirmed",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "LTU",
+   "benchmark": "vggsound_test",
+   "edge_id": 82,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 19
+  },
+  {
+   "model": "LTU",
+   "benchmark": "vggsound_test",
+   "edge_id": 82,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 331
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "audioset_eval",
+   "edge_id": 33,
+   "train_split": "fsd50k_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "audioset_eval",
+   "edge_id": 34,
+   "train_split": "fsd50k_val",
+   "status": "unclear",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "audioset_eval",
+   "edge_id": 35,
+   "train_split": "clotho_dev",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "audioset_eval",
+   "edge_id": 36,
+   "train_split": "clotho_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "audioset_eval",
+   "edge_id": 37,
+   "train_split": "clotho_eval",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "audioset_eval",
+   "edge_id": 38,
+   "train_split": "audiocaps_train",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "audioset_eval",
+   "edge_id": 39,
+   "train_split": "audiocaps_test",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "audioset_eval",
+   "edge_id": 41,
+   "train_split": "audioset_balanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "audioset_eval",
+   "edge_id": 41,
+   "train_split": "audioset_unbalanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "esc50",
+   "edge_id": 33,
+   "train_split": "fsd50k_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 399
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "esc50",
+   "edge_id": 34,
+   "train_split": "fsd50k_val",
+   "status": "unclear",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 60
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "esc50",
+   "edge_id": 35,
+   "train_split": "clotho_dev",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 94
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "esc50",
+   "edge_id": 36,
+   "train_split": "clotho_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 27
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "esc50",
+   "edge_id": 37,
+   "train_split": "clotho_eval",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 34
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "esc50",
+   "edge_id": 38,
+   "train_split": "audiocaps_train",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "esc50",
+   "edge_id": 39,
+   "train_split": "audiocaps_test",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "esc50",
+   "edge_id": 41,
+   "train_split": "audioset_balanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "esc50",
+   "edge_id": 41,
+   "train_split": "audioset_unbalanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 33,
+   "train_split": "fsd50k_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 34,
+   "train_split": "fsd50k_val",
+   "status": "unclear",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 35,
+   "train_split": "clotho_dev",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 137
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 36,
+   "train_split": "clotho_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 31
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 37,
+   "train_split": "clotho_eval",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 33
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 38,
+   "train_split": "audiocaps_train",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 39,
+   "train_split": "audiocaps_test",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 41,
+   "train_split": "audioset_balanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 41,
+   "train_split": "audioset_unbalanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "us8k",
+   "edge_id": 33,
+   "train_split": "fsd50k_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 697
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "us8k",
+   "edge_id": 34,
+   "train_split": "fsd50k_val",
+   "status": "unclear",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 180
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "us8k",
+   "edge_id": 35,
+   "train_split": "clotho_dev",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 411
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "us8k",
+   "edge_id": 36,
+   "train_split": "clotho_val",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 150
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "us8k",
+   "edge_id": 37,
+   "train_split": "clotho_eval",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 209
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "us8k",
+   "edge_id": 38,
+   "train_split": "audiocaps_train",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "us8k",
+   "edge_id": 39,
+   "train_split": "audiocaps_test",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "us8k",
+   "edge_id": 41,
+   "train_split": "audioset_balanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "us8k",
+   "edge_id": 41,
+   "train_split": "audioset_unbalanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audiocaps_test",
+   "edge_id": 49,
+   "train_split": "wavcaps_fs",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audiocaps_test",
+   "edge_id": 50,
+   "train_split": "wavcaps_as",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 173
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audiocaps_test",
+   "edge_id": 51,
+   "train_split": "audioset_balanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audiocaps_test",
+   "edge_id": 51,
+   "train_split": "audioset_unbalanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 975
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audiocaps_test",
+   "edge_id": 52,
+   "train_split": "fsd50k_train",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audiocaps_test",
+   "edge_id": 52,
+   "train_split": "fsd50k_val",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audiocaps_test",
+   "edge_id": 53,
+   "train_split": "clotho_dev",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audiocaps_test",
+   "edge_id": 53,
+   "train_split": "clotho_val",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audiocaps_test",
+   "edge_id": 54,
+   "train_split": "audiocaps_train",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audiocaps_test",
+   "edge_id": 54,
+   "train_split": "audiocaps_val",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audioset_eval",
+   "edge_id": 49,
+   "train_split": "wavcaps_fs",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audioset_eval",
+   "edge_id": 50,
+   "train_split": "wavcaps_as",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 15867
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audioset_eval",
+   "edge_id": 51,
+   "train_split": "audioset_balanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audioset_eval",
+   "edge_id": 51,
+   "train_split": "audioset_unbalanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audioset_eval",
+   "edge_id": 52,
+   "train_split": "fsd50k_train",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audioset_eval",
+   "edge_id": 52,
+   "train_split": "fsd50k_val",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audioset_eval",
+   "edge_id": 53,
+   "train_split": "clotho_dev",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audioset_eval",
+   "edge_id": 53,
+   "train_split": "clotho_val",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audioset_eval",
+   "edge_id": 54,
+   "train_split": "audiocaps_train",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audioset_eval",
+   "edge_id": 54,
+   "train_split": "audiocaps_val",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "clotho_eval",
+   "edge_id": 49,
+   "train_split": "wavcaps_fs",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 917
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "clotho_eval",
+   "edge_id": 50,
+   "train_split": "wavcaps_as",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "clotho_eval",
+   "edge_id": 51,
+   "train_split": "audioset_balanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "clotho_eval",
+   "edge_id": 51,
+   "train_split": "audioset_unbalanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "clotho_eval",
+   "edge_id": 52,
+   "train_split": "fsd50k_train",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 54
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "clotho_eval",
+   "edge_id": 52,
+   "train_split": "fsd50k_val",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 15
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "clotho_eval",
+   "edge_id": 53,
+   "train_split": "clotho_dev",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 1
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "clotho_eval",
+   "edge_id": 53,
+   "train_split": "clotho_val",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 2
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "clotho_eval",
+   "edge_id": 54,
+   "train_split": "audiocaps_train",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "clotho_eval",
+   "edge_id": 54,
+   "train_split": "audiocaps_val",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "esc50",
+   "edge_id": 49,
+   "train_split": "wavcaps_fs",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 1676
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "esc50",
+   "edge_id": 50,
+   "train_split": "wavcaps_as",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "esc50",
+   "edge_id": 51,
+   "train_split": "audioset_balanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "esc50",
+   "edge_id": 51,
+   "train_split": "audioset_unbalanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "esc50",
+   "edge_id": 52,
+   "train_split": "fsd50k_train",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 399
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "esc50",
+   "edge_id": 52,
+   "train_split": "fsd50k_val",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 60
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "esc50",
+   "edge_id": 53,
+   "train_split": "clotho_dev",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 94
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "esc50",
+   "edge_id": 53,
+   "train_split": "clotho_val",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 27
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "esc50",
+   "edge_id": 54,
+   "train_split": "audiocaps_train",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "esc50",
+   "edge_id": 54,
+   "train_split": "audiocaps_val",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 49,
+   "train_split": "wavcaps_fs",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 7755
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 50,
+   "train_split": "wavcaps_as",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 51,
+   "train_split": "audioset_balanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 51,
+   "train_split": "audioset_unbalanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 52,
+   "train_split": "fsd50k_train",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 52,
+   "train_split": "fsd50k_val",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 53,
+   "train_split": "clotho_dev",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 137
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 53,
+   "train_split": "clotho_val",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 31
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 54,
+   "train_split": "audiocaps_train",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 54,
+   "train_split": "audiocaps_val",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "us8k",
+   "edge_id": 49,
+   "train_split": "wavcaps_fs",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 7252
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "us8k",
+   "edge_id": 50,
+   "train_split": "wavcaps_as",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "us8k",
+   "edge_id": 51,
+   "train_split": "audioset_balanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "us8k",
+   "edge_id": 51,
+   "train_split": "audioset_unbalanced",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "us8k",
+   "edge_id": 52,
+   "train_split": "fsd50k_train",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 697
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "us8k",
+   "edge_id": 52,
+   "train_split": "fsd50k_val",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 180
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "us8k",
+   "edge_id": 53,
+   "train_split": "clotho_dev",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 411
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "us8k",
+   "edge_id": 53,
+   "train_split": "clotho_val",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 150
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "us8k",
+   "edge_id": 54,
+   "train_split": "audiocaps_train",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "us8k",
+   "edge_id": 54,
+   "train_split": "audiocaps_val",
+   "status": "partial",
+   "coverage": "subset",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "audiocaps_test",
+   "edge_id": 2,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "audiocaps_test",
+   "edge_id": 2,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 975
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "audiocaps_test",
+   "edge_id": 3,
+   "train_split": "fsd50k_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "audiocaps_test",
+   "edge_id": 4,
+   "train_split": "audiocaps_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "audiocaps_test",
+   "edge_id": 5,
+   "train_split": "clotho_dev",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "audiocaps_test",
+   "edge_id": 6,
+   "train_split": "wavcaps_fs",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "audiocaps_test",
+   "edge_id": 7,
+   "train_split": "wavcaps_as",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 173
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "audioset_eval",
+   "edge_id": 2,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "audioset_eval",
+   "edge_id": 2,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "audioset_eval",
+   "edge_id": 3,
+   "train_split": "fsd50k_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "audioset_eval",
+   "edge_id": 4,
+   "train_split": "audiocaps_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "audioset_eval",
+   "edge_id": 5,
+   "train_split": "clotho_dev",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "audioset_eval",
+   "edge_id": 6,
+   "train_split": "wavcaps_fs",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "audioset_eval",
+   "edge_id": 7,
+   "train_split": "wavcaps_as",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 15867
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "clotho_eval",
+   "edge_id": 2,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "clotho_eval",
+   "edge_id": 2,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "clotho_eval",
+   "edge_id": 3,
+   "train_split": "fsd50k_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 54
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "clotho_eval",
+   "edge_id": 4,
+   "train_split": "audiocaps_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "clotho_eval",
+   "edge_id": 5,
+   "train_split": "clotho_dev",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 1
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "clotho_eval",
+   "edge_id": 6,
+   "train_split": "wavcaps_fs",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 917
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "clotho_eval",
+   "edge_id": 7,
+   "train_split": "wavcaps_as",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "esc50",
+   "edge_id": 2,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "esc50",
+   "edge_id": 2,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "esc50",
+   "edge_id": 3,
+   "train_split": "fsd50k_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 399
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "esc50",
+   "edge_id": 4,
+   "train_split": "audiocaps_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "esc50",
+   "edge_id": 5,
+   "train_split": "clotho_dev",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 94
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "esc50",
+   "edge_id": 6,
+   "train_split": "wavcaps_fs",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 1676
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "esc50",
+   "edge_id": 7,
+   "train_split": "wavcaps_as",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 2,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 2,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 3,
+   "train_split": "fsd50k_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 4,
+   "train_split": "audiocaps_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 5,
+   "train_split": "clotho_dev",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 137
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 6,
+   "train_split": "wavcaps_fs",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 7755
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "fsd50k_eval",
+   "edge_id": 7,
+   "train_split": "wavcaps_as",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "us8k",
+   "edge_id": 2,
+   "train_split": "audioset_balanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "us8k",
+   "edge_id": 2,
+   "train_split": "audioset_unbalanced",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "us8k",
+   "edge_id": 3,
+   "train_split": "fsd50k_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and labels",
+   "affected": 697
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "us8k",
+   "edge_id": 4,
+   "train_split": "audiocaps_train",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "us8k",
+   "edge_id": 5,
+   "train_split": "clotho_dev",
+   "status": "confirmed",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 411
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "us8k",
+   "edge_id": 6,
+   "train_split": "wavcaps_fs",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 7252
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "us8k",
+   "edge_id": 7,
+   "train_split": "wavcaps_as",
+   "status": "partial",
+   "coverage": "full",
+   "exposure_type": "audio and captions",
+   "affected": 0
+  }
+ ],
+ "unions": [
+  {
+   "model": "AudioLDM-L-Full",
+   "benchmark": "audiocaps_test",
+   "low": 0,
+   "high": 975,
+   "benchmark_size": 975,
+   "cleaned": false
+  },
+  {
+   "model": "CAV-MAE",
+   "benchmark": "audioset_eval",
+   "low": 459,
+   "high": 459,
+   "benchmark_size": 20371,
+   "cleaned": false
+  },
+  {
+   "model": "CAV-MAE",
+   "benchmark": "vggsound_test",
+   "low": 356,
+   "high": 356,
+   "benchmark_size": 15446,
+   "cleaned": false
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "audioset_eval",
+   "low": 0,
+   "high": 15867,
+   "benchmark_size": 20371,
+   "cleaned": false
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "esc50",
+   "low": 0,
+   "high": 1676,
+   "benchmark_size": 2000,
+   "cleaned": false
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "fsd50k_eval",
+   "low": 0,
+   "high": 7755,
+   "benchmark_size": 10231,
+   "cleaned": false
+  },
+  {
+   "model": "GAMA",
+   "benchmark": "vggsound_test",
+   "low": 0,
+   "high": 6018,
+   "benchmark_size": 15446,
+   "cleaned": false
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audiocaps_test",
+   "low": 975,
+   "high": 975,
+   "benchmark_size": 975,
+   "cleaned": false
+  },
+  {
+   "model": "LTU",
+   "benchmark": "audioset_eval",
+   "low": 459,
+   "high": 459,
+   "benchmark_size": 20371,
+   "cleaned": false
+  },
+  {
+   "model": "LTU",
+   "benchmark": "clotho_eval",
+   "low": 72,
+   "high": 923,
+   "benchmark_size": 1045,
+   "cleaned": false
+  },
+  {
+   "model": "LTU",
+   "benchmark": "esc50",
+   "low": 568,
+   "high": 1812,
+   "benchmark_size": 2000,
+   "cleaned": false
+  },
+  {
+   "model": "LTU",
+   "benchmark": "fsd50k_eval",
+   "low": 168,
+   "high": 7762,
+   "benchmark_size": 10231,
+   "cleaned": false
+  },
+  {
+   "model": "LTU",
+   "benchmark": "vggsound_test",
+   "low": 356,
+   "high": 356,
+   "benchmark_size": 15446,
+   "cleaned": false
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "audioset_eval",
+   "low": 0,
+   "high": 0,
+   "benchmark_size": 20371,
+   "cleaned": false
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "esc50",
+   "low": 541,
+   "high": 598,
+   "benchmark_size": 2000,
+   "cleaned": false
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "fsd50k_eval",
+   "low": 201,
+   "high": 201,
+   "benchmark_size": 10231,
+   "cleaned": false
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "benchmark": "us8k",
+   "low": 1441,
+   "high": 1599,
+   "benchmark_size": 8732,
+   "cleaned": false
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audiocaps_test",
+   "low": 0,
+   "high": 975,
+   "benchmark_size": 975,
+   "cleaned": false
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "audioset_eval",
+   "low": 0,
+   "high": 15867,
+   "benchmark_size": 20371,
+   "cleaned": false
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "clotho_eval",
+   "low": 0,
+   "high": 923,
+   "benchmark_size": 1045,
+   "cleaned": false
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "esc50",
+   "low": 0,
+   "high": 1812,
+   "benchmark_size": 2000,
+   "cleaned": false
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "fsd50k_eval",
+   "low": 0,
+   "high": 7762,
+   "benchmark_size": 10231,
+   "cleaned": false
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "benchmark": "us8k",
+   "low": 0,
+   "high": 7451,
+   "benchmark_size": 8732,
+   "cleaned": false
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "audiocaps_test",
+   "low": 975,
+   "high": 975,
+   "benchmark_size": 975,
+   "cleaned": false
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "audioset_eval",
+   "low": 0,
+   "high": 15867,
+   "benchmark_size": 20371,
+   "cleaned": false
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "clotho_eval",
+   "low": 55,
+   "high": 922,
+   "benchmark_size": 1045,
+   "cleaned": false
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "esc50",
+   "low": 486,
+   "high": 1800,
+   "benchmark_size": 2000,
+   "cleaned": false
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "fsd50k_eval",
+   "low": 137,
+   "high": 7761,
+   "benchmark_size": 10231,
+   "cleaned": false
+  },
+  {
+   "model": "Pengi",
+   "benchmark": "us8k",
+   "low": 1091,
+   "high": 7425,
+   "benchmark_size": 8732,
+   "cleaned": false
+  }
+ ],
+ "dropped": [
+  {
+   "model": "Pengi",
+   "table_split": "freesound_unstated",
+   "reason": "private crawl"
+  },
+  {
+   "model": "Pengi",
+   "table_split": "other",
+   "reason": "not in the graph"
+  },
+  {
+   "model": "Microsoft CLAP 2022",
+   "table_split": "other",
+   "reason": "not in the graph"
+  },
+  {
+   "model": "Microsoft CLAP 2023",
+   "table_split": "other",
+   "reason": "not in the graph"
+  },
+  {
+   "model": "LTU",
+   "table_split": "wavcaps_soundbible",
+   "reason": "not in the graph"
+  },
+  {
+   "model": "AudioLDM-L-Full",
+   "table_split": "freesound_unstated",
+   "reason": "private crawl"
+  },
+  {
+   "model": "AudioLDM-L-Full",
+   "table_split": "other",
+   "reason": "not in the graph"
+  }
+ ]
+}

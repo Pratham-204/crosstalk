@@ -1,0 +1,212 @@
+[
+  {
+    "name": "esc50_meta",
+    "dataset": "esc50",
+    "file": "esc50/esc50.csv",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/meta/esc50.csv",
+    "sha256": "ca660da60191a97de289983a05821c9382d852a38a2ba8428980816b68cf6246",
+    "size_bytes": 93742,
+    "license": "CC BY-NC 3.0 (ESC-10 subset CC BY 3.0)",
+    "mirror_url": ""
+  },
+  {
+    "name": "esc50_license",
+    "dataset": "esc50",
+    "file": "esc50/esc50_LICENSE",
+    "url": "https://raw.githubusercontent.com/karolpiczak/ESC-50/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/LICENSE",
+    "sha256": "f6aec3a3283a2efdcbb1feff334adad7ab17c097bdec0cbb4eebdb9e16886074",
+    "size_bytes": 284523,
+    "license": "CC BY-NC 3.0 (attribution file)",
+    "mirror_url": ""
+  },
+  {
+    "name": "fsd50k_ground_truth",
+    "dataset": "fsd50k",
+    "file": "fsd50k/FSD50K.ground_truth.zip",
+    "url": "https://zenodo.org/records/4060432/files/FSD50K.ground_truth.zip?download=1",
+    "sha256": "db2396260a7b1fb06feb6ccac71685794fc89917d71c3a8d64a1de85c2cc0ebf",
+    "size_bytes": 334701,
+    "license": "CC BY 4.0 (dataset); per-clip CC0/BY/BY-NC/Sampling+",
+    "mirror_url": ""
+  },
+  {
+    "name": "fsd50k_metadata",
+    "dataset": "fsd50k",
+    "file": "fsd50k/FSD50K.metadata.zip",
+    "url": "https://zenodo.org/records/4060432/files/FSD50K.metadata.zip?download=1",
+    "sha256": "9a738e032546f9a2c6e3d04566928d04a65fb79b422cc9d78bb781723537bd19",
+    "size_bytes": 6700838,
+    "license": "CC BY 4.0 (dataset); per-clip licence in field",
+    "mirror_url": ""
+  },
+  {
+    "name": "clotho_development",
+    "dataset": "clotho",
+    "file": "clotho/clotho_metadata_development.csv",
+    "url": "https://zenodo.org/records/4783391/files/clotho_metadata_development.csv?download=1",
+    "sha256": "b054a8d9d0f88436e7cf6341c82a70e9e975c3b3ddd560d9b04f2cd5fdc75949",
+    "size_bytes": 830797,
+    "license": "per-file Freesound licence (column license); captions Tampere University non-commercial",
+    "mirror_url": ""
+  },
+  {
+    "name": "clotho_validation",
+    "dataset": "clotho",
+    "file": "clotho/clotho_metadata_validation.csv",
+    "url": "https://zenodo.org/records/4783391/files/clotho_metadata_validation.csv?download=1",
+    "sha256": "066026ae1bc20277614ae9d4fffea085d959f0b5e40120751b8d3e717f5faa97",
+    "size_bytes": 224803,
+    "license": "per-file Freesound licence (column license); captions Tampere University non-commercial",
+    "mirror_url": ""
+  },
+  {
+    "name": "clotho_evaluation",
+    "dataset": "clotho",
+    "file": "clotho/clotho_metadata_evaluation.csv",
+    "url": "https://zenodo.org/records/4783391/files/clotho_metadata_evaluation.csv?download=1",
+    "sha256": "1b8a7c184d3b6472a57a21c4c38ff13ba0613e6014a9bf4379251387f435aa70",
+    "size_bytes": 225311,
+    "license": "per-file Freesound licence (column license); captions Tampere University non-commercial",
+    "mirror_url": ""
+  },
+  {
+    "name": "urbansound8k_index",
+    "dataset": "us8k",
+    "file": "urbansound8k/urbansound8k_index_1.0.json",
+    "url": "https://zenodo.org/records/11176928/files/urbansound8k_index_1.0.json?download=1",
+    "sha256": "eb1773e82eb574fb4bf839e6ddae1c40025045bf14598791d2ead16e51350c23",
+    "size_bytes": 1197559,
+    "license": "UrbanSound8K CC BY-NC 4.0 (Zenodo 1203745); index file from soundata (licence of index not checked)",
+    "mirror_url": ""
+  },
+  {
+    "name": "wavcaps_freesound",
+    "dataset": "wavcaps_fs",
+    "file": "wavcaps/fsd_final.json",
+    "url": "https://huggingface.co/datasets/cvssp/WavCaps/resolve/0930ec11ded28fa0eaa910fde2f6fc3538acbeac/json_files/FreeSound/fsd_final.json",
+    "sha256": "4499ada1a7a76666695d880feb298f557efb3aa8af3b57fd9b713c75319ff53f",
+    "size_bytes": 147300685,
+    "license": "HF card cc-by-4.0; README: only academic uses allowed",
+    "mirror_url": ""
+  },
+  {
+    "name": "wavcaps_audioset_sl",
+    "dataset": "wavcaps_as",
+    "file": "wavcaps/as_final.json",
+    "url": "https://huggingface.co/datasets/cvssp/WavCaps/resolve/0930ec11ded28fa0eaa910fde2f6fc3538acbeac/json_files/AudioSet_SL/as_final.json",
+    "sha256": "c26e4c7f1fd00f346b54b7808c0d90c3465a2d98469023a8ad2735b9c9d8d4f3",
+    "size_bytes": 15341826,
+    "license": "HF card cc-by-4.0; README: only academic uses allowed",
+    "mirror_url": ""
+  },
+  {
+    "name": "wavcaps_list_ub8k_esc50_vggsound",
+    "dataset": "lists",
+    "file": "wavcaps/blacklist_exclude_ub8k_esc50_vggsound.json",
+    "url": "https://huggingface.co/datasets/cvssp/WavCaps/resolve/0930ec11ded28fa0eaa910fde2f6fc3538acbeac/json_files/blacklist/blacklist_exclude_ub8k_esc50_vggsound.json",
+    "sha256": "64e278412489767ce8578e651985c310d8409ed78855bfcc78f9e398ca838c50",
+    "size_bytes": 473374,
+    "license": "HF card cc-by-4.0; README: only academic uses allowed",
+    "mirror_url": ""
+  },
+  {
+    "name": "wavcaps_list_all_ac",
+    "dataset": "lists",
+    "file": "wavcaps/blacklist_exclude_all_ac.json",
+    "url": "https://huggingface.co/datasets/cvssp/WavCaps/resolve/0930ec11ded28fa0eaa910fde2f6fc3538acbeac/json_files/blacklist/blacklist_exclude_all_ac.json",
+    "sha256": "ab53786c5d0a0fe174013395cae46dfcec8676ba71c8539605691290b63b4803",
+    "size_bytes": 1525390,
+    "license": "HF card cc-by-4.0; README: only academic uses allowed",
+    "mirror_url": ""
+  },
+  {
+    "name": "wavcaps_list_test_ac",
+    "dataset": "lists",
+    "file": "wavcaps/blacklist_exclude_test_ac.json",
+    "url": "https://huggingface.co/datasets/cvssp/WavCaps/resolve/0930ec11ded28fa0eaa910fde2f6fc3538acbeac/json_files/blacklist/blacklist_exclude_test_ac.json",
+    "sha256": "54a84d4e24f5c7eda582ce75d0e34eae51a22df9f1a946db9e43501a6fb386a8",
+    "size_bytes": 77724,
+    "license": "HF card cc-by-4.0; README: only academic uses allowed",
+    "mirror_url": ""
+  },
+  {
+    "name": "dcase2024_excluded_ids",
+    "dataset": "lists",
+    "file": "dcase2024/dcase2024_task6_excluded_freesound_ids.csv",
+    "url": "https://dcase.community/documents/challenge2024/dcase2024_task6_excluded_freesound_ids.csv",
+    "sha256": "67f44b9a268236e3a843488b6152d4e81c1702bb84234fafc32ac36cde5a3fac",
+    "size_bytes": 16026,
+    "license": "Published on the DCASE 2024 Task 6 page as the list of excluded Freesound IDs; licence not recorded",
+    "mirror_url": ""
+  },
+  {
+    "name": "audiocaps_train",
+    "dataset": "audiocaps",
+    "file": "audiocaps/train.csv",
+    "url": "https://raw.githubusercontent.com/cdjkim/audiocaps/d004db3ea1b01cf4fd0347dd8d27db90cadc8809/dataset/train.csv",
+    "sha256": "c0c5223db682b3bf724ce7e7ce58d5b36929f74572e8526a7211f92d2eef7c8e",
+    "size_bytes": 3576723,
+    "license": "README: free to use for academic purposes only",
+    "mirror_url": ""
+  },
+  {
+    "name": "audiocaps_val",
+    "dataset": "audiocaps",
+    "file": "audiocaps/val.csv",
+    "url": "https://raw.githubusercontent.com/cdjkim/audiocaps/d004db3ea1b01cf4fd0347dd8d27db90cadc8809/dataset/val.csv",
+    "sha256": "dab1c96641d5f3053ddb99dca3949450da9a75737bda53e11cc0aa8b102be0c3",
+    "size_bytes": 171918,
+    "license": "README: free to use for academic purposes only",
+    "mirror_url": ""
+  },
+  {
+    "name": "audiocaps_test",
+    "dataset": "audiocaps",
+    "file": "audiocaps/test.csv",
+    "url": "https://raw.githubusercontent.com/cdjkim/audiocaps/d004db3ea1b01cf4fd0347dd8d27db90cadc8809/dataset/test.csv",
+    "sha256": "b91c4b7ded2f4f6e7db5b9c4983dc1e1dca3d556f505b61e3fd65cac7e1c638a",
+    "size_bytes": 402246,
+    "license": "README: free to use for academic purposes only",
+    "mirror_url": ""
+  },
+  {
+    "name": "audioset_eval",
+    "dataset": "audioset",
+    "file": "audioset/eval_segments.csv",
+    "url": "https://storage.googleapis.com/us_audioset/youtube_corpus/v1/csv/eval_segments.csv",
+    "sha256": "f7055f53935f70e74e39494a5c8c4c78f1700fce275028bd36e31186f33d45db",
+    "size_bytes": 1143389,
+    "license": "CC BY 4.0",
+    "mirror_url": ""
+  },
+  {
+    "name": "audioset_balanced",
+    "dataset": "audioset",
+    "file": "audioset/balanced_train_segments.csv",
+    "url": "https://storage.googleapis.com/us_audioset/youtube_corpus/v1/csv/balanced_train_segments.csv",
+    "sha256": "3b83e5ff9ed72cfda37d4e36ce08250e107c1ea70f109f6ab6668ac200db5e94",
+    "size_bytes": 1211931,
+    "license": "CC BY 4.0",
+    "mirror_url": ""
+  },
+  {
+    "name": "audioset_unbalanced",
+    "dataset": "audioset",
+    "file": "audioset/unbalanced_train_segments.csv",
+    "url": "https://storage.googleapis.com/us_audioset/youtube_corpus/v1/csv/unbalanced_train_segments.csv",
+    "sha256": "bb2dfd5e4f1ced39db9480633c510f813d7899f4b7472aa83a411b4a43a12698",
+    "size_bytes": 101468408,
+    "license": "CC BY 4.0",
+    "mirror_url": ""
+  },
+  {
+    "name": "vggsound",
+    "dataset": "vggsound",
+    "file": "vggsound/vggsound.csv",
+    "url": "https://www.robots.ox.ac.uk/~vgg/data/vggsound/vggsound.csv",
+    "sha256": "ed9fdeed1b4a4ee34bb1f3722af8690354815b27cd55daea53576be79283f1f8",
+    "size_bytes": 7937464,
+    "license": "CC BY 4.0",
+    "mirror_url": ""
+  }
+]

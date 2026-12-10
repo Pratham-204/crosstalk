@@ -53,8 +53,9 @@ two lanes agreed before building. A change to either part needs both people.
     AudioSet CSVs are the v1 files, and today's AudioCaps CSVs hold 49,838, 495 and 975 videos (section 5). If neither
     list has changed since those papers (a guess: the recon did not fetch AudioCaps 2.0, announced in Feb 2025), each
     paper's copy is a subset of today's list and the count is an upper bound (inferred). For VGGSound, both papers used
-    183,727 training clips (quoted), more than the 167,684 train rows in today's CSV (measured). There today's list
-    can miss clips a paper trained on, and the count is no bound either way. Each YouTube row in the model view
+    183,727 training clips (quoted), three fewer than the 183,730 train rows in today's CSV (measured Dec 10 on the full
+    file; an earlier 167,684 came from a truncated download). So VGGSound's count is an upper bound on the same
+    condition as the other two (inferred). Each YouTube row in the model view
     carries the note for its dataset, and WavCaps AudioSet-SL rows get none, since WavCaps ships its audio (inferred).
 - `TRAINED_ON.exposure_type`: audio and labels, audio and captions, audio only, or self-supervised.
 - `REPORTS.caveat`: the paper's own label on that number, quoted. Examples: LTU marks ESC-50 "ZS-: Weak zero-shot
@@ -207,8 +208,8 @@ and `fixtures/tiny/class_map.csv` beside the `rows/` folder.
 | audioset_balanced | audioset | youtube | training | yes | no | `{YTID}_{int(start_seconds)}` | 22,160 |
 | audioset_unbalanced | audioset | youtube | training | yes | no | as above | 2,041,789 |
 | audioset_eval | audioset | youtube | benchmark | no | yes | as above | 20,371 |
-| vggsound_train | vggsound | youtube | training | yes | no | `{ytid}_{start}` (CSV columns 1 and 2) | 167,684 |
-| vggsound_test | vggsound | youtube | benchmark | no | yes | as above | 14,390 |
+| vggsound_train | vggsound | youtube | training | yes | no | `{ytid}_{start}` (CSV columns 1 and 2) | 183,730 |
+| vggsound_test | vggsound | youtube | benchmark | no | yes | as above | 15,446 |
 
 The Row and Col flags reproduce the answer key's pair set (`overlap-matrix.csv`, measured), with FSD50K dev split into
 train and val, so query 01 has 24 pairs and query 02 has 20. Validation splits are columns only where papers report
@@ -249,11 +250,13 @@ its entries are members of two zips), plus `as_final.json` and DCASE's CSV. The 
 
 ## Store
 
-The graph is s6 as written, with these additions. `Split` carries `{name, dataset, family, role, size, matrix_row, matrix_col}`, and `size`
+The graph is s6 as written, with these additions. `Split` carries `{name, dataset, family, role, size, matrix_row,
+matrix_col}`, and `size`
 counts every row of the split before the core rule. `build_store` creates a `Split` node for every key of `SPLITS`,
 with `size` 0 when the split has no rows, so the loader and the model recount agree on which splits exist. TRAINED_ON
 carries one property s6 does not list, `edge_id`: the row's line number in `models.csv`, with the header as line 1.
-All four `ExclusionList` nodes exist even when a list has no items in the store. `LISTS` edges go only to sources present in the store, and the log counts the list items that
+All four `ExclusionList` nodes exist even when a list has no items in the store. `LISTS` edges go only to sources
+present in the store, and the log counts the list items that
 had no node. The core rule (s6) keeps every Freesound clip, every clip in a benchmark or validation split, and a
 YouTube training clip only when its video sits in two or more splits.
 

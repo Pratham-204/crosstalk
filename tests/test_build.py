@@ -227,3 +227,18 @@ def test_bad_rows_fail_the_build_and_keep_the_old_store(tmp_path):
     with pytest.raises(build.BuildError, match="header"):
         build_store(rows_dir, store, "bad")
     assert store.read_bytes() == before
+
+
+def test_one_build_lists_both_recordings_and_videos(tmp_path):
+    """The full build has list items of both families. relate import takes one header per file group."""
+    rows_dir = tmp_path / "rows"
+    shutil.copytree(FIXTURE_ROWS, rows_dir)
+    with open(rows_dir / "lists.csv", "a", encoding="utf-8", newline="") as handle:
+        handle.write("all_ac,WavCaps,youtube,fixtureVidA\n")
+    store = tmp_path / "both.rl"
+    report = build_store(rows_dir, store, "both")
+    assert report.edges["LISTS"] == 3
+    assert query(store, "MATCH (l:ExclusionList)-[:LISTS]->(:Recording) RETURN l.name AS name ORDER BY name") == [
+        {"name": "dcase2024"}, {"name": "ub8k_esc50_vggsound"}]
+    assert query(store, "MATCH (l:ExclusionList)-[:LISTS]->(v:Video) RETURN l.name AS name, v.ytid AS ytid") == [
+        {"name": "all_ac", "ytid": "fixtureVidA"}]

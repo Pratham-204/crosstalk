@@ -198,9 +198,10 @@ def _import(files: dict[str, _Writer], target: Path, run_id: str) -> dict:
     for edge in ("IN_SPLIT", "CUT_FROM", "FROM_VIDEO", "UPLOADED_BY"):
         if files[edge].rows:
             command += ["--relationships", f"{edge}={files[edge].path}"]
-    lists = [str(files[name].path) for name in ("LISTS_recording", "LISTS_video") if files[name].rows]
-    if lists:
-        command += ["--relationships", "LISTS=" + ",".join(lists)]
+    # One argument per file: relate import wants one header per file group, and the two end in different labels.
+    for name in ("LISTS_recording", "LISTS_video"):
+        if files[name].rows:
+            command += ["--relationships", f"LISTS={files[name].path}"]
     result = subprocess.run(command, env=relate_env(), capture_output=True, text=True)
     try:
         report = json.loads(result.stdout.strip().splitlines()[-1])

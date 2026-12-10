@@ -255,6 +255,11 @@ matrix_col}`, and `size`
 counts every row of the split before the core rule. `build_store` creates a `Split` node for every key of `SPLITS`,
 with `size` 0 when the split has no rows, so the loader and the model recount agree on which splits exist. TRAINED_ON
 carries one property s6 does not list, `edge_id`: the row's line number in `models.csv`, with the header as line 1.
+`Video` and `Uploader` nodes carry one more property, `id` (`"v:<ytid>"` and `"u:<key>"`), which is the import's
+ID column: `relate import` guesses an ID column's type from its first rows and has no way to declare a string ID
+(measured in A5), and the real data has 98 uploader keys made only of digits. Queries read `ytid` and `key`, never
+`id`. Every property column in the import files carries an explicit type, and an empty `label` imports as null.
+A5 adds no constraint or index beyond the range index the import makes on each ID column.
 All four `ExclusionList` nodes exist even when a list has no items in the store. `LISTS` edges go only to sources
 present in the store, and the log counts the list items that
 had no node. The core rule (s6) keeps every Freesound clip, every clip in a benchmark or validation split, and a

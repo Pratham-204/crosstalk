@@ -1,0 +1,310 @@
+{
+ "generated_by": "lane A, worked out from fixtures/tiny/rows (zero cells left out)",
+ "raw_sha256": {},
+ "split_sizes": {
+  "esc50": 5,
+  "us8k": 1,
+  "fsd50k_train": 2,
+  "fsd50k_val": 1,
+  "fsd50k_eval": 1,
+  "clotho_dev": 1,
+  "clotho_val": 0,
+  "clotho_eval": 1,
+  "wavcaps_fs": 2,
+  "wavcaps_as": 2,
+  "audiocaps_train": 0,
+  "audiocaps_val": 0,
+  "audiocaps_test": 1,
+  "audioset_balanced": 0,
+  "audioset_unbalanced": 2,
+  "audioset_eval": 3,
+  "vggsound_train": 1,
+  "vggsound_test": 2
+ },
+ "cells": [
+  {
+   "query": "01",
+   "train_split": "fsd50k_train",
+   "eval_split": "esc50",
+   "level": "sound_id",
+   "eval_items_affected": 2,
+   "eval_split_size": 5,
+   "shared_sources": 1
+  },
+  {
+   "query": "01",
+   "train_split": "fsd50k_train",
+   "eval_split": "clotho_eval",
+   "level": "sound_id",
+   "eval_items_affected": 1,
+   "eval_split_size": 1,
+   "shared_sources": 1
+  },
+  {
+   "query": "01",
+   "train_split": "fsd50k_val",
+   "eval_split": "us8k",
+   "level": "sound_id",
+   "eval_items_affected": 1,
+   "eval_split_size": 1,
+   "shared_sources": 1
+  },
+  {
+   "query": "01",
+   "train_split": "wavcaps_fs",
+   "eval_split": "esc50",
+   "level": "sound_id",
+   "eval_items_affected": 3,
+   "eval_split_size": 5,
+   "shared_sources": 2
+  },
+  {
+   "query": "01",
+   "train_split": "wavcaps_fs",
+   "eval_split": "fsd50k_eval",
+   "level": "sound_id",
+   "eval_items_affected": 1,
+   "eval_split_size": 1,
+   "shared_sources": 1
+  },
+  {
+   "query": "02",
+   "train_split": "wavcaps_as",
+   "eval_split": "audioset_eval",
+   "level": "video",
+   "eval_items_affected": 1,
+   "eval_split_size": 3,
+   "shared_sources": 1
+  },
+  {
+   "query": "02",
+   "train_split": "wavcaps_as",
+   "eval_split": "audioset_eval",
+   "level": "start",
+   "eval_items_affected": 1,
+   "eval_split_size": 3,
+   "shared_sources": 1
+  },
+  {
+   "query": "02",
+   "train_split": "wavcaps_as",
+   "eval_split": "audioset_eval",
+   "level": "window",
+   "eval_items_affected": 1,
+   "eval_split_size": 3,
+   "shared_sources": 1
+  },
+  {
+   "query": "02",
+   "train_split": "wavcaps_as",
+   "eval_split": "vggsound_test",
+   "level": "video",
+   "eval_items_affected": 1,
+   "eval_split_size": 2,
+   "shared_sources": 1
+  },
+  {
+   "query": "02",
+   "train_split": "audioset_unbalanced",
+   "eval_split": "audiocaps_test",
+   "level": "video",
+   "eval_items_affected": 1,
+   "eval_split_size": 1,
+   "shared_sources": 1
+  },
+  {
+   "query": "02",
+   "train_split": "audioset_unbalanced",
+   "eval_split": "audiocaps_test",
+   "level": "start",
+   "eval_items_affected": 1,
+   "eval_split_size": 1,
+   "shared_sources": 1
+  },
+  {
+   "query": "02",
+   "train_split": "audioset_unbalanced",
+   "eval_split": "audiocaps_test",
+   "level": "window",
+   "eval_items_affected": 1,
+   "eval_split_size": 1,
+   "shared_sources": 1
+  },
+  {
+   "query": "02",
+   "train_split": "vggsound_train",
+   "eval_split": "audioset_eval",
+   "level": "video",
+   "eval_items_affected": 1,
+   "eval_split_size": 3,
+   "shared_sources": 1
+  },
+  {
+   "query": "08",
+   "train_split": "fsd50k_eval",
+   "eval_split": "esc50",
+   "level": "sound_id",
+   "eval_items_affected": 1,
+   "eval_split_size": 5,
+   "shared_sources": 1
+  },
+  {
+   "query": "08",
+   "train_split": "esc50",
+   "eval_split": "fsd50k_eval",
+   "level": "sound_id",
+   "eval_items_affected": 1,
+   "eval_split_size": 1,
+   "shared_sources": 1
+  },
+  {
+   "query": "08",
+   "train_split": "vggsound_test",
+   "eval_split": "audioset_eval",
+   "level": "video",
+   "eval_items_affected": 1,
+   "eval_split_size": 3,
+   "shared_sources": 1
+  },
+  {
+   "query": "08",
+   "train_split": "audioset_eval",
+   "eval_split": "vggsound_test",
+   "level": "video",
+   "eval_items_affected": 1,
+   "eval_split_size": 2,
+   "shared_sources": 1
+  },
+  {
+   "query": "09",
+   "train_split": "esc50 (other folds)",
+   "eval_split": "esc50",
+   "level": "sound_id",
+   "eval_items_affected": 2,
+   "eval_split_size": 5,
+   "shared_sources": 1
+  }
+ ],
+ "coverage": [
+  {
+   "list_name": "ub8k_esc50_vggsound",
+   "train_split": "wavcaps_fs",
+   "eval_split": "esc50",
+   "eval_items_affected": 3,
+   "covered": 2
+  },
+  {
+   "list_name": "all_ac",
+   "train_split": "wavcaps_fs",
+   "eval_split": "esc50",
+   "eval_items_affected": 3,
+   "covered": 0
+  },
+  {
+   "list_name": "test_ac",
+   "train_split": "wavcaps_fs",
+   "eval_split": "esc50",
+   "eval_items_affected": 3,
+   "covered": 0
+  },
+  {
+   "list_name": "wavcaps_any",
+   "train_split": "wavcaps_fs",
+   "eval_split": "esc50",
+   "eval_items_affected": 3,
+   "covered": 2
+  },
+  {
+   "list_name": "ub8k_esc50_vggsound",
+   "train_split": "wavcaps_fs",
+   "eval_split": "fsd50k_eval",
+   "eval_items_affected": 1,
+   "covered": 0
+  },
+  {
+   "list_name": "all_ac",
+   "train_split": "wavcaps_fs",
+   "eval_split": "fsd50k_eval",
+   "eval_items_affected": 1,
+   "covered": 0
+  },
+  {
+   "list_name": "test_ac",
+   "train_split": "wavcaps_fs",
+   "eval_split": "fsd50k_eval",
+   "eval_items_affected": 1,
+   "covered": 0
+  },
+  {
+   "list_name": "wavcaps_any",
+   "train_split": "wavcaps_fs",
+   "eval_split": "fsd50k_eval",
+   "eval_items_affected": 1,
+   "covered": 0
+  },
+  {
+   "list_name": "ub8k_esc50_vggsound",
+   "train_split": "wavcaps_as",
+   "eval_split": "audioset_eval",
+   "eval_items_affected": 1,
+   "covered": 0
+  },
+  {
+   "list_name": "all_ac",
+   "train_split": "wavcaps_as",
+   "eval_split": "audioset_eval",
+   "eval_items_affected": 1,
+   "covered": 0
+  },
+  {
+   "list_name": "test_ac",
+   "train_split": "wavcaps_as",
+   "eval_split": "audioset_eval",
+   "eval_items_affected": 1,
+   "covered": 0
+  },
+  {
+   "list_name": "wavcaps_any",
+   "train_split": "wavcaps_as",
+   "eval_split": "audioset_eval",
+   "eval_items_affected": 1,
+   "covered": 0
+  },
+  {
+   "list_name": "ub8k_esc50_vggsound",
+   "train_split": "wavcaps_as",
+   "eval_split": "vggsound_test",
+   "eval_items_affected": 1,
+   "covered": 0
+  },
+  {
+   "list_name": "all_ac",
+   "train_split": "wavcaps_as",
+   "eval_split": "vggsound_test",
+   "eval_items_affected": 1,
+   "covered": 0
+  },
+  {
+   "list_name": "test_ac",
+   "train_split": "wavcaps_as",
+   "eval_split": "vggsound_test",
+   "eval_items_affected": 1,
+   "covered": 0
+  },
+  {
+   "list_name": "wavcaps_any",
+   "train_split": "wavcaps_as",
+   "eval_split": "vggsound_test",
+   "eval_items_affected": 1,
+   "covered": 0
+  }
+ ],
+ "on_list": [
+  {
+   "list_name": "dcase2024",
+   "eval_split": "clotho_eval",
+   "eval_items": 1,
+   "sources": 1
+  }
+ ]
+}

@@ -15,6 +15,8 @@ of the process list and the logs. Without it relate makes a token, prints it onc
 which git ignores.
 """
 import argparse
+import csv
+import json
 import signal
 import subprocess
 import sys
@@ -23,7 +25,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 from crosstalk.log import log_event, new_run_id
-from crosstalk.store import RelateNotInstalled, relate_bin, relate_env
+from crosstalk.schema import SPLITS, uid
+from crosstalk.store import REPO_ROOT, RelateNotInstalled, open_store, relate_bin, relate_env, run_file
 
 DEFAULT_STORE = Path("build/crosstalk.rl")
 DEFAULT_PORTS = {"http": 7474, "bolt": 7687, "mcp": 8000}   # Neo4j's usual HTTP and Bolt ports; relate's MCP example
@@ -156,12 +159,201 @@ def query(argv: list[str]) -> int:
     return subprocess.run(command + [args.statement], env=relate_env()).returncode
 
 
+# audit and explain read the store through relate-db, read-only, with the query files lane A owns.
+
+QUERIES = REPO_ROOT / "queries"
+EXPOSURE_NOTE = ("This is exposure, not effect: it shows which clips a model trained on these splits may have heard, "
+                 "not how much any score moved.")
+VIDEO_NOTE = ("For YouTube splits a shared source is the same video, which need not mean the same seconds of "
+              "audio; the manifest's source_id is the video ID.")
+SOURCE_WORDS = {"recording": "Freesound recording", "video": "YouTube video"}
+SHARES = {"recording": "shares a source recording with", "video": "comes from the same YouTube video as"}
+
+
+def _split_list(text: str) -> list[str]:
+    return [name.strip() for name in text.split(",") if name.strip()]
+
+
+def _check_splits(parser: argparse.ArgumentParser, names: list[str], flag: str) -> None:
+    unknown = [name for name in names if name not in SPLITS]
+    if unknown:
+        parser.error(f"{flag}: unknown split {', '.join(unknown)}. Splits: {', '.join(SPLITS)}")
+
+
+def _read_clip_ids(path: Path, eval_split: str) -> list[str]:
+    """One uid per line ("esc50:1-100032-A-0.wav"), or a bare clip_id that gets the eval split's prefix."""
+    ids = []
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        text = line.strip()
+        if text and not text.startswith("#"):
+            ids.append(text if text.startswith(f"{eval_split}:") else uid(eval_split, text))
+    return list(dict.fromkeys(ids))
+
+
+def run_audit(store: Path, eval_split: str, train: list[str], clip_ids: list[str] | None) -> dict:
+    """The audit as data: the affected count, the denominator, the count per training split and the manifest."""
+    conn = open_store(store)
+    try:
+        (manifest,) = run_file(conn, QUERIES / "07-audit-manifest.cypher",
+                               {"train": train, "eval": eval_split, "clip_ids": clip_ids})
+        (sizes,) = run_file(conn, QUERIES / "checks" / "split-sizes.cypher")
+        found = None
+        if clip_ids is not None:
+            found = conn.execute("MATCH (c:Clip)-[:IN_SPLIT]->(:Split {name: $eval}) WHERE c.uid IN $ids "
+                                 "RETURN c.uid AS uid", {"eval": eval_split, "ids": clip_ids}).fetchall()
+    finally:
+        conn.close()
+    manifest = sorted((dict(row) for row in manifest),  # relate-db rows are not plain dicts
+                      key=lambda row: (row["eval_uid"], row["train_split"], row["source_id"]))
+    by_split = {name: len({row["eval_uid"] for row in manifest if row["train_split"] == name}) for name in train}
+    result = {
+        "eval": eval_split, "train": train, "affected": len({row["eval_uid"] for row in manifest}),
+        "of": {row["split"]: row["size"] for row in sizes}[eval_split] if clip_ids is None else len(clip_ids),
+        "by_train_split": by_split, "manifest": manifest,
+    }
+    if found is not None:
+        result["not_in_store"] = sorted(set(clip_ids) - {row["uid"] for row in found})
+    return result
+
+
+def _percent(part: int, whole: int) -> str:
+    return f"{100 * part / whole:.1f}%" if whole else "n/a"
+
+
+def audit(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="crosstalk audit",
+        description="Count the clips of one evaluation split that share a source (a Freesound recording or a YouTube "
+                    "video) with a clip of any of the training splits, and list each one.")
+    parser.add_argument("--eval", required=True, help="the split to audit, for example esc50")
+    parser.add_argument("--train", required=True, action="append",
+                        help="training splits, comma-separated or repeated, for example fsd50k_train,wavcaps_fs")
+    parser.add_argument("--clips", type=Path, help="audit only these clips: a file with one uid or clip_id per line")
+    parser.add_argument("--out", type=Path, help="write the manifest (one row per clip, source and split) as CSV")
+    parser.add_argument("--json", action="store_true", help="print the result as JSON")
+    parser.add_argument("--store", type=Path, default=DEFAULT_STORE, help=f"the store (default {DEFAULT_STORE})")
+    args = parser.parse_args(argv)
+    train = list(dict.fromkeys(name for text in args.train for name in _split_list(text)))
+    _check_splits(parser, [args.eval], "--eval")
+    _check_splits(parser, train, "--train")
+    if args.eval in train:
+        parser.error(f"--train names {args.eval}, the split being audited; a split is never audited against itself")
+    clip_ids = _read_clip_ids(args.clips, args.eval) if args.clips else None
+    if clip_ids == []:
+        parser.error(f"--clips: {args.clips} lists no clips")
+    if _store_or_exit(args.store, "audit") is None:
+        return 1
+    result = run_audit(args.store, args.eval, train, clip_ids)
+    run_id = new_run_id()
+    log_event(run_id, "audit", "done", store=str(args.store), eval=args.eval, train=train,
+              affected=result["affected"], of=result["of"], listed=None if clip_ids is None else len(clip_ids))
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        with open(args.out, "w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=["eval_uid", "source_kind", "source_id", "train_split"],
+                                    lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(result["manifest"])
+    if args.json:
+        print(json.dumps(result, indent=2))
+        return 0
+    what = "listed clips" if clip_ids is not None else "clips"
+    print(f"{args.eval}: {result['affected']:,} of {result['of']:,} {what} ({_percent(result['affected'], result['of'])}) "
+          f"share a source with a clip of {' or '.join(train)}.")
+    width = max(len(name) for name in train)
+    for name, count in result["by_train_split"].items():
+        print(f"  {name:<{width}}  {count:,} {'clip' if count == 1 else 'clips'}")
+    if result.get("not_in_store"):
+        print(f"{len(result['not_in_store']):,} listed clips are not in {args.eval} in this store, "
+              f"for example {result['not_in_store'][0]}.")
+    if SPLITS[args.eval].family == "youtube":
+        print(VIDEO_NOTE)
+    print(EXPOSURE_NOTE)
+    if args.out:
+        print(f"Manifest: {len(result['manifest']):,} rows in {args.out}.")
+    elif result["affected"]:
+        print("Each clip and the source it shares: add --out manifest.csv. One clip's path: crosstalk explain <uid>.")
+    return 0
+
+
+def run_explain(store: Path, clip_uid: str) -> list[dict]:
+    conn = open_store(store)
+    try:
+        (rows,) = run_file(conn, QUERIES / "03-proof-path.cypher", {"uid": clip_uid})
+    finally:
+        conn.close()
+    return [dict(row) for row in rows]
+
+
+def _explain_text(rows: list[dict]) -> list[str]:
+    first = rows[0]
+    kind = first["source_kind"]
+    role = SPLITS[first["eval_split"]].role if first["eval_split"] in SPLITS else "split"
+    if kind is None:
+        return [f"{first['eval_uid']} ({first['eval_split']}, {role}) has no source in the store, so it shares "
+                "nothing with another split. Clotho lists a few clips as \"Not found\"."]
+    lines = [f"{first['eval_uid']} ({first['eval_split']}, {role}) is cut from "
+             f"{SOURCE_WORDS[kind]} {first['source_id']}."]
+    paths = [row for row in rows if row["train_uid"] is not None]
+    if not paths:
+        return lines + ["No clip of another split shares that source."]
+    lines.append(f"It {SHARES[kind]}:")
+    clips: dict[tuple[str, str], list[str]] = {}
+    models: dict[str, list[str]] = {}
+    for row in paths:
+        clips.setdefault((row["train_split"], row["train_role"]), [])
+        if row["train_uid"] not in clips[(row["train_split"], row["train_role"])]:
+            clips[(row["train_split"], row["train_role"])].append(row["train_uid"])
+        if row["model"]:
+            entry = f"{row['model']} ({row['model_status']})"
+            if entry not in models.setdefault(row["train_split"], []):
+                models[row["train_split"]].append(entry)
+    for (split, role), uids in clips.items():
+        lines.append(f"  {split} ({role}): {', '.join(uids)}")
+        if models.get(split):
+            lines.append(f"    papers that say they trained on {split}: {', '.join(models[split])}")
+    return lines + [EXPOSURE_NOTE]
+
+
+def explain(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="crosstalk explain",
+        description="Show the path behind one clip: its source, every clip of another split cut from that source, "
+                    "and the models whose papers say they trained on that split.")
+    parser.add_argument("uid", help="a clip uid, split:clip_id, for example esc50:1-100032-A-0.wav")
+    parser.add_argument("--json", action="store_true", help="print query 03's rows as JSON")
+    parser.add_argument("--store", type=Path, default=DEFAULT_STORE, help=f"the store (default {DEFAULT_STORE})")
+    args = parser.parse_args(argv)
+    split = args.uid.split(":", 1)[0]
+    if ":" not in args.uid or split not in SPLITS:
+        parser.error(f"{args.uid!r} is not a uid: expected split:clip_id with a split from {', '.join(SPLITS)}")
+    if _store_or_exit(args.store, "explain") is None:
+        return 1
+    rows = run_explain(args.store, args.uid)
+    log_event(new_run_id(), "explain", "done", store=str(args.store), uid=args.uid, paths=len(rows))
+    if not rows:
+        reason = f"{args.uid} is not in this store."
+        info = SPLITS[split]
+        if info.family == "youtube" and info.role == "training":
+            reason += (" The store keeps a YouTube training clip only when its video sits in two or more splits; "
+                       "if the uid is right, this clip's video is in no other split.")
+        print(reason, file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(rows, indent=2))
+    else:
+        print("\n".join(_explain_text(rows)))
+    return 0
+
+
 COMMANDS: dict[str, tuple[Callable[[list[str]], int], str]] = {
     "fetch": (_forward("crosstalk.fetch"), "download the pinned metadata into data/raw/ and check each SHA-256"),
     "build": (_forward("crosstalk.build"), "run the adapters and build the store"),
     "check": (_forward("crosstalk.check"), "compare Relate's counts with the recount and published numbers"),
     "serve": (serve, "serve the store read-only: HTTP Query API, Bolt and MCP on 127.0.0.1"),
     "query": (query, "run one Cypher statement on the store, read-only"),
+    "audit": (audit, "count and list the clips of a split that share a source with training splits"),
+    "explain": (explain, "show the path behind one clip: its source, the other splits and the models"),
 }
 
 

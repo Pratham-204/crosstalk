@@ -1,0 +1,6 @@
+dataset,split,clip_id,family,source_id,start_s,label,fold,uploader_key
+esc50,esc50,1-1001-A-0.wav,freesound,1001,,dog,1,a1a1a1a1a1a1
+esc50,esc50,2-1001-B-0.wav,freesound,1001,,dog,2,a1a1a1a1a1a1
+esc50,esc50,3-1003-A-5.wav,freesound,1003,,cat,3,
+esc50,esc50,4-1005-A-0.wav,freesound,1005,,dog,4,a1a1a1a1a1a1
+esc50,esc50,5-1099-A-9.wav,freesound,1099,,crow,5,

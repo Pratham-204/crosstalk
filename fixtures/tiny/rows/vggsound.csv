@@ -1,0 +1,4 @@
+dataset,split,clip_id,family,source_id,start_s,label,fold,uploader_key
+vggsound,vggsound_test,fixtureVidB_10,youtube,fixtureVidB,10,dog barking,,
+vggsound,vggsound_test,fixtureVidD_0,youtube,fixtureVidD,0,playing piano,,
+vggsound,vggsound_train,fixtureVidE_0,youtube,fixtureVidE,0,people whistling,,

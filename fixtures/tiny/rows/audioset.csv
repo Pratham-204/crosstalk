@@ -1,0 +1,6 @@
+dataset,split,clip_id,family,source_id,start_s,label,fold,uploader_key
+audioset,audioset_eval,fixtureVidA_30,youtube,fixtureVidA,30,/m/0bt9lr,,
+audioset,audioset_unbalanced,fixtureVidC_0,youtube,fixtureVidC,0,/m/04rlf,,
+audioset,audioset_eval,fixtureVidD_20,youtube,fixtureVidD,20,/m/04rlf,,
+audioset,audioset_eval,fixtureVidE_40,youtube,fixtureVidE,40,/m/09x0r,,
+audioset,audioset_unbalanced,fixtureVidF_10,youtube,fixtureVidF,10,/m/09x0r,,

@@ -1,0 +1,3 @@
+dataset,split,clip_id,family,source_id,start_s,label,fold,uploader_key
+wavcaps_fs,wavcaps_fs,1001,freesound,1001,,,,
+wavcaps_fs,wavcaps_fs,1003,freesound,1003,,,,

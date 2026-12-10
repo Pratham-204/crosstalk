@@ -1,0 +1,5 @@
+dataset,split,clip_id,family,source_id,start_s,label,fold,uploader_key
+fsd50k,fsd50k_train,1001,freesound,1001,,/m/0bt9lr,,a1a1a1a1a1a1
+fsd50k,fsd50k_val,1002,freesound,1002,,"/m/05tny_,/m/0bt9lr",,b2b2b2b2b2b2
+fsd50k,fsd50k_eval,1003,freesound,1003,,/m/01yrx,,
+fsd50k,fsd50k_train,1004,freesound,1004,,/m/06mb1,,

@@ -1,0 +1,3 @@
+dataset,split,clip_id,family,source_id,start_s,label,fold,uploader_key
+wavcaps_as,wavcaps_as,YfixtureVidA.wav,youtube,fixtureVidA,30,,,
+wavcaps_as,wavcaps_as,YfixtureVidB.wav,youtube,fixtureVidB,,,,

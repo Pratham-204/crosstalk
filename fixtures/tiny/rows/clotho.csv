@@ -1,0 +1,3 @@
+dataset,split,clip_id,family,source_id,start_s,label,fold,uploader_key
+clotho,clotho_eval,eval_rain_on_roof.wav,freesound,1004,,,,
+clotho,clotho_dev,dev_no_source.wav,freesound,,,,,

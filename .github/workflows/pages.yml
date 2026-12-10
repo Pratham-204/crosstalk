@@ -1,0 +1,38 @@
+name: Pages
+
+# Publishes site/ as it is committed. The page's data (site/data.js) is exported from a built store with
+# `python -m crosstalk.export_page` and committed; CI does not build the store, so it never changes the numbers.
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The page loads only its own files
+        run: |
+          test -s site/data.js
+          ! grep -E '<(script|link)[^>]+(src|href)="(https?:)?//' site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

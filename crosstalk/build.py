@@ -24,12 +24,15 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import NamedTuple
 
+from crosstalk.load_models import ModelsError, load_models
 from crosstalk.log import log_event, new_run_id
 from crosstalk.rows import write_list_rows, write_rows
 from crosstalk.schema import LISTS, SPLITS, CanonicalRow, ListRow
 from crosstalk.store import relate_bin, relate_env
 
 DATASETS = sorted({info.dataset for info in SPLITS.values()})
+DEFAULT_MODELS = Path("models/models.csv")
+DEFAULT_SPLIT_MAP = Path("models/split_map.csv")
 NODE_FILES = ("Split", "Clip", "Recording", "Video", "Uploader", "ExclusionList")
 HELD_MESSAGE = "is in use by another process. If crosstalk serve is running on it, stop crosstalk serve first."
 
@@ -221,10 +224,13 @@ def _remove(path: Path) -> None:
         path.unlink()
 
 
-def build_store(rows_dir: Path, out: Path, run_id: str, work_dir: Path | None = None) -> BuildReport:
+def build_store(rows_dir: Path, out: Path, run_id: str, work_dir: Path | None = None,
+                models: Path | None = None, split_map: Path | None = None) -> BuildReport:
     """Build the store at `out` from the row files in `rows_dir`. An existing `out` is replaced only on success.
 
     `work_dir` keeps the import CSV files for inspection; without it they go to a temp folder and are removed.
+    `models` and `split_map` load the model table into the new store before it replaces the old one, so a bad
+    table fails the build and keeps the old store.
     """
     started = time.monotonic()
     out = Path(out)
@@ -238,6 +244,14 @@ def build_store(rows_dir: Path, out: Path, run_id: str, work_dir: Path | None = 
         log_event(run_id, "build", "csv_written", rows={name: writer.rows for name, writer in files.items()})
         _remove(staged)
         report = _import(files, staged, run_id)
+        loaded: dict[str, int] = {}
+        if models:
+            try:
+                loaded = load_models(staged, models, split_map or DEFAULT_SPLIT_MAP, run_id)
+            except (ModelsError, OSError) as error:
+                _remove(staged)
+                log_event(run_id, "build", "models_failed", models=str(models), reason=str(error))
+                raise BuildError(f"model table: {error}") from error
         try:
             os.replace(staged, out)
         except PermissionError as error:
@@ -247,8 +261,11 @@ def build_store(rows_dir: Path, out: Path, run_id: str, work_dir: Path | None = 
     finally:
         if not work_dir:
             shutil.rmtree(folder, ignore_errors=True)
+    nodes, edges = dict(report["nodes_by_label"]), dict(report["relationships_by_type"])
+    for name, count in loaded.items():
+        (nodes if name == "Model" else edges)[name] = count
     result = BuildReport(
-        nodes=dict(report["nodes_by_label"]), edges=dict(report["relationships_by_type"]),
+        nodes=nodes, edges=edges,
         seconds=round(time.monotonic() - started, 2), store_bytes=out.stat().st_size,
     )
     log_event(run_id, "build", "import_done", store=str(out), nodes=result.nodes, edges=result.edges,
@@ -262,18 +279,25 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--raw", type=Path, help="fetched metadata; runs the adapters into --rows first")
     parser.add_argument("--rows", type=Path, help="canonical row files (default: build/rows)")
     parser.add_argument("--out", type=Path, default=Path("build/crosstalk.rl"))
+    parser.add_argument("--models", type=Path, help="the model table (default: models/models.csv when it exists)")
+    parser.add_argument("--split-map", type=Path, default=DEFAULT_SPLIT_MAP)
     args = parser.parse_args(argv)
     run_id = new_run_id()
     rows_dir = args.rows or Path("build/rows")
+    models = args.models
+    if models is None and DEFAULT_MODELS.exists():
+        models = DEFAULT_MODELS
+    if models is None:
+        log_event(run_id, "build", "models_skipped", reason=f"no --models and no {DEFAULT_MODELS.as_posix()}")
     try:
         if args.raw:
             collect_rows(args.raw, rows_dir, run_id)
-        report = build_store(rows_dir, args.out, run_id)
+        report = build_store(rows_dir, args.out, run_id, models=models, split_map=args.split_map)
     except BuildError as error:
         print(f"crosstalk build: {error}", file=sys.stderr)
         return 1
     print(f"built {args.out}: {sum(report.nodes.values())} nodes, {sum(report.edges.values())} relationships, "
-          f"{report.store_bytes / 1e6:.1f} MB in {report.seconds} s")
+          f"{report.nodes.get('Model', 0)} models, {report.store_bytes / 1e6:.1f} MB in {report.seconds} s")
     return 0
 
 

@@ -9,7 +9,7 @@ from typing import NamedTuple
 
 from crosstalk.adapters.freesound._common import Tally, counted
 
-__all__ = ["AUDIOSET_TABLES", "Segment", "Tally", "counted", "segments"]
+__all__ = ["AUDIOSET_TABLES", "Segment", "Tally", "counted", "segments", "audioset_starts"]
 
 # split -> file under data/raw/audioset/
 AUDIOSET_TABLES = {
@@ -33,3 +33,13 @@ def segments(path: Path) -> Iterator[Segment]:
                 continue
             ytid, start, _end, labels = record
             yield Segment(ytid.strip(), int(float(start)), labels.strip())
+
+
+def audioset_starts(raw_dir: Path, wanted: set[str]) -> dict[str, int]:
+    """ytid -> start for each video in `wanted` that an AudioSet table lists. No video sits in two tables (measured)."""
+    found: dict[str, int] = {}
+    for file in AUDIOSET_TABLES.values():
+        for segment in segments(raw_dir / "audioset" / file):
+            if segment.ytid in wanted:
+                found.setdefault(segment.ytid, segment.start_s)
+    return found

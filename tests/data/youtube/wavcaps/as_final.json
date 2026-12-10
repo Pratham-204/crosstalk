@@ -1,0 +1,7 @@
+{"num_captions_per_audio": 1, "data": [
+  {"id": "YvidAAAAAAAA.wav", "caption": "A dog barks.", "audio": "wav_path", "duration": 10.0},
+  {"id": "YvidBBBBBBBB.wav", "caption": "A man speaks.", "audio": "wav_path", "duration": 10.0},
+  {"id": "YvidAAAAAAAA.wav", "caption": "A dog barks again.", "audio": "wav_path", "duration": 10.0},
+  {"id": "Y-vidDDDDDDD.wav", "caption": "Music plays.", "audio": "wav_path", "duration": 10.0},
+  {"id": "notayoutubename.wav", "caption": "Malformed.", "audio": "wav_path", "duration": 10.0}
+]}

@@ -1,0 +1,112 @@
+train_split,eval_split,family,level,eval_items_affected,eval_split_size,pct,shared_sources,on_blacklist_ub8k_esc50_vggsound,on_blacklist_all_ac,on_blacklist_test_ac,relation,note
+fsd50k_dev,esc50,fs,sound_id,459,2000,22.95,425,324,16,6,contamination,on any blacklist 327; on none 132
+clotho_dev,esc50,fs,sound_id,94,2000,4.70,67,90,94,0,contamination,on any blacklist 94; on none 0
+clotho_val,esc50,fs,sound_id,27,2000,1.35,17,27,27,27,validation overlap,on any blacklist 27; on none 0
+wavcaps_fs,esc50,fs,sound_id,1676,2000,83.80,1247,1676,144,54,contamination,on any blacklist 1676; on none 0
+us8k,esc50,fs,sound_id,106,2000,5.30,94,90,8,4,"benchmark overlap, not contamination",on any blacklist 90; on none 16
+fsd50k_eval,esc50,fs,sound_id,171,2000,8.55,152,146,6,2,"benchmark overlap, not contamination",on any blacklist 146; on none 25
+clotho_eval,esc50,fs,sound_id,34,2000,1.70,22,27,34,34,"benchmark overlap, not contamination",on any blacklist 34; on none 0
+fsd50k_dev,us8k,fs,sound_id,877,8732,10.04,334,686,48,9,contamination,on any blacklist 694; on none 183
+clotho_dev,us8k,fs,sound_id,411,8732,4.71,38,400,411,0,contamination,on any blacklist 411; on none 0
+clotho_val,us8k,fs,sound_id,150,8732,1.72,15,150,150,150,validation overlap,on any blacklist 150; on none 0
+wavcaps_fs,us8k,fs,sound_id,7252,8732,83.05,1050,7252,754,354,contamination,on any blacklist 7252; on none 0
+esc50,us8k,fs,sound_id,474,8732,5.43,94,455,84,46,"benchmark overlap, not contamination",on any blacklist 455; on none 19
+fsd50k_eval,us8k,fs,sound_id,341,8732,3.91,105,320,21,21,"benchmark overlap, not contamination",on any blacklist 320; on none 21
+clotho_eval,us8k,fs,sound_id,209,8732,2.39,16,204,209,209,"benchmark overlap, not contamination",on any blacklist 209; on none 0
+fsd50k_dev,fsd50k_eval,fs,sound_id,0,10231,0.00,0,0,0,0,contamination,on any blacklist 0; on none 0
+clotho_dev,fsd50k_eval,fs,sound_id,137,10231,1.34,137,3,137,0,contamination,on any blacklist 137; on none 0
+clotho_val,fsd50k_eval,fs,sound_id,31,10231,0.30,31,1,31,31,validation overlap,on any blacklist 31; on none 0
+wavcaps_fs,fsd50k_eval,fs,sound_id,7755,10231,75.80,7755,210,190,59,contamination,on any blacklist 394; on none 7361
+esc50,fsd50k_eval,fs,sound_id,152,10231,1.49,152,128,4,1,"benchmark overlap, not contamination",on any blacklist 128; on none 24
+us8k,fsd50k_eval,fs,sound_id,105,10231,1.03,105,94,3,3,"benchmark overlap, not contamination",on any blacklist 94; on none 11
+clotho_eval,fsd50k_eval,fs,sound_id,33,10231,0.32,33,2,33,33,"benchmark overlap, not contamination",on any blacklist 33; on none 0
+fsd50k_dev,clotho_eval,fs,sound_id,69,1045,6.60,69,3,69,69,contamination,on any blacklist 69; on none 0
+clotho_dev,clotho_eval,fs,sound_id,1,1045,0.10,1,0,1,1,contamination,on any blacklist 1; on none 0
+clotho_val,clotho_eval,fs,sound_id,2,1045,0.19,2,0,2,2,validation overlap,on any blacklist 2; on none 0
+wavcaps_fs,clotho_eval,fs,sound_id,917,1045,87.75,917,30,917,917,contamination,on any blacklist 917; on none 0
+esc50,clotho_eval,fs,sound_id,22,1045,2.11,22,18,22,22,"benchmark overlap, not contamination",on any blacklist 22; on none 0
+us8k,clotho_eval,fs,sound_id,16,1045,1.53,16,15,16,16,"benchmark overlap, not contamination",on any blacklist 16; on none 0
+fsd50k_eval,clotho_eval,fs,sound_id,33,1045,3.16,33,2,33,33,"benchmark overlap, not contamination",on any blacklist 33; on none 0
+fsd50k_dev,clotho_val,fs,sound_id,63,1045,6.03,63,3,63,63,validation overlap,on any blacklist 63; on none 0
+clotho_dev,clotho_val,fs,sound_id,2,1045,0.19,2,0,2,2,validation overlap,on any blacklist 2; on none 0
+wavcaps_fs,clotho_val,fs,sound_id,917,1045,87.75,917,32,917,917,validation overlap,on any blacklist 917; on none 0
+esc50 (other folds),esc50,fs,sound_id,9,2000,0.45,4,9,0,0,cross-validation fold overlap,clips whose source recording also has clips in a different fold
+us8k (other folds),us8k,fs,sound_id,152,8732,1.74,5,152,0,0,cross-validation fold overlap,clips whose source recording also has clips in a different fold
+audiocaps_train,audiocaps_test,yt,video,0,975,0.00,0,0,0,0,contamination,on any blacklist 0; on none 0
+audiocaps_train,audiocaps_test,yt,start,0,975,0.00,0,0,0,0,contamination,on any blacklist 0; on none 0
+audiocaps_train,audiocaps_test,yt,window,0,975,0.00,0,0,0,0,contamination,on any blacklist 0; on none 0
+wavcaps_as,audiocaps_test,yt,video,173,975,17.74,173,30,173,173,contamination,on any blacklist 173; on none 0
+wavcaps_as,audiocaps_test,yt,start,173,975,17.74,173,30,173,173,contamination,AS-SL start inferred from the AudioSet segment tables; on any blacklist 173; on none 0
+wavcaps_as,audiocaps_test,yt,window,173,975,17.74,173,30,173,173,contamination,AS-SL start inferred from the AudioSet segment tables; on any blacklist 173; on none 0
+vggsound_train,audiocaps_test,yt,video,135,975,13.85,135,28,135,135,contamination,on any blacklist 135; on none 0
+vggsound_train,audiocaps_test,yt,start,134,975,13.74,134,28,134,134,contamination,on any blacklist 134; on none 0
+vggsound_train,audiocaps_test,yt,window,134,975,13.74,134,28,134,134,contamination,on any blacklist 134; on none 0
+audioset_balanced,audiocaps_test,yt,video,0,975,0.00,0,0,0,0,contamination,on any blacklist 0; on none 0
+audioset_balanced,audiocaps_test,yt,start,0,975,0.00,0,0,0,0,contamination,on any blacklist 0; on none 0
+audioset_balanced,audiocaps_test,yt,window,0,975,0.00,0,0,0,0,contamination,on any blacklist 0; on none 0
+audioset_unbalanced,audiocaps_test,yt,video,975,975,100.00,975,30,957,957,by construction,AudioCaps clips are cut from AudioSet segments; on any blacklist 957; on none 18
+audioset_unbalanced,audiocaps_test,yt,start,975,975,100.00,975,30,957,957,by construction,AudioCaps clips are cut from AudioSet segments; on any blacklist 957; on none 18
+audioset_unbalanced,audiocaps_test,yt,window,975,975,100.00,975,30,957,957,by construction,AudioCaps clips are cut from AudioSet segments; on any blacklist 957; on none 18
+vggsound_test,audiocaps_test,yt,video,1,975,0.10,1,0,1,1,"benchmark overlap, not contamination",on any blacklist 1; on none 0
+vggsound_test,audiocaps_test,yt,start,0,975,0.00,0,0,0,0,"benchmark overlap, not contamination",on any blacklist 0; on none 0
+vggsound_test,audiocaps_test,yt,window,0,975,0.00,0,0,0,0,"benchmark overlap, not contamination",on any blacklist 0; on none 0
+audioset_eval,audiocaps_test,yt,video,0,975,0.00,0,0,0,0,"benchmark overlap, not contamination",on any blacklist 0; on none 0
+audioset_eval,audiocaps_test,yt,start,0,975,0.00,0,0,0,0,"benchmark overlap, not contamination",on any blacklist 0; on none 0
+audioset_eval,audiocaps_test,yt,window,0,975,0.00,0,0,0,0,"benchmark overlap, not contamination",on any blacklist 0; on none 0
+audiocaps_train,vggsound_test,yt,video,14,14390,0.10,14,5,14,0,contamination,on any blacklist 14; on none 0
+audiocaps_train,vggsound_test,yt,start,9,14390,0.06,9,3,9,0,contamination,on any blacklist 9; on none 0
+audiocaps_train,vggsound_test,yt,window,12,14390,0.08,12,3,12,0,contamination,on any blacklist 12; on none 0
+wavcaps_as,vggsound_test,yt,video,5493,14390,38.17,5489,5493,5,0,contamination,on any blacklist 5493; on none 0
+wavcaps_as,vggsound_test,yt,start,5440,14390,37.80,5440,5440,3,0,contamination,AS-SL start inferred from the AudioSet segment tables; on any blacklist 5440; on none 0
+wavcaps_as,vggsound_test,yt,window,5448,14390,37.86,5448,5448,3,0,contamination,AS-SL start inferred from the AudioSet segment tables; on any blacklist 5448; on none 0
+vggsound_train,vggsound_test,yt,video,6,14390,0.04,6,2,0,0,contamination,on any blacklist 2; on none 4
+vggsound_train,vggsound_test,yt,start,0,14390,0.00,0,0,0,0,contamination,on any blacklist 0; on none 0
+vggsound_train,vggsound_test,yt,window,0,14390,0.00,0,0,0,0,contamination,on any blacklist 0; on none 0
+audioset_balanced,vggsound_test,yt,video,18,14390,0.13,17,0,0,0,contamination,on any blacklist 0; on none 18
+audioset_balanced,vggsound_test,yt,start,0,14390,0.00,0,0,0,0,contamination,on any blacklist 0; on none 0
+audioset_balanced,vggsound_test,yt,window,7,14390,0.05,7,0,0,0,contamination,on any blacklist 0; on none 7
+audioset_unbalanced,vggsound_test,yt,video,311,14390,2.16,296,68,15,1,contamination,on any blacklist 78; on none 233
+audioset_unbalanced,vggsound_test,yt,start,120,14390,0.83,120,46,9,0,contamination,on any blacklist 52; on none 68
+audioset_unbalanced,vggsound_test,yt,window,152,14390,1.06,152,51,12,0,contamination,on any blacklist 60; on none 92
+audiocaps_test,vggsound_test,yt,video,1,14390,0.01,1,0,1,1,"benchmark overlap, not contamination",on any blacklist 1; on none 0
+audiocaps_test,vggsound_test,yt,start,0,14390,0.00,0,0,0,0,"benchmark overlap, not contamination",on any blacklist 0; on none 0
+audiocaps_test,vggsound_test,yt,window,0,14390,0.00,0,0,0,0,"benchmark overlap, not contamination",on any blacklist 0; on none 0
+audioset_eval,vggsound_test,yt,video,6664,14390,46.31,6661,5425,0,0,"benchmark overlap, not contamination",on any blacklist 5425; on none 1239
+audioset_eval,vggsound_test,yt,start,6631,14390,46.08,6631,5394,0,0,"benchmark overlap, not contamination",on any blacklist 5394; on none 1237
+audioset_eval,vggsound_test,yt,window,6635,14390,46.11,6635,5397,0,0,"benchmark overlap, not contamination",on any blacklist 5397; on none 1238
+audiocaps_train,audioset_eval,yt,video,0,20371,0.00,0,0,0,0,contamination,on any blacklist 0; on none 0
+audiocaps_train,audioset_eval,yt,start,0,20371,0.00,0,0,0,0,contamination,on any blacklist 0; on none 0
+audiocaps_train,audioset_eval,yt,window,0,20371,0.00,0,0,0,0,contamination,on any blacklist 0; on none 0
+wavcaps_as,audioset_eval,yt,video,15867,20371,77.89,15867,6036,0,0,by construction,"AudioSet-SL is a subset of AudioSet, including its eval segments; on any blacklist 6036; on none 9831"
+wavcaps_as,audioset_eval,yt,start,15867,20371,77.89,15867,6036,0,0,by construction,"AS-SL start inferred from the AudioSet segment tables; AudioSet-SL is a subset of AudioSet, including its eval segments; on any blacklist 6036; on none 9831"
+wavcaps_as,audioset_eval,yt,window,15867,20371,77.89,15867,6036,0,0,by construction,"AS-SL start inferred from the AudioSet segment tables; AudioSet-SL is a subset of AudioSet, including its eval segments; on any blacklist 6036; on none 9831"
+vggsound_train,audioset_eval,yt,video,317,20371,1.56,317,267,0,0,contamination,on any blacklist 267; on none 50
+vggsound_train,audioset_eval,yt,start,68,20371,0.33,68,58,0,0,contamination,on any blacklist 58; on none 10
+vggsound_train,audioset_eval,yt,window,144,20371,0.71,144,125,0,0,contamination,on any blacklist 125; on none 19
+audioset_balanced,audioset_eval,yt,video,0,20371,0.00,0,0,0,0,contamination,on any blacklist 0; on none 0
+audioset_balanced,audioset_eval,yt,start,0,20371,0.00,0,0,0,0,contamination,on any blacklist 0; on none 0
+audioset_balanced,audioset_eval,yt,window,0,20371,0.00,0,0,0,0,contamination,on any blacklist 0; on none 0
+audioset_unbalanced,audioset_eval,yt,video,0,20371,0.00,0,0,0,0,contamination,on any blacklist 0; on none 0
+audioset_unbalanced,audioset_eval,yt,start,0,20371,0.00,0,0,0,0,contamination,on any blacklist 0; on none 0
+audioset_unbalanced,audioset_eval,yt,window,0,20371,0.00,0,0,0,0,contamination,on any blacklist 0; on none 0
+audiocaps_test,audioset_eval,yt,video,0,20371,0.00,0,0,0,0,"benchmark overlap, not contamination",on any blacklist 0; on none 0
+audiocaps_test,audioset_eval,yt,start,0,20371,0.00,0,0,0,0,"benchmark overlap, not contamination",on any blacklist 0; on none 0
+audiocaps_test,audioset_eval,yt,window,0,20371,0.00,0,0,0,0,"benchmark overlap, not contamination",on any blacklist 0; on none 0
+vggsound_test,audioset_eval,yt,video,6661,20371,32.70,6661,5422,0,0,"benchmark overlap, not contamination",on any blacklist 5422; on none 1239
+vggsound_test,audioset_eval,yt,start,6631,20371,32.55,6631,5394,0,0,"benchmark overlap, not contamination",on any blacklist 5394; on none 1237
+vggsound_test,audioset_eval,yt,window,6635,20371,32.57,6635,5397,0,0,"benchmark overlap, not contamination",on any blacklist 5397; on none 1238
+audiocaps_train,audiocaps_val,yt,video,0,495,0.00,0,0,0,0,validation overlap,on any blacklist 0; on none 0
+audiocaps_train,audiocaps_val,yt,start,0,495,0.00,0,0,0,0,validation overlap,on any blacklist 0; on none 0
+audiocaps_train,audiocaps_val,yt,window,0,495,0.00,0,0,0,0,validation overlap,on any blacklist 0; on none 0
+wavcaps_as,audiocaps_val,yt,video,88,495,17.78,88,10,88,88,validation overlap,on any blacklist 88; on none 0
+wavcaps_as,audiocaps_val,yt,start,88,495,17.78,88,10,88,88,validation overlap,AS-SL start inferred from the AudioSet segment tables; on any blacklist 88; on none 0
+wavcaps_as,audiocaps_val,yt,window,88,495,17.78,88,10,88,88,validation overlap,AS-SL start inferred from the AudioSet segment tables; on any blacklist 88; on none 0
+vggsound_train,audiocaps_val,yt,video,15,495,3.03,15,1,15,15,validation overlap,on any blacklist 15; on none 0
+vggsound_train,audiocaps_val,yt,start,15,495,3.03,15,1,15,15,validation overlap,on any blacklist 15; on none 0
+vggsound_train,audiocaps_val,yt,window,15,495,3.03,15,1,15,15,validation overlap,on any blacklist 15; on none 0
+audioset_balanced,audiocaps_val,yt,video,0,495,0.00,0,0,0,0,validation overlap,on any blacklist 0; on none 0
+audioset_balanced,audiocaps_val,yt,start,0,495,0.00,0,0,0,0,validation overlap,on any blacklist 0; on none 0
+audioset_balanced,audiocaps_val,yt,window,0,495,0.00,0,0,0,0,validation overlap,on any blacklist 0; on none 0
+audioset_unbalanced,audiocaps_val,yt,video,495,495,100.00,495,10,494,494,by construction,AudioCaps clips are cut from AudioSet segments; on any blacklist 494; on none 1
+audioset_unbalanced,audiocaps_val,yt,start,495,495,100.00,495,10,494,494,by construction,AudioCaps clips are cut from AudioSet segments; on any blacklist 494; on none 1
+audioset_unbalanced,audiocaps_val,yt,window,495,495,100.00,495,10,494,494,by construction,AudioCaps clips are cut from AudioSet segments; on any blacklist 494; on none 1

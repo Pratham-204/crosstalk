@@ -1,0 +1,5 @@
+# Segments csv created Sun Mar  5 10:54:25 2017
+# num_ytids=2, num_segs=2, num_unique_labels=3, num_positive_labels=4
+# YTID, start_seconds, end_seconds, positive_labels
+vidAAAAAAAA, 30.000, 40.000, "/m/0bt9lr,/m/068hy"
+-vidDDDDDDD, 12.500, 22.500, "/m/04rlf"

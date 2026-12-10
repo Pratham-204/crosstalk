@@ -1,7 +1,11 @@
-"""Lane B's registry of YouTube adapters, keyed by dataset. P0a creates it empty and B1 and B2 fill it."""
+"""Lane B's registry of YouTube adapters, keyed by dataset. B1 adds AudioSet and VGGSound, B2 AudioCaps and WavCaps AS."""
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
+from crosstalk.adapters.youtube import audioset, vggsound
 from crosstalk.schema import CanonicalRow
 
-ADAPTERS: dict[str, Callable[[Path, str], Iterator[CanonicalRow]]] = {}
+ADAPTERS: dict[str, Callable[[Path, str], Iterator[CanonicalRow]]] = {
+    "audioset": audioset.rows,
+    "vggsound": vggsound.rows,
+}

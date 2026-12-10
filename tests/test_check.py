@@ -21,7 +21,7 @@ def test_check_passes_on_fixture():
     assert all(isinstance(result, CheckResult) for result in results)
     assert [result for result in results if not result.ok] == []
     by_group = {group: sum(1 for r in results if r.group == group) for group in ("matrix", "coverage")}
-    assert by_group == {"matrix": 9, "coverage": 17}  # 5 cells of 01 and 4 of 08; 16 coverage rows and 1 on-list row
+    assert by_group == {"matrix": 18, "coverage": 17}  # cells: 5 of 01, 8 of 02, 4 of 08, 1 of 09; 16 coverage rows, 1 on-list
     assert {result.source for result in results} == {"recount"}
 
 
@@ -55,15 +55,15 @@ def test_a_zero_cell_in_the_reference_passes_without_a_relate_row(tmp_path):
     path = tmp_path / "padded.json"
     path.write_text(json.dumps(padded), encoding="utf-8")
     results = run_checks(STORE, path, None, {"matrix"})
-    assert all(r.ok for r in results) and len(results) == 10
+    assert all(r.ok for r in results) and len(results) == 19
 
 
 def test_main_passes_and_logs_each_line(tmp_path, capsys):
     assert check.main(["--store", str(STORE), "--expected", str(EXPECTED), "--only", "matrix,coverage"]) == 0
     lines = [line for line in capsys.readouterr().out.splitlines() if line.startswith(("PASS", "FAIL"))]
-    assert len(lines) == 26 and all(line.startswith("PASS") for line in lines)
+    assert len(lines) == 35 and all(line.startswith("PASS") for line in lines)
     events = [json.loads(line) for path in (tmp_path / "build" / "logs").iterdir() for line in path.read_text(encoding="utf-8").splitlines()]
-    assert sum(1 for event in events if event["event"] == "result") == 26
+    assert sum(1 for event in events if event["event"] == "result") == 35
     assert all("seconds" in event for event in events if event["event"] == "query_done")
 
 
@@ -80,3 +80,24 @@ def test_published_constants_cited():
     for group, key, number, citation in PUBLISHED:
         assert group in ("published-freesound", "published") and key and number > 0 and citation.strip(), key
     assert {key: number for group, key, number, _ in PUBLISHED if group == "published"} == {"wavcaps_as x audiocaps_test video": 173}
+
+
+def test_check_matrix_both_ways(tmp_path):
+    # A non-zero YouTube cell that Relate returns and the reference lacks is a failure, not a silent extra.
+    trimmed = json.loads(EXPECTED.read_text(encoding="utf-8"))
+    trimmed["cells"] = [c for c in trimmed["cells"] if not (c["query"] == "02" and c["eval_split"] == "vggsound_test")]
+    path = tmp_path / "trimmed.json"
+    path.write_text(json.dumps(trimmed), encoding="utf-8")
+    failures = [r for r in run_checks(STORE, path, None, {"matrix"}) if not r.ok]
+    assert [(r.key, r.relate, r.reference) for r in failures] == [("wavcaps_as x vggsound_test video", 1, 0)]
+
+
+def test_published_173_is_compared_with_relate_on_the_fixture():
+    (result,) = run_checks(STORE, None, None, {"published"})
+    assert (result.key, result.relate, result.reference, result.ok) == ("wavcaps_as x audiocaps_test video", 0, 173, False)
+
+
+def test_a_missing_query_file_is_an_error(tmp_path, monkeypatch):
+    monkeypatch.setattr(check, "QUERIES", tmp_path)
+    with pytest.raises(FileNotFoundError):
+        run_checks(STORE, EXPECTED, None, {"matrix"})

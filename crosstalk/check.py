@@ -80,8 +80,6 @@ class _Store:
 
     def cells(self, query: str) -> dict[str, dict]:
         """The cells one matrix query returned, keyed like the reference's cells."""
-        if not (QUERIES / MATRIX_QUERIES[query]).exists():
-            return {}
         return {cell_key(row["train_split"], row["eval_split"], row["level"]): row
                 for statement in self.rows(MATRIX_QUERIES[query]) for row in statement}
 
@@ -107,8 +105,6 @@ def _matrix(store: _Store, expected: dict) -> list[CheckResult]:
     results = []
     for query in MATRIX_QUERIES:
         relate_cells = store.cells(query)
-        if not relate_cells and not (QUERIES / MATRIX_QUERIES[query]).exists():
-            continue  # this query has not landed yet, so its reference cells are not checked
         reference = {cell_key(c["train_split"], c["eval_split"], c["level"]): c
                      for c in expected.get("cells", []) if c["query"] == query}
         for key in sorted(set(reference) | set(relate_cells)):

@@ -418,6 +418,19 @@ def test_model_quotes_each_training_line_once(capsys):
     assert out.count("Fixture quote: M1 trains on the FSD50K dev set.") == 1   # line 2 maps to train and val
 
 
+def test_model_names_each_reported_setting(capsys):
+    """Several numbers on one benchmark read apart by their setting, when query 06 returns one."""
+    _, out, _ = _run(capsys, "model", "M1", "--json", "--store", str(FIXTURE))
+    entry = json.loads(out)["model"]
+    assert all(metric["setting"] is None for b in entry["benchmarks"] for metric in b["metrics"])   # not in the store yet
+    esc50 = {b["benchmark"]: b for b in entry["benchmarks"]}["esc50"]
+    esc50["metrics"][0]["setting"] = "ESC-50 linear probe, one layer"
+    lines = cli._model_text(entry)
+    assert ('  reported accuracy 90.0 (ESC-50 linear probe, one layer), the paper\'s own label: "Fixture caveat: zero-shot"'
+            in lines)
+    assert "  reported mAP 55.0" in lines
+
+
 def test_model_logs_shown_and_unknown(capsys):
     """Plan B9: model/shown and model/unknown, each with the run id."""
     _, _, err = _run(capsys, "model", "M1", "--store", str(FIXTURE))

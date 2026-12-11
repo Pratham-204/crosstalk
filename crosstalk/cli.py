@@ -388,7 +388,8 @@ def _model_text(entry: dict) -> list[str]:
             lines.append("  The paper says it removed overlaps with this benchmark.")
         for metric in bench["metrics"]:
             caveat = f", the paper's own label: \"{metric['caveat']}\"" if metric["caveat"] else ""
-            lines.append(f"  reported {metric['metric']} {metric['value']}{caveat}")
+            setting = f" ({metric['setting']})" if metric.get("setting") else ""   # tells apart numbers on one benchmark
+            lines.append(f"  reported {metric['metric']} {metric['value']}{setting}{caveat}")
         width = max(len(row["train_split"]) for row in bench["per_edge"]) if bench["per_edge"] else 0
         notes: dict[str, list[str]] = {}   # note -> the splits it applies to, in row order
         for row in bench["per_edge"]:
@@ -429,8 +430,10 @@ def model(argv: list[str]) -> int:
                         help="the model recount's answer file, for the training data the graph does not hold "
                              "(default: oracle/model_unions.json, or the fixture's for a store under fixtures/)")
     args = parser.parse_args(argv)
-    if _store_or_exit(args.store, "model") is None:
+    store = _store_or_exit(args.store, "model")
+    if store is None:
         return 1
+    args.store = store   # the path the lookup found, as audit and explain open it
     run_id = new_run_id()
     name = None
     if args.name:

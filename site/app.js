@@ -97,13 +97,15 @@
   }
   // Beside a worked path's count: what the paper reports and its caveat, what it says it trained on (with the
   // exposure type) for the splits on this path, and its own statement on overlap.
+  // A paper can report several numbers on one benchmark; the setting, when the data has it, tells them apart.
+  function reportedText(x) { return x.metric + " " + x.value + (x.setting ? " (" + x.setting + ")" : ""); }
   function modelFields(m, benchmark, splits) {
     var fields = el("dl", { className: "model-fields" });
     if (!m) return fields;
     var b = m.benchmarks.filter(function (x) { return x.benchmark === benchmark; })[0];
     (b ? b.metrics : []).forEach(function (x) {
       fields.appendChild(el("dt", { text: "Reported" }));
-      fields.appendChild(el("dd", { text: x.metric + " " + x.value + (x.caveat ? ". The paper's own label: “" + x.caveat + "”" : "") }));
+      fields.appendChild(el("dd", { text: reportedText(x) + (x.caveat ? ". The paper's own label: “" + x.caveat + "”" : "") }));
     });
     var seen = {};
     m.edges.forEach(function (e) {
@@ -224,7 +226,7 @@
       if (b.cleaned) detail.appendChild(el("p", { text: "The paper says it removed overlaps with this benchmark." }));
       var reported = el("ul");
       b.metrics.forEach(function (x) {
-        var item = el("li", { text: "Reported " + x.metric + " " + x.value });
+        var item = el("li", { text: "Reported " + reportedText(x) });
         if (x.caveat) item.appendChild(el("span", { className: "muted", text: ". The paper's own label: \u201c" + x.caveat + "\u201d" }));
         reported.appendChild(item);
       });

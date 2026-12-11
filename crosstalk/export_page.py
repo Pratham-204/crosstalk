@@ -322,7 +322,8 @@ def model_view(conn, model: str | None = None, unions: Path | None = None) -> di
             {"edge_id": row["edge_id"], "train_split": row["train_split"], "affected": row["affected"]})
     for row in report_rows:
         benchmark_of[(row["model"], row["benchmark"])]["metrics"].append(
-            {"metric": row["metric"], "value": row["value"], "caveat": row["caveat"], "quote": row["report_quote"],
+            {"metric": row["metric"], "value": row["value"], "setting": row.get("setting"),   # when query 06 has it
+             "caveat": row["caveat"], "quote": row["report_quote"],
              "url": row["report_url"]})
     for row in _dropped(unions, union_rows):
         models[row["model"]]["not_in_graph"].append(

@@ -208,6 +208,23 @@ def test_worked_path_model_fields(data, tmp_path):
     assert worked.index("M1 reports esc50") < worked.index("Fixture quote: M1 trains")   # the count comes first
 
 
+def test_reported_setting_shown(data, tmp_path):
+    """The page puts a reported number's setting beside it, in the model detail and on the worked path."""
+    shown = json.loads(json.dumps(data))
+    for model in shown["models"]:
+        for bench in model["benchmarks"]:
+            for metric in bench["metrics"]:
+                if (model["name"], bench["benchmark"], metric["metric"]) == ("M1", "esc50", "accuracy"):
+                    metric["setting"] = "Fixture setting"
+    site = tmp_path / "site"
+    shutil.copytree(SITE, site)
+    export_page.write_data_js(shown, site / "data.js")
+    dom = _rendered(site)
+    assert "accuracy 90 (Fixture setting)" in dom.split('id="worked-paths"', 1)[1].split("</section>", 1)[0]
+    assert "Reported accuracy 90 (Fixture setting)" in dom.split('id="model-detail"', 1)[1]
+    assert "mAP 55 (" not in dom   # no setting, no brackets
+
+
 def test_range_names(data, tmp_path, capsys):
     """Design s10 item 4: the two ends are "confirmed whole splits" and "all stated splits", never low and high."""
     from crosstalk import cli

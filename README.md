@@ -54,7 +54,7 @@ What Crosstalk uses from Relate:
 |---|---|
 | `relate import` | `crosstalk build` loads the CSV rows into a new store in one call. |
 | Cypher query files | [queries/](queries) holds every query behind a figure. They use joins only. |
-| The `relate-db` Python package | `crosstalk audit`, `crosstalk explain` and the build's checks open the store in process. |
+| The `relate-db` Python package | `crosstalk audit`, `crosstalk explain`, the two manifest commands and the build's checks open the store in process. |
 | `relate serve` | `crosstalk serve` exposes the HTTP Query API, Bolt and MCP on 127.0.0.1. |
 | `relate query` | `crosstalk query` runs one statement read-only. |
 
@@ -172,35 +172,24 @@ After the download, the build took 2 minutes 7 seconds on one Windows laptop and
 
 ### A clean manifest
 
-To drop the affected clips from a benchmark and confirm that nothing is left, run query 07 twice. This runs from the
-repository root:
+To drop the affected clips from a benchmark and confirm that nothing is left:
 
-```python
-from pathlib import Path
-
-from crosstalk.store import open_store, run_file
-
-STORE = Path("data/crosstalk.rl")
-EVAL, TRAIN = "esc50", ["fsd50k_train", "wavcaps_fs"]
-
-conn = open_store(STORE)  # read-only
-
-
-def affected(clip_ids):
-    """The clips of EVAL that share a source with TRAIN. None audits the whole split."""
-    (rows,) = run_file(conn, Path("queries/07-audit-manifest.cypher"),
-                       {"eval": EVAL, "train": TRAIN, "clip_ids": clip_ids})
-    return {row["eval_uid"] for row in rows}
-
-
-manifest = [row["uid"] for row in conn.execute(
-    "MATCH (c:Clip)-[:IN_SPLIT]->(:Split {name: $eval}) RETURN c.uid AS uid", {"eval": EVAL}).fetchall()]
-dropped = affected(None)
-clean = [uid for uid in manifest if uid not in dropped]
-again = affected(clean)  # audit the cleaned manifest
-conn.close()
-print(f"{EVAL}: {len(manifest)} clips, {len(dropped)} dropped, {len(clean)} kept, {len(again)} affected after cleaning")
+```bash
+crosstalk clean-manifest --eval esc50 --train fsd50k_train wavcaps_fs --out esc50-clean.csv
+crosstalk audit-manifest esc50-clean.csv --train fsd50k_train wavcaps_fs
 ```
+
+The first command writes the clips of ESC-50 that share no recording with either training split, as CSV with the
+columns `uid`, `split` and `clip_id`. The second reads that file and counts the listed clips that still share one.
+Both run [query 07](queries/07-audit-manifest.cypher). Each prints its count:
+
+```text
+esc50: 2,000 clips, 1,796 dropped, 204 kept
+esc50: 0 of 204 listed clips (0.0%) share a source with a clip of fsd50k_train or wavcaps_fs.
+```
+
+`audit-manifest` reads any CSV file with a `uid` column, so it also audits a list you wrote yourself. A uid the store
+does not hold stops the audit with a message that names it.
 
 ### Tests
 

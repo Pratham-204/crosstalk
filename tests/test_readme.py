@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import re
+import shlex
 import subprocess
 import sys
 import tomllib
@@ -20,7 +21,6 @@ TEMPLATE_HEADINGS = ["Use case", "How it uses Relate", "Mode", "Why this mode", 
                      "Setup and run", "Where the data lives"]
 SHELLS = {"", "bash", "sh", "shell", "console", "powershell"}
 FORBIDDEN = ("same clip", "cheat", "inflat", "leak")
-SHIPPED_STORE_LINE = 'Path("data/crosstalk.rl")'
 
 
 def _text(path: Path) -> str:
@@ -104,7 +104,7 @@ def test_every_setup_command_exists():
 
 
 @pytest.mark.parametrize("line, reason", [
-    ("crosstalk clean-manifest --eval esc50", "no such crosstalk command"),
+    ("crosstalk no-such-command --eval esc50", "no such crosstalk command"),
     ("crosstalk audit --eval esc50 --training fsd50k_train", "crosstalk audit has no --training"),
     ("bash scripts/install-everything.sh", "no scripts/install-everything.sh"),
     ("python -m crosstalk.no_such_module", "no such module"),
@@ -115,18 +115,18 @@ def test_a_command_that_does_not_exist_is_caught(line, reason):
     assert _missing(line) == reason
 
 
-def test_clean_manifest_recipe_leaves_nothing_affected(monkeypatch):
-    recipes = [body for language, body in _blocks(_text(README))
-               if language == "python" and "07-audit-manifest.cypher" in body]
-    assert len(recipes) == 1, "README.md holds exactly one clean-manifest recipe"
-    assert recipes[0].count(SHIPPED_STORE_LINE) == 1, "the recipe opens the shipped store"
-    monkeypatch.chdir(REPO_ROOT)   # the README runs it from the repo root
-    scope: dict = {}
-    exec(compile(recipes[0].replace(SHIPPED_STORE_LINE, f"Path({str(FIXTURE)!r})"), "README.md recipe", "exec"), scope)
-    assert len(scope["manifest"]) == 5                 # the fixture's esc50
-    assert scope["dropped"] == {"esc50:1-1001-A-0.wav", "esc50:2-1001-B-0.wav", "esc50:3-1003-A-5.wav"}
-    assert sorted(scope["clean"]) == sorted(set(scope["manifest"]) - scope["dropped"]) and len(scope["clean"]) == 2
-    assert len(scope["again"]) == 0                    # the audit of the cleaned manifest returns no row
+def test_clean_manifest_commands_leave_nothing_affected(capsys, tmp_path, monkeypatch):
+    """The README's two manifest commands as written, on the fixture store: the file the first writes audits to zero."""
+    lines = [line for line in _commands(_section(_text(README), "Setup and run"))
+             if line.split()[:2] in (["crosstalk", "clean-manifest"], ["crosstalk", "audit-manifest"])]
+    assert [line.split()[1] for line in lines] == ["clean-manifest", "audit-manifest"], "one of each, cleaning first"
+    clean, audit = (shlex.split(line)[1:] for line in lines)
+    monkeypatch.chdir(tmp_path)   # the manifest and the logs land in the test's own folder
+    assert cli.main([*clean, "--store", str(FIXTURE)]) == 0
+    assert "esc50: 5 clips, 3 dropped, 2 kept" in capsys.readouterr().err.splitlines()   # the fixture's esc50
+    assert cli.main([*audit, "--store", str(FIXTURE)]) == 0   # it reads the file the first command wrote
+    assert capsys.readouterr().out.splitlines()[0] == ("esc50: 0 of 2 listed clips (0.0%) share a source with a clip of "
+                                                       "fsd50k_train or wavcaps_fs.")
 
 
 @pytest.mark.parametrize("path", [README, DATA_LICENSES], ids=lambda path: path.name)

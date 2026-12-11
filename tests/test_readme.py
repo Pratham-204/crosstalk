@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from crosstalk import cli
+from crosstalk import check, cli
 from crosstalk.store import REPO_ROOT
 
 README = REPO_ROOT / "README.md"
@@ -146,11 +146,15 @@ def test_readme_says_exposure_not_effect():
     assert "exposure, not effect" in _text(README)
 
 
-def test_readme_says_the_counts_are_tier_1_and_1b_only():
-    """Tier 2, the uploader signal, was cut. The README says so, as the demo page does."""
+def test_readme_says_what_tier_2_is_and_quotes_the_checked_counts():
+    """Tier 2, the uploader signal, is on the page and in the check. The README says what it is and is not, and the
+    numbers it quotes are the ones crosstalk check compares."""
     text = " ".join(_text(README).split())
-    assert "tier 1 and 1b only" in text
-    assert "tier 2" in text.lower()
+    assert "tier 1 and 1b" in text and "tier 1 and 1b only" not in text
+    assert "risk signal, not a shared recording" in text
+    for _, clips, recordings, _ in check.TIER2:
+        assert f"{clips:,}" in text and f"{recordings:,} recordings" in text
+    assert f"{len(check.PUBLISHED)} published numbers" in text
 
 
 def test_data_licenses_names_every_pinned_dataset():

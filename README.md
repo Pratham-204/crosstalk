@@ -82,8 +82,13 @@ MATCH (:Split {name: 'fsd50k_train'})<-[:IN_SPLIT]-(:Clip)-[:CUT_FROM]->(r:Recor
 RETURN count(DISTINCT e) AS affected
 ```
 
-Every count comes from a shared recording or video, which the demo page calls tier 1 and 1b only. Tier 2, a shared
-uploader and sound class, was planned and is not built, so no count reads `UPLOADED_BY`.
+Those counts come from a shared recording or video, which the demo page calls tier 1 and 1b. Tier 2 is a weaker
+signal with its own table on the page: a benchmark clip with no shared recording whose uploader also uploaded a
+training clip of the same sound class. It is a risk signal, not a shared recording. Against FSD50K's development
+set it reaches 283 ESC-50 clips from 189 recordings and 1,356 UrbanSound8K slices from 196 recordings. Both counts
+are floors. For 1,259 UrbanSound8K slices no dataset names the uploader, so the hop cannot check them.
+[Query 04](queries/04-uploader-hop.cypher) counts it, and [class_map.csv](class_map.csv) maps each benchmark class
+to the AudioSet labels FSD50K uses.
 
 [schema.md](schema.md) has every property and the row formats.
 
@@ -141,7 +146,8 @@ crosstalk serve
   sentences beside each count. For Pengi on ESC-50 it gives 486 of 2,000 clips through confirmed whole splits and
   1,800 through all stated splits.
 - `query` runs any read-only Cypher statement. The one above returns 399.
-- `check` compares 15 published numbers with the store and prints one PASS or FAIL line for each.
+- `check` compares 15 published numbers and the two tier 2 counts with the store, and prints one PASS or FAIL line
+  for each.
 - `serve` serves the store read-only on 127.0.0.1 until you press Ctrl+C: the HTTP Query API on port 7474, Bolt on
   7687 and MCP on 8000.
 
@@ -164,11 +170,11 @@ crosstalk build --raw data/raw
 - `fetch` downloads 21 pinned metadata files (290 MB) into `data/raw/` and checks the SHA-256 of each. No audio is
   downloaded. Five files have a mirror on this repository's release, used when the first address fails.
 - `build` turns the files into CSV rows, loads them with `relate import`, and checks the result: Relate's counts
-  against the separate recount, and against the published numbers. It prints one PASS or FAIL line per check. A
-  build that passes every check copies the new store over `data/crosstalk.rl`. A build that fails leaves the shipped
-  store as it was.
+  against the separate recount, the published numbers and the two tier 2 counts. It prints one PASS or FAIL line
+  per check. A build that passes every check copies the new store over `data/crosstalk.rl`. A build that fails
+  leaves the shipped store as it was.
 
-After the download, the build took 2 minutes 7 seconds on one Windows laptop and ended with 493 checks passed.
+After the download, the build took 1 minute 57 seconds on one Windows laptop and ended with 495 checks passed.
 
 ### A clean manifest
 

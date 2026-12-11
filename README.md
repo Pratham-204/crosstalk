@@ -1,26 +1,29 @@
 # Crosstalk
 
-Crosstalk is one Relate store that records which audio training splits and benchmarks cut their clips from the same
-Freesound recording or the same YouTube video, and which papers say they trained on one and report results on the
-other. Every count it gives is a contamination risk. It is exposure, not effect: it shows which benchmark clips a
-model may have heard, not how much any score moved.
+Crosstalk is one Relate store about audio datasets. It records which training splits and benchmarks cut their clips
+from the same Freesound recording or the same YouTube video. It also records which papers say they trained on one
+and report results on the other. For example, 399 of ESC-50's 2,000 clips share a Freesound recording with FSD50K's
+training split. Every count it gives is a contamination risk. It is exposure, not effect: it shows which benchmark
+clips a model may have heard, not how much any score moved.
 
 The demo page is live at https://pratham-204.github.io/crosstalk/. The same page is
 [site/index.html](site/index.html) in this repository, and it opens from disk with no server and nothing to install.
 
 The [query page](https://pratham-204.github.io/crosstalk/query.html) runs Relate itself in your browser. You type
-Cypher, and it answers from a proof subgraph of the store with nothing to install.
+Cypher, and it answers from a proof subgraph, the part of the store behind the lead figures, with nothing to install.
 
 ## Use case
 
 Audio benchmarks are cut from the same public pools. ESC-50, UrbanSound8K, FSD50K, Clotho and WavCaps take clips from
 Freesound. AudioSet, VGGSound and AudioCaps take clips from YouTube. When a training set and a benchmark hold clips of
-one source recording, the benchmark score partly measures familiarity with that recording.
+one source recording, a model trained on that set may have heard the recording behind a clip it is tested on. That
+is a contamination risk.
 
 Dataset and model authors know this, and their fixes are scattered. WavCaps publishes exclusion lists for the
 benchmarks it evaluates on. LAION-CLAP's appendix publishes an overlap table. MMAudio removes overlapping videos and
 writes that "this data contamination is not yet addressed in the video-to-audio community". DCASE 2024 keeps 2,079
-Freesound IDs out of training. None of these joins the overlaps across datasets and models, and none can be queried.
+Freesound IDs out of training, and 1,983 of them are recordings in this store. None of these joins the overlaps
+across datasets and models, and none can be queried.
 
 Crosstalk joins them in one graph and shows its work:
 
@@ -81,7 +84,8 @@ What Crosstalk uses from Relate:
 ```
 
 The store holds 1,316,360 nodes and 1,967,817 relationships: 18 splits of 8 datasets, 4 exclusion lists and 10
-models. WavCaps is stored as two datasets, its Freesound part and its YouTube part. Two clips share a source when they point at the same `Recording` or the same `Video`. That is one hop each
+models. The splits carry 9 `dataset` values, because WavCaps is stored as two, its Freesound part and its YouTube
+part. Two clips share a source when they point at the same `Recording` or the same `Video`. That is one hop each
 way, which is why this is a graph question:
 
 ```cypher
@@ -90,9 +94,9 @@ MATCH (:Split {name: 'fsd50k_train'})<-[:IN_SPLIT]-(:Clip)-[:CUT_FROM]->(r:Recor
 RETURN count(DISTINCT e) AS affected
 ```
 
-Those counts come from a shared recording or video, which the demo page calls tier 1 and 1b. Tier 2 is a weaker
-signal with its own table on the page: a benchmark clip with no shared recording whose uploader also uploaded a
-training clip of the same sound class. It is a risk signal, not a shared recording. Against FSD50K's development
+Those counts come from a shared Freesound recording or a shared YouTube video. The demo page calls these tier 1 and
+1b. Tier 2 is a weaker signal with its own table on the page: a benchmark clip with no shared recording whose
+uploader also uploaded a training clip of the same sound class. It is a risk signal, not a shared recording. Against FSD50K's development
 set it reaches 283 ESC-50 clips from 189 recordings and 1,356 UrbanSound8K slices from 196 recordings. Both counts
 are floors. For 1,259 UrbanSound8K slices no dataset names the uploader, so the hop cannot check them.
 [Query 04](queries/04-uploader-hop.cypher) counts it, and [class_map.csv](class_map.csv) maps each benchmark class
@@ -131,14 +135,15 @@ powershell -ExecutionPolicy Bypass -File scripts\install-relate.ps1
 crosstalk audit --train fsd50k_train --eval esc50
 ```
 
-The install script puts relate 1.5.0 in `.relate/bin` and checks it against the release's SHA-256 file. The audit
-then prints:
+The install script puts relate 1.5.0 in `.relate/bin` and checks it against the release's SHA-256 file. The audit's
+answer starts with this line:
 
 ```text
 esc50: 399 of 2,000 clips (19.9%) share a source with a clip of fsd50k_train.
 ```
 
-Each command opens the store again, which takes about 5 seconds. More to try:
+Every command also writes its log lines to stderr as JSON. Each command opens the store again, which takes about 5
+seconds. More to try:
 
 ```bash
 crosstalk explain esc50:1-101336-A-30.wav
@@ -159,14 +164,16 @@ crosstalk serve
 - `serve` serves the store read-only on 127.0.0.1 until you press Ctrl+C: the HTTP Query API on port 7474, Bolt on
   7687 and MCP on 8000.
 
-With `crosstalk serve` running:
+Two more ways to explore the store:
 
-- **Neo4j Browser.** [docs/browser.md](docs/browser.md) has the connection steps and five queries to paste.
-- **An agent over MCP.** [.mcp.json](.mcp.json) registers the store with an agent host, and [AGENTS.md](AGENTS.md)
-  gives the agent the schema and the query rules. The host must find `crosstalk` on its PATH, so start it from the
-  activated environment. [docs/agents.md](docs/agents.md) has example questions with their expected answers.
-  Tested on 11 December 2026 with Claude Code 2.1.341 and the model Claude Fable 5.2: opened in a fresh clone, it
-  answered the five questions in that guide through this server, and all five answers matched.
+- **Neo4j Browser.** [docs/browser.md](docs/browser.md) has the command that starts `crosstalk serve` with a login,
+  the connection steps and five queries to paste.
+- **An agent over MCP.** [.mcp.json](.mcp.json) registers the store with an agent host, which starts its own
+  `crosstalk serve` over stdio. [AGENTS.md](AGENTS.md) gives the agent the schema and the query rules. The host must
+  find `crosstalk` on its PATH, so start the host from the activated environment.
+  [docs/agents.md](docs/agents.md) has example questions with their expected answers. Tested on 11 December 2026
+  with Claude Code 2.1.341 and the model Claude Fable 5.2: opened in a fresh clone, it answered the five questions
+  in that guide over MCP, and all five answers matched.
 
 ### The query page
 
@@ -186,7 +193,7 @@ training clips cut from them. It has every AudioCaps test clip, its YouTube vide
 that video. It has all 18 splits and all 10 models. A count of those benchmark clips that share a source with one of
 those training splits equals the full store's count. Any other count is true only on the subgraph. Its 8 ready-made
 queries come from the files in [queries/](queries), and each says whether its answer equals the full store's. The
-first visit downloads about 3.8 MB, most of it Relate.
+hosted page downloads about 3.8 MB on a first visit, most of it Relate.
 
 ### Rebuild it
 

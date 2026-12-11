@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from crosstalk import check, cli
+from crosstalk.schema import SPLITS
 from crosstalk.store import REPO_ROOT
 
 README = REPO_ROOT / "README.md"
@@ -24,7 +25,7 @@ RELATE_WASM = REPO_ROOT / "site" / "vendor" / "relate-wasm"
 TEMPLATE_HEADINGS = ["Use case", "How it uses Relate", "Mode", "Why this mode", "What the graph models",
                      "Setup and run", "Where the data lives"]
 SHELLS = {"", "bash", "sh", "shell", "console", "powershell"}
-FORBIDDEN = ("same clip", "cheat", "inflat", "leak")
+FORBIDDEN = ("same clip", "cheat", "inflat", "leak", "familiar")   # each one claims an effect, or more than a shared source
 
 
 def _text(path: Path) -> str:
@@ -159,6 +160,13 @@ def test_readme_says_what_tier_2_is_and_quotes_the_checked_counts():
     for _, clips, recordings, _ in check.TIER2:
         assert f"{clips:,}" in text and f"{recordings:,} recordings" in text
     assert f"{len(check.PUBLISHED)} published numbers" in text
+
+
+def test_readme_counts_splits_and_datasets_as_the_store_does():
+    """A judge who counts the Split nodes and their dataset values gets the two numbers the README gives."""
+    text = " ".join(_text(README).split())
+    datasets = {info.dataset for info in SPLITS.values()}
+    assert f"{len(SPLITS)} splits" in text and f"{len(datasets)} `dataset` values" in text
 
 
 def test_readme_describes_the_query_page_as_shipped():

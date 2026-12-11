@@ -6,6 +6,10 @@
     crosstalk serve                      HTTP Query API, Bolt and MCP on the store, read-only, loopback only
     crosstalk query "MATCH (n) RETURN count(n)"   one Cypher statement on the store, read-only
     crosstalk model Pengi                what one model's stated training data shares with the benchmarks it reports
+    crosstalk clean-manifest --eval esc50 --train fsd50k_train wavcaps_fs > clean.csv
+                                         the clips of a split that share no source with the training splits
+    crosstalk audit-manifest clean.csv --train fsd50k_train wavcaps_fs
+                                         count the clips of that file that share a source with the training splits
 
 fetch, build and check hand their arguments to their own modules, so `crosstalk build --help` is the build's help.
 serve and query run the repo-local relate (.relate/bin) with telemetry off and always open the store read-only:
@@ -20,6 +24,7 @@ from the working directory and then from the repository root, so an MCP host sta
 """
 import argparse
 import csv
+import io
 import json
 import os
 import signal
@@ -29,6 +34,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from crosstalk import manifest
 from crosstalk.log import log_event, new_run_id
 from crosstalk.schema import SPLITS, uid
 from crosstalk.store import REPO_ROOT, RelateNotInstalled, open_store, relate_bin, relate_env, relate_version, run_file
@@ -393,6 +399,135 @@ def explain(argv: list[str]) -> int:
     return 0
 
 
+# clean-manifest and audit-manifest: design goal 5. crosstalk/manifest.py reads the store and the file.
+
+VIDEO_LEVEL = "For YouTube splits a shared source is the same video, which need not mean the same seconds of audio."
+
+
+def _train_splits(parser: argparse.ArgumentParser, groups: list[list[str]]) -> list[str]:
+    """--train as one list: names separated by spaces or commas, or the flag repeated. Each name once."""
+    train = list(dict.fromkeys(name for group in groups for text in group for name in _split_list(text)))
+    _check_splits(parser, train, "--train")
+    return train
+
+
+def _add_train(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--train", required=True, action="append", nargs="+", metavar="SPLIT",
+                        help="the training splits, for example fsd50k_train wavcaps_fs")
+
+
+def _manifest_to_stdout(rows: list[dict]) -> None:
+    """The CSV as UTF-8 bytes with one LF per row, whatever the console's code page, so a redirect holds only CSV."""
+    text = io.StringIO(newline="")
+    manifest.write_csv(rows, text)
+    sys.stdout.flush()
+    binary = getattr(sys.stdout, "buffer", None)
+    if binary is None:   # a stand-in stdout that only takes text
+        sys.stdout.write(text.getvalue())
+    else:
+        binary.write(text.getvalue().encode("utf-8"))
+        binary.flush()
+
+
+def clean_manifest(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="crosstalk clean-manifest",
+        description="Write a clean manifest: the clips of one split that share no source (a Freesound recording or a "
+                    "YouTube video) with any clip of the training splits. CSV with the columns "
+                    f"{','.join(manifest.COLUMNS)}, ordered by uid, on stdout or in --out. The summary and the logs "
+                    "go to stderr, so a redirect holds only CSV. crosstalk audit-manifest checks the file.")
+    parser.add_argument("--eval", required=True, help="the split to clean, for example esc50")
+    _add_train(parser)
+    parser.add_argument("--out", type=Path, help="write the CSV to this file as UTF-8 instead of stdout")
+    parser.add_argument("--store", type=Path, default=DEFAULT_STORE, help=f"the store (default {DEFAULT_STORE})")
+    args = parser.parse_args(argv)
+    _check_splits(parser, [args.eval], "--eval")
+    train = _train_splits(parser, args.train)
+    if args.eval in train:
+        parser.error(f"--train names {args.eval}, the split being cleaned; a split is never audited against itself")
+    store = _store_or_exit(args.store, "clean-manifest")
+    if store is None:
+        return 1
+    run_id = new_run_id()
+    started = time.monotonic()
+    log_event(run_id, "clean-manifest", "start", store=str(store), eval=args.eval, train=train)
+    result = manifest.clean(store, args.eval, train)
+    kept = result["kept"]
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        with open(args.out, "w", encoding="utf-8", newline="") as handle:
+            manifest.write_csv(kept, handle)
+    else:
+        _manifest_to_stdout(kept)
+    log_event(run_id, "clean-manifest", "done", store=str(store), eval=args.eval, train=train, clips=result["size"],
+              held=result["held"], dropped=result["dropped"], kept=len(kept), to_file=bool(args.out),
+              seconds=round(time.monotonic() - started, 1))
+    lines = [f"{args.eval}: {result['size']:,} clips, {result['dropped']:,} dropped, {len(kept):,} kept",
+             f"A dropped clip shares a source with a clip of {' or '.join(train)}."]
+    absent = result["size"] - result["held"]
+    if absent:
+        lines.append(f"{absent:,} more {'clip' if absent == 1 else 'clips'} of {args.eval} "
+                     f"{'is' if absent == 1 else 'are'} not in the store, so not in the manifest. The store keeps a "
+                     "YouTube training clip only when its video sits in two or more splits.")
+    if SPLITS[args.eval].family == "youtube":
+        lines.append(VIDEO_LEVEL)
+    lines += [f"Counted by {AUDIT_QUERY} on Relate {relate_version()}.", EXPOSURE_NOTE]
+    if args.out:
+        lines.append(f"Manifest: {len(kept):,} rows in {args.out}. "
+                     f"Audit it: crosstalk audit-manifest {args.out} --train {' '.join(train)}")
+    print("\n".join(lines), file=sys.stderr)
+    return 0
+
+
+def _aligned(rows: list[dict], columns: tuple[str, ...]) -> list[str]:
+    widths = [max(len(column), *(len(str(row[column])) for row in rows)) for column in columns]
+    table = [columns, *([str(row[column]) for column in columns] for row in rows)]
+    return ["  " + "  ".join(f"{cell:<{width}}" for cell, width in zip(line, widths)).rstrip() for line in table]
+
+
+def audit_manifest(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="crosstalk audit-manifest",
+        description="Audit a manifest file: for each split in it, count the listed clips that share a source with a "
+                    "clip of the training splits, and list each one as query 07 returns it. MANIFEST is CSV with a "
+                    "header that names a uid column, as crosstalk clean-manifest writes it. Only the uid column is "
+                    "read: a clip's split is the part of its uid before the colon. UTF-8 and UTF-16 both read, so "
+                    "a file made with > in Windows PowerShell works. The exit code is 0 whatever the count.")
+    parser.add_argument("manifest", type=Path, metavar="MANIFEST", help="the manifest file, for example clean.csv")
+    _add_train(parser)
+    parser.add_argument("--store", type=Path, default=DEFAULT_STORE, help=f"the store (default {DEFAULT_STORE})")
+    args = parser.parse_args(argv)
+    train = _train_splits(parser, args.train)
+    try:
+        uids = manifest.read_uids(args.manifest)
+    except manifest.ManifestError as error:
+        parser.error(str(error))
+    store = _store_or_exit(args.store, "audit-manifest")
+    if store is None:
+        return 1
+    run_id = new_run_id()
+    started = time.monotonic()
+    log_event(run_id, "audit-manifest", "start", store=str(store), train=train, listed=len(uids))
+    try:
+        results = manifest.audit(store, uids, train)
+    except manifest.ManifestError as error:
+        log_event(run_id, "audit-manifest", "refused", store=str(store), reason=error.reason, **error.counts)
+        parser.error(str(error))
+    log_event(run_id, "audit-manifest", "done", store=str(store), train=train, listed=len(uids),
+              affected={result["split"]: result["affected"] for result in results},
+              seconds=round(time.monotonic() - started, 1))
+    for result in results:
+        print(f"{result['split']}: {result['affected']:,} of {result['listed']:,} listed clips "
+              f"({_percent(result['affected'], result['listed'])}) share a source with a clip of {' or '.join(train)}.")
+        if result["rows"]:
+            print("\n".join(_aligned(result["rows"], manifest.AUDIT_COLUMNS)))
+    if any(SPLITS[result["split"]].family == "youtube" for result in results):
+        print(VIDEO_LEVEL)
+    print(f"Counted by {AUDIT_QUERY} on Relate {relate_version()}.")
+    print(EXPOSURE_NOTE)
+    return 0
+
+
 # model reads query 06 through export_page, so the page and the terminal say the same thing.
 
 def _span(low: int, high: int, size: int) -> str:
@@ -522,6 +657,8 @@ COMMANDS: dict[str, tuple[Callable[[list[str]], int], str]] = {
     "audit": (audit, "count and list the clips of a split that share a source with training splits"),
     "explain": (explain, "show the path behind one clip: its source, the other splits and the models"),
     "model": (model, "what a model's stated training data shares with the benchmarks it reports"),
+    "clean-manifest": (clean_manifest, "write the clips of a split that share no source with training splits, as CSV"),
+    "audit-manifest": (audit_manifest, "count the clips of a manifest file that share a source with training splits"),
 }
 
 

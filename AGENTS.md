@@ -14,7 +14,10 @@ The store is `data/crosstalk.rl`, checked and shipped in the repository. Open it
   (one read-only Cypher statement, with `parameters`) and `get_schema`. Writes and schema statements are rejected.
   `docs/agents.md` covers other MCP hosts and the HTTP transport.
 - **CLI.** `crosstalk query "<cypher>"`, `crosstalk model <name>`, `crosstalk audit --eval <split> --train <split>`
-  and `crosstalk explain <uid>`. Each opens the store read-only and works beside a running `crosstalk serve`.
+  and `crosstalk explain <uid>`. `crosstalk clean-manifest --eval <split> --train <split> [<split> ...]` writes the
+  clips of a split that share no source with the training splits, as CSV, and
+  `crosstalk audit-manifest <file> --train <split> [<split> ...]` counts the clips of that file that still share one.
+  Each opens the store read-only and works beside a running `crosstalk serve`.
 - **Python.** `crosstalk.store.open_store(path)` returns a read-only relate-db connection; `run_file(conn, query,
   params)` runs a query file. Rows are not plain dicts: convert each with `dict(row)`.
 

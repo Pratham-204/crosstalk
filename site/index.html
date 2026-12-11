@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crosstalk</title>
+  <meta name="description" content="Which audio benchmark clips share a source recording or YouTube video with training data, and which papers trained on that data.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="fixture-banner" class="banner" hidden>
+    This page shows the test fixture: a handful of invented IDs that exercise every query. It is not the real datasets.
+  </div>
+
+  <header class="wrap hero">
+    <h1>Crosstalk</h1>
+    <p class="lede">Audio benchmarks are cut from the same Freesound recordings and YouTube videos as the training sets
+      models learn from. Crosstalk joins them by source, so you can trace a benchmark clip to the training clip it
+      shares a recording with, and to the papers that say they trained on it.</p>
+    <p class="note">Every count here is <strong>exposure, not effect</strong>: it says which test clips a model may have
+      heard in training, not how much any score moved.</p>
+    <nav aria-label="Sections">
+      <a href="#worked">Worked paths</a>
+      <a href="#matrix">Overlap matrix</a>
+      <a href="#benchmarks">Benchmark pairs</a>
+      <a href="#coverage">Exclusion lists</a>
+      <a href="#about">Sources and prior art</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section id="worked" aria-labelledby="worked-title">
+      <h2 id="worked-title">Worked paths: one clip, one hop</h2>
+      <p class="section-intro">A benchmark clip, the recording or video it is cut from, and every clip of another split
+        cut from the same source. Run the same path yourself with <code>crosstalk explain &lt;uid&gt;</code>.</p>
+      <div id="worked-paths" class="paths"></div>
+      <p class="provenance" data-figure="worked"></p>
+    </section>
+
+    <section id="matrix" aria-labelledby="matrix-title">
+      <h2 id="matrix-title">Overlap matrix</h2>
+      <p class="section-intro">Each cell: how many clips of the benchmark (column) share a source with a clip of the
+        training or validation split (row), out of the benchmark's size. Hover a cell for the number of shared sources.
+        <code>crosstalk audit --eval &lt;column&gt; --train &lt;row&gt;</code> lists the clips.</p>
+      <div class="controls" role="group" aria-label="Matrix view">
+        <div class="segmented" id="family-switch" role="tablist" aria-label="Family">
+          <button type="button" role="tab" data-family="freesound" aria-selected="true">Freesound (shared recording)</button>
+          <button type="button" role="tab" data-family="youtube" aria-selected="false">YouTube (shared video)</button>
+        </div>
+        <label id="level-control" hidden>Match on
+          <select id="level-select">
+            <option value="video">the same video</option>
+            <option value="start">the same video and start second</option>
+            <option value="window">the same video, starts under 10 s apart</option>
+          </select>
+        </label>
+      </div>
+      <div class="table-scroll"><table id="matrix-table" class="matrix"></table></div>
+      <p id="matrix-empty" class="muted" hidden>No overlap at this level.</p>
+      <ul class="legend muted">
+        <li><strong>contamination risk</strong>: a training split against a benchmark. <strong>validation
+          overlap</strong>: a validation split on either side. <strong>benchmark overlap</strong>: two benchmarks.</li>
+        <li><span class="mark">inherited</span> holds by construction: one dataset is cut from the other.</li>
+        <li><span class="mark">inferred</span> WavCaps AudioSet-SL gives no start second, so counts that compare starts
+          borrow it from AudioSet's tables.</li>
+      </ul>
+      <p class="provenance" data-figure="matrix_freesound"></p>
+      <p class="provenance" data-figure="matrix_youtube" hidden></p>
+    </section>
+
+    <section id="benchmarks" aria-labelledby="benchmarks-title">
+      <h2 id="benchmarks-title">Benchmarks that share sources with each other</h2>
+      <p class="section-intro">Pairs of benchmarks cut from the same recordings or videos, and folds of one benchmark
+        that share a recording. Some of these are by design: VGGSound built its test set to intersect AudioSet's
+        evaluation set.</p>
+      <div class="table-scroll"><table id="benchmark-table" class="list"></table></div>
+      <p class="provenance" data-figure="benchmark_pairs"></p>
+      <p class="provenance" data-figure="folds"></p>
+    </section>
+
+    <section id="coverage" aria-labelledby="coverage-title">
+      <h2 id="coverage-title">What the published exclusion lists already cover</h2>
+      <p class="section-intro">WavCaps published lists of its own items to drop before zero-shot tests, and DCASE 2024
+        published Freesound IDs to keep out of training. For each overlap with WavCaps, how many affected benchmark
+        clips a list already covers.</p>
+      <div class="table-scroll"><table id="coverage-table" class="list"></table></div>
+      <div class="table-scroll"><table id="dcase-table" class="list"></table></div>
+      <p class="provenance" data-figure="coverage"></p>
+    </section>
+
+    <section id="about" aria-labelledby="about-title">
+      <h2 id="about-title">Sources and prior art</h2>
+      <ul class="plain">
+        <li>The ESC-50, UrbanSound8K and Clotho counts against FSD50K reproduce the table in
+          <a href="https://retrocirce.github.io/appendix/">LAION-CLAP's online appendix</a> cell for cell. Crosstalk did
+          not discover them; it puts them in one graph with the model claims.</li>
+        <li>MMAudio (<a href="https://arxiv.org/html/2412.15322">Appendix E</a>) published AudioCaps-in-VGGSound and
+          VGGSound-in-AudioSet counts and removed them by video ID.</li>
+        <li>VGGSound's <a href="https://ar5iv.labs.arxiv.org/html/2004.14368">own paper</a> intersects its test set
+          with AudioSet's evaluation set on purpose.</li>
+        <li>Uploaders appear only as pseudonymous keys. No uploader name is in the store or on this page.</li>
+      </ul>
+      <p id="store-meta" class="muted"></p>
+      <p class="provenance" data-figure="splits"></p>
+    </section>
+  </main>
+
+  <noscript><p class="wrap">This page draws its tables with JavaScript from data.js, which sits next to it.</p></noscript>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+# Crosstalk
+
+Crosstalk is one Relate store that records which audio training splits and benchmarks cut their clips from the same
+Freesound recording or the same YouTube video, and which papers say they trained on one and report results on the
+other. Every count it gives is a contamination risk. It is exposure, not effect: it shows which benchmark clips a
+model may have heard, not how much any score moved.
+
+The demo page is [site/index.html](site/index.html). It opens from disk, with no server and nothing to install.
+
+## Use case
+
+Audio benchmarks are cut from the same public pools. ESC-50, UrbanSound8K, FSD50K, Clotho and WavCaps take clips from
+Freesound. AudioSet, VGGSound and AudioCaps take clips from YouTube. When a training set and a benchmark hold clips of
+one source recording, the benchmark score partly measures familiarity with that recording.
+
+Dataset and model authors know this, and their fixes are scattered. WavCaps publishes exclusion lists for the
+benchmarks it evaluates on. LAION-CLAP's appendix publishes an overlap table. MMAudio removes overlapping videos and
+writes that "this data contamination is not yet addressed in the video-to-audio community". DCASE 2024 keeps 2,079
+Freesound IDs out of training. None of these joins the overlaps across datasets and models, and none can be queried.
+
+Crosstalk joins them in one graph and shows its work:
+
+- Every claim is a path: benchmark split, benchmark clip, source recording or video, training clip, training split,
+  and the papers that say they trained on that split.
+- The graph reproduces published numbers exactly. For example, 399 of ESC-50's 2,000 clips share a Freesound recording
+  with FSD50K's training split, the count in LAION-CLAP's appendix. `crosstalk check` compares 15 published numbers
+  with the store.
+- Every rebuild checks Relate's counts against a separate recount in plain Python, and stops if they differ.
+
+It is for an audio researcher choosing training data or reading a paper's results, and for a dataset maintainer
+writing an exclusion list.
+
+What Crosstalk does not say: that any score moved, or by how much. An overlap between two benchmarks is reported as
+benchmark overlap, not as a contamination risk. A paper's own statement about overlap is shown beside the count.
+
+## How it uses Relate
+
+### Mode
+
+A single file. The whole graph is `data/crosstalk.rl` (79.7 MB), committed to this repository and always opened
+read-only.
+
+### Why this mode
+
+- One file can be inspected, hashed and shipped in git. A judge explores it without building anything.
+- The CLI, the MCP server, Bolt and the HTTP Query API all open that same file read-only, so every surface gives the
+  same answer. `crosstalk query` works beside a running `crosstalk serve`.
+- The graph is small enough to sit in memory. Opening the store and running a first query peaks at about 1.6 GB.
+
+What Crosstalk uses from Relate:
+
+| Relate feature | Where |
+|---|---|
+| `relate import` | `crosstalk build` loads the CSV rows into a new store in one call. |
+| Cypher query files | [queries/](queries) holds every query behind a figure. They use joins only. |
+| The `relate-db` Python package | `crosstalk audit`, `crosstalk explain` and the build's checks open the store in process. |
+| `relate serve` | `crosstalk serve` exposes the HTTP Query API, Bolt and MCP on 127.0.0.1. |
+| `relate query` | `crosstalk query` runs one statement read-only. |
+
+### What the graph models
+
+```text
+(:Clip)-[:IN_SPLIT]->(:Split)                 a clip belongs to one split of one dataset
+(:Clip)-[:CUT_FROM]->(:Recording)             a Freesound recording, by its integer ID
+(:Clip)-[:FROM_VIDEO]->(:Video)               a YouTube video, by its ID
+(:Recording)-[:UPLOADED_BY]->(:Uploader)      a hashed key, never a name
+(:ExclusionList)-[:LISTS]->(:Recording|:Video)  the lists WavCaps and DCASE 2024 published
+(:Model)-[:TRAINED_ON]->(:Split)              with the paper's sentence, its URL, status and coverage
+(:Model)-[:REPORTS]->(:Split)                 with the metric, the value and the paper's own caveat
+(:Model)-[:APPLIED]->(:ExclusionList)         papers that say they applied a list
+(:Model)-[:CLEANED_AGAINST]->(:Split)         papers that say they removed overlaps with a benchmark
+```
+
+The store holds 1,316,360 nodes and 1,967,817 relationships: 18 splits of 8 datasets, 4 exclusion lists and 10
+models. WavCaps is stored as two datasets, its Freesound part and its YouTube part. Two clips share a source when they point at the same `Recording` or the same `Video`. That is one hop each
+way, which is why this is a graph question:
+
+```cypher
+MATCH (:Split {name: 'fsd50k_train'})<-[:IN_SPLIT]-(:Clip)-[:CUT_FROM]->(r:Recording)
+      <-[:CUT_FROM]-(e:Clip)-[:IN_SPLIT]->(:Split {name: 'esc50'})
+RETURN count(DISTINCT e) AS affected
+```
+
+[schema.md](schema.md) has every property and the row formats.
+
+## Setup and run
+
+You need Python 3.11 or newer and about 2 GB of free memory. Windows, macOS and Linux work. On Linux, relate needs
+glibc 2.35 or newer.
+
+### Explore the shipped store
+
+macOS and Linux:
+
+```bash
+git clone https://github.com/Pratham-204/crosstalk
+cd crosstalk
+python -m venv .venv
+source .venv/bin/activate
+pip install -e .
+bash scripts/install-relate.sh
+crosstalk audit --train fsd50k_train --eval esc50
+```
+
+Windows PowerShell:
+
+```powershell
+git clone https://github.com/Pratham-204/crosstalk
+cd crosstalk
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -e .
+powershell -ExecutionPolicy Bypass -File scripts\install-relate.ps1
+crosstalk audit --train fsd50k_train --eval esc50
+```
+
+The install script puts relate 1.5.0 in `.relate/bin` and checks it against the release's SHA-256 file. The audit
+then prints:
+
+```text
+esc50: 399 of 2,000 clips (19.9%) share a source with a clip of fsd50k_train.
+```
+
+Each command opens the store again, which takes about 5 seconds. More to try:
+
+```bash
+crosstalk explain esc50:1-101336-A-30.wav
+crosstalk query "MATCH (:Split {name: 'fsd50k_train'})<-[:IN_SPLIT]-(:Clip)-[:CUT_FROM]->(:Recording)<-[:CUT_FROM]-(e:Clip)-[:IN_SPLIT]->(:Split {name: 'esc50'}) RETURN count(DISTINCT e) AS affected"
+crosstalk check --store data/crosstalk.rl
+crosstalk serve
+```
+
+- `explain` prints the path behind one clip: its recording, the training clips cut from that recording, and the
+  papers that say they trained on those splits.
+- `query` runs any read-only Cypher statement. The one above returns 399.
+- `check` compares 15 published numbers with the store and prints one PASS or FAIL line for each.
+- `serve` serves the store read-only on 127.0.0.1 until you press Ctrl+C: the HTTP Query API on port 7474, Bolt on
+  7687 and MCP on 8000.
+
+With `crosstalk serve` running:
+
+- **Neo4j Browser.** [docs/browser.md](docs/browser.md) has the connection steps and five queries to paste.
+- **An agent over MCP.** [.mcp.json](.mcp.json) registers the store with an agent host, and [AGENTS.md](AGENTS.md)
+  gives the agent the schema and the query rules. The host must find `crosstalk` on its PATH, so start it from the
+  activated environment. [docs/agents.md](docs/agents.md) has example questions with their expected answers.
+
+### Rebuild it
+
+```bash
+crosstalk fetch
+crosstalk build --raw data/raw
+```
+
+- `fetch` downloads 21 pinned metadata files (290 MB) into `data/raw/` and checks the SHA-256 of each. No audio is
+  downloaded. Five files have a mirror on this repository's release, used when the first address fails.
+- `build` turns the files into CSV rows, loads them with `relate import`, and checks the result: Relate's counts
+  against the separate recount, and against the published numbers. It prints one PASS or FAIL line per check. A
+  build that passes every check copies the new store over `data/crosstalk.rl`. A build that fails leaves the shipped
+  store as it was.
+
+After the download, the build took 2 minutes 7 seconds on one Windows laptop and ended with 493 checks passed.
+
+### A clean manifest
+
+To drop the affected clips from a benchmark and confirm that nothing is left, run query 07 twice. This runs from the
+repository root:
+
+```python
+from pathlib import Path
+
+from crosstalk.store import open_store, run_file
+
+STORE = Path("data/crosstalk.rl")
+EVAL, TRAIN = "esc50", ["fsd50k_train", "wavcaps_fs"]
+
+conn = open_store(STORE)  # read-only
+
+
+def affected(clip_ids):
+    """The clips of EVAL that share a source with TRAIN. None audits the whole split."""
+    (rows,) = run_file(conn, Path("queries/07-audit-manifest.cypher"),
+                       {"eval": EVAL, "train": TRAIN, "clip_ids": clip_ids})
+    return {row["eval_uid"] for row in rows}
+
+
+manifest = [row["uid"] for row in conn.execute(
+    "MATCH (c:Clip)-[:IN_SPLIT]->(:Split {name: $eval}) RETURN c.uid AS uid", {"eval": EVAL}).fetchall()]
+dropped = affected(None)
+clean = [uid for uid in manifest if uid not in dropped]
+again = affected(clean)  # audit the cleaned manifest
+conn.close()
+print(f"{EVAL}: {len(manifest)} clips, {len(dropped)} dropped, {len(clean)} kept, {len(again)} affected after cleaning")
+```
+
+### Tests
+
+```bash
+pip install -e ".[dev]"
+python -m pytest -q -m "not live"
+```
+
+### Versions and telemetry
+
+- **Relate is pinned to 1.5.0**, both the binary in `.relate/bin` and the `relate-db` package. The tools run the
+  repository's own binary and never a relate on your PATH, because a store written by a newer release does not open
+  in an older one.
+- **The newest release still reads the store.** CI opens `data/crosstalk.rl` read-only with the newest relate
+  release and compares two counts with 1.5.0. On 11 December 2026 that release was 1.6.0. It opened the store and
+  returned the same counts.
+- **Telemetry is off.** The tools set `DO_NOT_TRACK=1` and `RELATE_TELEMETRY=0` on every relate call. Set
+  `DO_NOT_TRACK=1` yourself if you run `.relate/bin/relate` directly.
+- **No in-browser Relate.** A live query box built on relate-wasm was planned as a one-hour trial. It was not
+  attempted, so the demo page is static and shows the Cypher file behind each figure.
+
+## Where the data lives
+
+| Path | What it is |
+|---|---|
+| `data/crosstalk.rl` | The shipped store. 79,667,200 bytes, SHA-256 `6683aa7112d87f73f841895209bdea320e28e148fe730638c366188b7f25f4f2`. |
+| `sources.json` | The 21 upstream metadata files: address, SHA-256, size and licence of each. |
+| `data/raw/` | Where `crosstalk fetch` puts those files. Not committed. |
+| `build/` | The CSV rows and the store a rebuild makes before it is checked. Not committed. |
+| `models/models.csv` | What each paper says it trained on and reported, with the quoted sentence and its URL. |
+| `oracle/` | The separate recount: `expected.json` and `model_unions.json` are its answers. |
+| `queries/` | The Cypher file behind every figure. |
+| `fixtures/tiny.rl` | A 24-clip store the tests run on. |
+| `site/` | The demo page and the data exported for it. |
+
+The store holds IDs and split membership only. It holds no audio, captions, descriptions or tags, and no uploader
+names. An uploader appears as a hashed key.
+
+## Licence
+
+The code is under the Apache License 2.0, in [LICENSE](LICENSE). The datasets are not: each keeps its own terms,
+and some allow academic use only. [DATA_LICENSES.md](DATA_LICENSES.md) lists them.

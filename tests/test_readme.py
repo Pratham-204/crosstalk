@@ -1,0 +1,154 @@
+"""The README is the only instruction a judge follows, so these tests keep it runnable and in the organizers' shape."""
+import importlib.util
+import json
+import re
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+import pytest
+
+from crosstalk import cli
+from crosstalk.store import REPO_ROOT
+
+README = REPO_ROOT / "README.md"
+DATA_LICENSES = REPO_ROOT / "DATA_LICENSES.md"
+FIXTURE = REPO_ROOT / "fixtures" / "tiny.rl"
+# The organizers' README template, in its order (relate.devpost.com, README TEMPLATE).
+TEMPLATE_HEADINGS = ["Use case", "How it uses Relate", "Mode", "Why this mode", "What the graph models",
+                     "Setup and run", "Where the data lives"]
+SHELLS = {"", "bash", "sh", "shell", "console", "powershell"}
+FORBIDDEN = ("same clip", "cheat", "inflat", "leak")
+SHIPPED_STORE_LINE = 'Path("data/crosstalk.rl")'
+
+
+def _text(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def _blocks(text: str) -> list[tuple[str, str]]:
+    """Every fenced block as (language, body)."""
+    return re.findall(r"^```(\w*)\n(.*?)^```", text, flags=re.M | re.S)
+
+
+def _prose(text: str) -> str:
+    return re.sub(r"^```.*?^```", "", text, flags=re.M | re.S)
+
+
+def _section(text: str, heading: str) -> str:
+    """The text under a level-2 heading, up to the next level-2 heading."""
+    match = re.search(rf"^## {re.escape(heading)}[ \t]*\n(.*?)(?=^## |\Z)", text, flags=re.M | re.S)
+    assert match, f"README.md has no '## {heading}' section"
+    return match.group(1)
+
+
+def _commands(section: str) -> list[str]:
+    lines = []
+    for language, body in _blocks(section):
+        if language.lower() in SHELLS:
+            lines += [line.strip() for line in body.splitlines() if line.strip() and not line.strip().startswith("#")]
+    return lines
+
+
+def _help(command: str, cache: dict[str, str] = {}) -> str:
+    if command not in cache:
+        cache[command] = subprocess.run([sys.executable, "-m", "crosstalk.cli", command, "--help"], cwd=REPO_ROOT,
+                                        capture_output=True, text=True, timeout=120).stdout
+    return cache[command]
+
+
+def _missing(line: str) -> str | None:
+    """Why a README command line cannot run in this repo, or None when every part of it exists."""
+    words = line.split()
+    first = words[0]
+    if first == "crosstalk":
+        if len(words) < 2 or words[1] not in cli.COMMANDS:
+            return "no such crosstalk command"
+        flags = re.findall(r"(?<!\S)--[a-z][a-z-]*", re.split(r"[\"']", line)[0])
+        unknown = [flag for flag in flags if not re.search(rf"(?<![\w-]){re.escape(flag)}(?![\w-])", _help(words[1]))]
+        return f"crosstalk {words[1]} has no {', '.join(unknown)}" if unknown else None
+    if first in ("bash", "sh", "powershell", "pwsh"):
+        scripts = [word.replace("\\", "/") for word in words[1:] if word.replace("\\", "/").startswith("scripts/")]
+        absent = [script for script in scripts if not (REPO_ROOT / script).is_file()]
+        return "names no script under scripts/" if not scripts else (f"no {absent[0]}" if absent else None)
+    if first == "python" and words[1:2] == ["-m"]:
+        return None if len(words) > 2 and importlib.util.find_spec(words[2]) else "no such module"
+    if first == "pip":
+        extras = re.findall(r"\.\[([\w,-]+)\]", line)
+        known = tomllib.loads(_text(REPO_ROOT / "pyproject.toml"))["project"]["optional-dependencies"]
+        absent = [name for group in extras for name in group.split(",") if name not in known]
+        return f"pyproject.toml has no extra {absent[0]}" if absent else None
+    if first.replace("\\", "/").startswith(".relate/bin/relate"):
+        return None   # the install script puts the binary there
+    if first in ("git", "cd", "source") or first.replace("\\", "/").startswith(".venv/"):
+        return None
+    return "not a command this repo provides"
+
+
+def test_template_headings_in_order():
+    headings = [match.group(1).strip() for match in re.finditer(r"^#{2,3} (.+)$", _prose(_text(README)), flags=re.M)]
+    absent = [heading for heading in TEMPLATE_HEADINGS if heading not in headings]
+    assert not absent, f"README.md lacks the template headings {absent}"
+    positions = [headings.index(heading) for heading in TEMPLATE_HEADINGS]
+    assert positions == sorted(positions), "the template headings are out of order"
+
+
+def test_every_setup_command_exists():
+    commands = _commands(_section(_text(README), "Setup and run"))
+    problems = [f"{line}  ({reason})" for line in commands if (reason := _missing(line))]
+    assert not problems, "README.md, Setup and run:\n" + "\n".join(problems)
+    for needed in ("install-relate.sh", "install-relate.ps1", "crosstalk serve", "crosstalk audit",
+                   "crosstalk fetch", "crosstalk build"):
+        assert any(needed in line for line in commands), f"Setup and run has no {needed} line"
+
+
+@pytest.mark.parametrize("line, reason", [
+    ("crosstalk clean-manifest --eval esc50", "no such crosstalk command"),
+    ("crosstalk audit --eval esc50 --training fsd50k_train", "crosstalk audit has no --training"),
+    ("bash scripts/install-everything.sh", "no scripts/install-everything.sh"),
+    ("python -m crosstalk.no_such_module", "no such module"),
+    ('pip install -e ".[docs]"', "pyproject.toml has no extra docs"),
+    ("relate serve --database data/crosstalk.rl", "not a command this repo provides"),
+])
+def test_a_command_that_does_not_exist_is_caught(line, reason):
+    assert _missing(line) == reason
+
+
+def test_clean_manifest_recipe_leaves_nothing_affected(monkeypatch):
+    recipes = [body for language, body in _blocks(_text(README))
+               if language == "python" and "07-audit-manifest.cypher" in body]
+    assert len(recipes) == 1, "README.md holds exactly one clean-manifest recipe"
+    assert recipes[0].count(SHIPPED_STORE_LINE) == 1, "the recipe opens the shipped store"
+    monkeypatch.chdir(REPO_ROOT)   # the README runs it from the repo root
+    scope: dict = {}
+    exec(compile(recipes[0].replace(SHIPPED_STORE_LINE, f"Path({str(FIXTURE)!r})"), "README.md recipe", "exec"), scope)
+    assert len(scope["manifest"]) == 5                 # the fixture's esc50
+    assert scope["dropped"] == {"esc50:1-1001-A-0.wav", "esc50:2-1001-B-0.wav", "esc50:3-1003-A-5.wav"}
+    assert sorted(scope["clean"]) == sorted(set(scope["manifest"]) - scope["dropped"]) and len(scope["clean"]) == 2
+    assert len(scope["again"]) == 0                    # the audit of the cleaned manifest returns no row
+
+
+@pytest.mark.parametrize("path", [README, DATA_LICENSES], ids=lambda path: path.name)
+def test_links_point_at_files_in_the_repo(path):
+    targets = re.findall(r"\]\(([^)\s]+)\)", _prose(_text(path)))
+    local = [target.split("#")[0] for target in targets if not re.match(r"[a-z]+:|#", target)]
+    absent = [target for target in local if target and not (REPO_ROOT / target).exists()]
+    assert not absent, f"{path.name} links to {absent}, which the repo does not hold"
+
+
+@pytest.mark.parametrize("path", [README, DATA_LICENSES], ids=lambda path: path.name)
+def test_wording_stays_neutral(path):
+    assert [word for word in FORBIDDEN if word in _text(path).lower()] == []
+
+
+def test_readme_says_exposure_not_effect():
+    assert "exposure, not effect" in _text(README)
+
+
+def test_data_licenses_names_every_pinned_dataset():
+    text = _text(DATA_LICENSES)
+    datasets = {entry["dataset"] for entry in json.loads(_text(REPO_ROOT / "sources.json"))}
+    absent = sorted(name for name in datasets if f"`{name}`" not in text)
+    assert not absent, f"DATA_LICENSES.md has no row for {absent}"
+    assert "crosstalk-v1:" in text   # how an uploader key is made, so anyone can recompute it

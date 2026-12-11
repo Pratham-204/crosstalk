@@ -4,11 +4,13 @@ from pathlib import Path
 import pytest
 
 from crosstalk import check
+from crosstalk.build import build_store
 from crosstalk.check import PUBLISHED, CheckResult, run_checks
 
 REPO = Path(__file__).resolve().parent.parent
 STORE = REPO / "fixtures" / "tiny.rl"
 EXPECTED = REPO / "fixtures" / "tiny" / "expected.json"
+UNIONS = REPO / "fixtures" / "tiny" / "model_unions.json"
 
 
 @pytest.fixture(autouse=True)
@@ -76,10 +78,12 @@ def test_published_freesound_is_compared_with_relate_on_the_fixture():
 
 
 def test_published_constants_cited():
-    assert len(PUBLISHED) == 13
+    assert len(PUBLISHED) == 15
     for group, key, number, citation in PUBLISHED:
         assert group in ("published-freesound", "published") and key and number > 0 and citation.strip(), key
-    assert {key: number for group, key, number, _ in PUBLISHED if group == "published"} == {"wavcaps_as x audiocaps_test video": 173}
+    assert {key: number for group, key, number, _ in PUBLISHED if group == "published"} == {
+        "wavcaps_as x audiocaps_test video": 173,
+        "pengi fsd50k_train x esc50": 399, "pengi fsd50k_train x us8k": 697}   # the model gate's anchors
 
 
 def test_check_matrix_both_ways(tmp_path):
@@ -92,12 +96,135 @@ def test_check_matrix_both_ways(tmp_path):
     assert [(r.key, r.relate, r.reference) for r in failures] == [("wavcaps_as x vggsound_test video", 1, 0)]
 
 
-def test_published_173_is_compared_with_relate_on_the_fixture():
-    (result,) = run_checks(STORE, None, None, {"published"})
-    assert (result.key, result.relate, result.reference, result.ok) == ("wavcaps_as x audiocaps_test video", 0, 173, False)
+def test_published_numbers_are_compared_with_relate_on_the_fixture():
+    results = run_checks(STORE, None, None, {"published"})
+    assert [(r.key, r.relate, r.reference, r.ok) for r in results] == [
+        ("wavcaps_as x audiocaps_test video", 0, 173, False),
+        ("pengi fsd50k_train x esc50", 0, 399, False),      # the fixture has no model called Pengi
+        ("pengi fsd50k_train x us8k", 0, 697, False)]
+    assert {r.source for r in results} == {"published"}
+
+
+def test_published_pengi_reads_the_edge_to_fsd50k_train(tmp_path):
+    # FSD50K dev maps to train and val. UrbanSound8K is reached through val only, so the train anchor stays 0.
+    models = tmp_path / "models.csv"
+    models.write_text(
+        "model,paper_url,role,dataset,split,metric,value,quote,quote_url,status,coverage,exposure_type,caveat\n"
+        "Pengi,u,trained_on,FSD50K,fsd50k_dev,,,q,u,confirmed,,audio and labels,\n"
+        "Pengi,u,reports,ESC-50,esc50,accuracy,90,q,u,,,,\n"
+        "Pengi,u,reports,UrbanSound8K,us8k,accuracy,70,q,u,,,,\n"
+        "Pengi,u,overlap_statement,,,,,No statement on overlap in the paper,u,,,,\n", encoding="utf-8")
+    store = tmp_path / "pengi.rl"
+    build_store(REPO / "fixtures" / "tiny" / "rows", store, "test", models=models, split_map=REPO / "models" / "split_map.csv")
+    relate = {r.key: r.relate for r in run_checks(store, None, None, {"published"})}
+    assert (relate["pengi fsd50k_train x esc50"], relate["pengi fsd50k_train x us8k"]) == (2, 0)
 
 
 def test_a_missing_query_file_is_an_error(tmp_path, monkeypatch):
     monkeypatch.setattr(check, "QUERIES", tmp_path)
     with pytest.raises(FileNotFoundError):
         run_checks(STORE, EXPECTED, None, {"matrix"})
+
+
+def models_lines(unions: Path) -> list[CheckResult]:
+    return run_checks(STORE, None, unions, {"models"})
+
+
+def changed_unions(tmp_path: Path, change) -> Path:
+    unions = json.loads(UNIONS.read_text(encoding="utf-8"))
+    change(unions)
+    path = tmp_path / "unions.json"
+    path.write_text(json.dumps(unions), encoding="utf-8")
+    return path
+
+
+def edge(unions: dict, model: str, benchmark: str, edge_id: int, train_split: str) -> dict:
+    (row,) = [r for r in unions["per_edge"]
+              if (r["model"], r["benchmark"], r["edge_id"], r["train_split"]) == (model, benchmark, edge_id, train_split)]
+    return row
+
+
+def pair(unions: dict, model: str, benchmark: str) -> dict:
+    (row,) = [r for r in unions["unions"] if (r["model"], r["benchmark"]) == (model, benchmark)]
+    return row
+
+
+def test_check_models_pass_on_fixture():
+    results = models_lines(UNIONS)
+    assert [r for r in results if not r.ok] == []
+    assert len(results) == 28                      # 20 per-edge lines, then low and high for each of the 4 pairs
+    assert {r.group for r in results} == {"models"} and {r.source for r in results} == {"unions"}
+    by_key = {r.key: (r.relate, r.reference) for r in results}
+    assert by_key["M1 wavcaps_fs x esc50 edge 3"] == (3, 3)
+    assert by_key["M2 audioset_balanced x audiocaps_test edge 12"] == (0, 0)
+    assert (by_key["M1 x esc50 low"], by_key["M1 x esc50 high"]) == ((2, 2), (3, 3))
+
+
+def test_check_models_fail_on_mismatch(tmp_path, capsys):
+    def change(unions):
+        edge(unions, "M1", "esc50", 3, "wavcaps_fs")["affected"] += 1
+        pair(unions, "M2", "esc50")["high"] += 1
+    path = changed_unions(tmp_path, change)
+    failures = [r for r in models_lines(path) if not r.ok]
+    assert [(r.key, r.relate, r.reference) for r in failures] == [
+        ("M1 wavcaps_fs x esc50 edge 3", 3, 4), ("M2 x esc50 high", 1, 2)]
+    assert check.main(["--store", str(STORE), "--unions", str(path), "--only", "models"]) == 1
+    out = capsys.readouterr().out
+    assert "FAIL models M1 wavcaps_fs x esc50 edge 3 relate=3 unions=4" in out
+    assert "FAIL models M2 x esc50 high relate=1 unions=2" in out
+    assert "PASS models M2 x esc50 low relate=1 unions=1" in out
+    assert "26 passed, 2 failed" in out
+
+
+def test_check_models_both_ways(tmp_path):
+    # Rows Relate returns that the reference lacks fail when their count is not zero. The zero rows pass.
+    def change(unions):
+        unions["per_edge"] = [r for r in unions["per_edge"] if (r["model"], r["benchmark"]) != ("M2", "audiocaps_test")]
+        unions["unions"] = [r for r in unions["unions"] if (r["model"], r["benchmark"]) != ("M2", "audiocaps_test")]
+    results = models_lines(changed_unions(tmp_path, change))
+    assert len(results) == 28
+    assert {(r.key, r.relate, r.reference) for r in results if not r.ok} == {
+        ("M2 audioset_unbalanced x audiocaps_test edge 12", 1, 0),
+        ("M2 audioset_unbalanced x audiocaps_test edge 13", 1, 0),
+        ("M2 x audiocaps_test low", 1, 0), ("M2 x audiocaps_test high", 1, 0)}
+
+
+def test_check_models_a_reference_row_relate_lacks_fails(tmp_path):
+    def change(unions):
+        unions["per_edge"].append({**edge(unions, "M1", "esc50", 2, "fsd50k_train"), "model": "M9"})
+        unions["unions"].append({**pair(unions, "M1", "esc50"), "model": "M9"})
+    failures = [r for r in models_lines(changed_unions(tmp_path, change)) if not r.ok]
+    assert [(r.key, r.relate, r.reference) for r in failures] == [
+        ("M9 fsd50k_train x esc50 edge 2", 0, 2), ("M9 x esc50 low", 0, 2), ("M9 x esc50 high", 0, 3)]
+
+
+def test_check_models_compares_the_fields_beside_the_counts(tmp_path):
+    def change(unions):
+        edge(unions, "M1", "esc50", 4, "clotho_dev")["coverage"] = "subset"     # a zero row: only the field differs
+        edge(unions, "M2", "esc50", 13, "audioset_balanced")["status"] = "confirmed"
+        edge(unions, "M2", "esc50", 10, "wavcaps_fs")["exposure_type"] = "audio only"
+        pair(unions, "M1", "us8k")["cleaned"] = True
+        pair(unions, "M1", "esc50")["benchmark_size"] = 6
+    failures = [r for r in models_lines(changed_unions(tmp_path, change)) if not r.ok]
+    assert {(r.key, r.relate, r.reference) for r in failures} == {
+        ("M1 clotho_dev x esc50 edge 4 coverage", "full", "subset"),
+        ("M2 audioset_balanced x esc50 edge 13 status", "partial", "confirmed"),
+        ("M2 wavcaps_fs x esc50 edge 10 exposure_type", "audio and captions", "audio only"),
+        ("M1 x us8k cleaned", False, True),
+        ("M1 x esc50 benchmark_size", 5, 6)}
+    assert "FAIL models M1 clotho_dev x esc50 edge 4 coverage relate=full unions=subset" in [
+        check.format_line(r) for r in failures]
+
+
+def test_the_models_group_needs_unions(capsys):
+    with pytest.raises(ValueError, match="the models group needs --unions"):
+        run_checks(STORE, None, None, {"models"})
+    assert check.main(["--store", str(STORE), "--only", "models"]) == 2
+    assert "the models group needs --unions" in capsys.readouterr().err
+
+
+def test_groups_run_by_default_follow_the_references_given():
+    groups = lambda results: {r.group for r in results}  # noqa: E731
+    assert groups(run_checks(STORE, None, UNIONS, None)) == {"published-freesound", "published", "models"}
+    assert groups(run_checks(STORE, EXPECTED, None, None)) == {"published-freesound", "published", "matrix", "coverage"}
+    assert len(run_checks(STORE, EXPECTED, UNIONS, None)) == 12 + 3 + 35 + 28

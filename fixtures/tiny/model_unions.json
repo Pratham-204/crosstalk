@@ -1,0 +1,35 @@
+{
+ "generated_by": "lane A, worked out from fixtures/tiny/rows and fixtures/tiny/models.csv (zero rows included)",
+ "rows_dir": "fixtures/tiny/rows",
+ "per_edge": [
+  {"model": "M1", "benchmark": "esc50", "edge_id": 2, "train_split": "fsd50k_train", "status": "confirmed", "coverage": "full", "exposure_type": "audio and labels", "affected": 2},
+  {"model": "M1", "benchmark": "esc50", "edge_id": 2, "train_split": "fsd50k_val", "status": "confirmed", "coverage": "full", "exposure_type": "audio and labels", "affected": 0},
+  {"model": "M1", "benchmark": "esc50", "edge_id": 3, "train_split": "wavcaps_fs", "status": "confirmed", "coverage": "subset", "exposure_type": "audio and captions", "affected": 3},
+  {"model": "M1", "benchmark": "esc50", "edge_id": 4, "train_split": "clotho_dev", "status": "unclear", "coverage": "full", "exposure_type": "audio and captions", "affected": 0},
+  {"model": "M1", "benchmark": "us8k", "edge_id": 2, "train_split": "fsd50k_train", "status": "confirmed", "coverage": "full", "exposure_type": "audio and labels", "affected": 0},
+  {"model": "M1", "benchmark": "us8k", "edge_id": 2, "train_split": "fsd50k_val", "status": "confirmed", "coverage": "full", "exposure_type": "audio and labels", "affected": 1},
+  {"model": "M1", "benchmark": "us8k", "edge_id": 3, "train_split": "wavcaps_fs", "status": "confirmed", "coverage": "subset", "exposure_type": "audio and captions", "affected": 0},
+  {"model": "M1", "benchmark": "us8k", "edge_id": 4, "train_split": "clotho_dev", "status": "unclear", "coverage": "full", "exposure_type": "audio and captions", "affected": 0},
+  {"model": "M2", "benchmark": "audiocaps_test", "edge_id": 10, "train_split": "wavcaps_fs", "status": "confirmed", "coverage": "full", "exposure_type": "audio and captions", "affected": 0},
+  {"model": "M2", "benchmark": "audiocaps_test", "edge_id": 11, "train_split": "clotho_eval", "status": "confirmed", "coverage": "full", "exposure_type": "audio and captions", "affected": 0},
+  {"model": "M2", "benchmark": "audiocaps_test", "edge_id": 12, "train_split": "audioset_balanced", "status": "confirmed", "coverage": "full", "exposure_type": "audio and labels", "affected": 0},
+  {"model": "M2", "benchmark": "audiocaps_test", "edge_id": 12, "train_split": "audioset_unbalanced", "status": "confirmed", "coverage": "full", "exposure_type": "audio and labels", "affected": 1},
+  {"model": "M2", "benchmark": "audiocaps_test", "edge_id": 13, "train_split": "audioset_balanced", "status": "partial", "coverage": "subset", "exposure_type": "audio only", "affected": 0},
+  {"model": "M2", "benchmark": "audiocaps_test", "edge_id": 13, "train_split": "audioset_unbalanced", "status": "partial", "coverage": "subset", "exposure_type": "audio only", "affected": 1},
+  {"model": "M2", "benchmark": "esc50", "edge_id": 10, "train_split": "wavcaps_fs", "status": "confirmed", "coverage": "full", "exposure_type": "audio and captions", "affected": 1},
+  {"model": "M2", "benchmark": "esc50", "edge_id": 11, "train_split": "clotho_eval", "status": "confirmed", "coverage": "full", "exposure_type": "audio and captions", "affected": 0},
+  {"model": "M2", "benchmark": "esc50", "edge_id": 12, "train_split": "audioset_balanced", "status": "confirmed", "coverage": "full", "exposure_type": "audio and labels", "affected": 0},
+  {"model": "M2", "benchmark": "esc50", "edge_id": 12, "train_split": "audioset_unbalanced", "status": "confirmed", "coverage": "full", "exposure_type": "audio and labels", "affected": 0},
+  {"model": "M2", "benchmark": "esc50", "edge_id": 13, "train_split": "audioset_balanced", "status": "partial", "coverage": "subset", "exposure_type": "audio only", "affected": 0},
+  {"model": "M2", "benchmark": "esc50", "edge_id": 13, "train_split": "audioset_unbalanced", "status": "partial", "coverage": "subset", "exposure_type": "audio only", "affected": 0}
+ ],
+ "unions": [
+  {"model": "M1", "benchmark": "esc50", "low": 2, "high": 3, "benchmark_size": 5, "cleaned": false},
+  {"model": "M1", "benchmark": "us8k", "low": 1, "high": 1, "benchmark_size": 1, "cleaned": false},
+  {"model": "M2", "benchmark": "audiocaps_test", "low": 1, "high": 1, "benchmark_size": 1, "cleaned": false},
+  {"model": "M2", "benchmark": "esc50", "low": 1, "high": 1, "benchmark_size": 5, "cleaned": false}
+ ],
+ "dropped": [
+  {"model": "M1", "table_split": "freesound_unstated", "reason": "private crawl"}
+ ]
+}

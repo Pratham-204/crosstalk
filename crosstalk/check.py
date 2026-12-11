@@ -2,10 +2,15 @@
 
     python -m crosstalk.check --store build/crosstalk.rl --only published-freesound
     python -m crosstalk.check --store build/crosstalk.rl --expected oracle/expected.json --only matrix,coverage
+    python -m crosstalk.check --store build/crosstalk.rl --unions oracle/model_unions.json --only models,published
 
 References are a recount from the raw files (`--expected`), a recount of the model view (`--unions`), or a
 published number with its citation. A reference cell that Relate has no row for must be 0, and a Relate row the
 reference lacks is a FAIL: a cell missing from either side counts as zero.
+
+The models group prints one line per training edge and reported benchmark, then the low and high of each model
+and benchmark. A row both sides have must also agree on the fields beside its counts; each one that differs is
+one more FAIL line.
 """
 import argparse
 import json
@@ -25,7 +30,10 @@ MATRIX_QUERIES = {
     "09": "09-fold-overlap.cypher",
 }
 CELL_METRICS = ("eval_items_affected", "eval_split_size", "shared_sources")
-GROUPS = ("published-freesound", "published", "matrix", "coverage")
+MODEL_QUERY = "06-model-exposure.cypher"
+EDGE_FIELDS = ("status", "coverage", "exposure_type")
+UNION_FIELDS = ("benchmark_size", "cleaned")
+GROUPS = ("published-freesound", "published", "matrix", "coverage", "models")
 
 _LAION = "LAION-CLAP online appendix, Table 4 (https://retrocirce.github.io/appendix/)"
 _WAVCAPS_LIST = "WavCaps, blacklist_exclude_ub8k_esc50_vggsound.json: 2,219 FreeSound entries"
@@ -45,14 +53,18 @@ PUBLISHED: list[tuple[str, str, int, str]] = [
     ("published-freesound", "fsd50k_val x clotho_eval sound_id", 15, _LAION),
     ("published-freesound", "fsd50k_eval x clotho_eval sound_id", 33, _LAION),
     ("published", "wavcaps_as x audiocaps_test video", 173, "Omni-Embed-Audio, Appendix B"),
+    # The model gate's anchors. Pengi trains on FSD50K, so query 06 must give its edge to fsd50k_train the
+    # count Table 4 prints for that training split.
+    ("published", "pengi fsd50k_train x esc50", 399, _LAION),
+    ("published", "pengi fsd50k_train x us8k", 697, _LAION),
 ]
 
 
 class CheckResult(NamedTuple):
     group: str
     key: str
-    relate: int
-    reference: int
+    relate: int | str | bool
+    reference: int | str | bool
     source: str   # recount | unions | published
     ok: bool
 
@@ -67,16 +79,21 @@ class _Store:
     def __init__(self, store: Path, run_id: str):
         self._conn = open_store(store)
         self._run_id = run_id
-        self._cache: dict[str, list[list[dict]]] = {}
+        self._cache: dict[tuple, list[list[dict]]] = {}
 
-    def rows(self, name: str) -> list[list[dict]]:
-        if name not in self._cache:
+    def rows(self, name: str, params: dict | None = None) -> list[list[dict]]:
+        key = (name, *sorted((params or {}).items()))
+        if key not in self._cache:
             started = time.monotonic()
-            self._cache[name] = run_file(self._conn, QUERIES / name)
+            self._cache[key] = run_file(self._conn, QUERIES / name, params)
             log_event(self._run_id, "check", "query_done", query=name,
-                      rows=sum(len(statement) for statement in self._cache[name]),
+                      rows=sum(len(statement) for statement in self._cache[key]),
                       seconds=round(time.monotonic() - started, 3))
-        return self._cache[name]
+        return self._cache[key]
+
+    def model_view(self) -> list[list[dict]]:
+        """Query 06 for every model: per-edge rows, then one row per model and benchmark."""
+        return self.rows(MODEL_QUERY, {"model": None})
 
     def cells(self, query: str) -> dict[str, dict]:
         """The cells one matrix query returned, keyed like the reference's cells."""
@@ -99,6 +116,15 @@ def _compare(group: str, key: str, relate_row: dict | None, reference_row: dict 
         elif got != want and relate_row is not None and reference_row is not None:
             results.append(CheckResult(group, f"{key} {metric}", got, want, source, False))
     return results
+
+
+def _fields(group: str, key: str, relate_row: dict | None, reference_row: dict | None, fields: tuple[str, ...],
+            source: str) -> list[CheckResult]:
+    """One FAIL line for each field that differs, when both sides have the row."""
+    if relate_row is None or reference_row is None:
+        return []
+    return [CheckResult(group, f"{key} {field}", relate_row.get(field), reference_row.get(field), source, False)
+            for field in fields if relate_row.get(field) != reference_row.get(field)]
 
 
 def _matrix(store: _Store, expected: dict) -> list[CheckResult]:
@@ -130,6 +156,30 @@ def _coverage(store: _Store, expected: dict) -> list[CheckResult]:
     return results
 
 
+def _models(store: _Store, unions: dict) -> list[CheckResult]:
+    per_edge, pairs = store.model_view()[:2]
+    results = []
+    edge_key = lambda r: (r["model"], r["benchmark"], r["edge_id"], r["train_split"])  # noqa: E731
+    relate_rows = {edge_key(r): r for r in per_edge}
+    reference = {edge_key(r): r for r in unions.get("per_edge", [])}
+    for key in sorted(set(reference) | set(relate_rows)):
+        model, benchmark, edge_id, train_split = key
+        name = f"{model} {train_split} x {benchmark} edge {edge_id}"
+        got, want = relate_rows.get(key), reference.get(key)
+        results += _compare("models", name, got, want, ("affected",), "unions")
+        results += _fields("models", name, got, want, EDGE_FIELDS, "unions")
+    pair_key = lambda r: (r["model"], r["benchmark"])  # noqa: E731
+    relate_rows = {pair_key(r): r for r in pairs}
+    reference = {pair_key(r): r for r in unions.get("unions", [])}
+    for key in sorted(set(reference) | set(relate_rows)):
+        name = f"{key[0]} x {key[1]}"
+        got, want = relate_rows.get(key), reference.get(key)
+        results += _compare("models", f"{name} low", got, want, ("low",), "unions")
+        results += _compare("models", f"{name} high", got, want, ("high",), "unions")
+        results += _fields("models", name, got, want, UNION_FIELDS, "unions")
+    return results
+
+
 def _published(store: _Store, group: str) -> list[CheckResult]:
     entries = [entry for entry in PUBLISHED if entry[0] == group]
     if not entries:
@@ -139,6 +189,9 @@ def _published(store: _Store, group: str) -> list[CheckResult]:
         (agreement,) = store.rows("checks/wavcaps-list-agreement.cypher")
         for name, value in (agreement[0] if agreement else {}).items():
             values[f"wavcaps_list {name}"] = int(value)
+    if any(key.startswith("pengi ") for _, key, _, _ in entries):
+        for row in store.model_view()[0]:
+            values[f"{row['model'].lower()} {row['train_split']} x {row['benchmark']}"] = int(row["affected"])
     for query in MATRIX_QUERIES:
         for key, row in store.cells(query).items():
             values[key] = int(row["eval_items_affected"])
@@ -150,12 +203,17 @@ def run_checks(store: Path, expected: Path | None, unions: Path | None, only: se
                run_id: str = "check") -> list[CheckResult]:
     """Run the groups in `only` (default: every group that has its reference) and return one result per number."""
     reference = json.loads(Path(expected).read_text(encoding="utf-8")) if expected else None
-    wanted = set(only) if only else {group for group in GROUPS if reference or group.startswith("published")}
+    model_reference = json.loads(Path(unions).read_text(encoding="utf-8")) if unions else None
+    wanted = set(only) if only else {
+        group for group in GROUPS
+        if group.startswith("published") or (model_reference if group == "models" else reference)}
     unknown = wanted - set(GROUPS)
     if unknown:
         raise ValueError(f"unknown check group: {', '.join(sorted(unknown))}; choose from {', '.join(GROUPS)}")
     if reference is None and wanted & {"matrix", "coverage"}:
         raise ValueError("the matrix and coverage groups need --expected")
+    if model_reference is None and "models" in wanted:
+        raise ValueError("the models group needs --unions")
     opened = _Store(Path(store), run_id)
     try:
         results: list[CheckResult] = []
@@ -166,6 +224,8 @@ def run_checks(store: Path, expected: Path | None, unions: Path | None, only: se
                 results += _matrix(opened, reference)
             elif group == "coverage":
                 results += _coverage(opened, reference)
+            elif group == "models":
+                results += _models(opened, model_reference)
             else:
                 results += _published(opened, group)
         return results
@@ -176,6 +236,18 @@ def run_checks(store: Path, expected: Path | None, unions: Path | None, only: se
 def format_line(result: CheckResult) -> str:
     verdict = "PASS" if result.ok else "FAIL"
     return f"{verdict} {result.group} {result.key} relate={result.relate} {result.source}={result.reference}"
+
+
+def print_results(results: list[CheckResult], run_id: str, store: Path) -> int:
+    """Print one line per number and the summary line. Returns how many lines failed."""
+    for result in results:
+        print(format_line(result))
+        log_event(run_id, "check", "result", group=result.group, key=result.key, relate=result.relate,
+                  reference=result.reference, source=result.source, ok=result.ok)
+    failed = sum(1 for result in results if not result.ok)
+    log_event(run_id, "check", "done", store=str(store), lines=len(results), failed=failed)
+    print(f"{len(results) - failed} passed, {failed} failed")
+    return failed
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -192,14 +264,7 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as error:
         print(f"crosstalk check: {error}", file=sys.stderr)
         return 2
-    for result in results:
-        print(format_line(result))
-        log_event(run_id, "check", "result", group=result.group, key=result.key, relate=result.relate,
-                  reference=result.reference, source=result.source, ok=result.ok)
-    failed = sum(1 for result in results if not result.ok)
-    log_event(run_id, "check", "done", store=str(args.store), lines=len(results), failed=failed)
-    print(f"{len(results) - failed} passed, {failed} failed")
-    return 1 if failed else 0
+    return 1 if print_results(results, run_id, args.store) else 0
 
 
 if __name__ == "__main__":

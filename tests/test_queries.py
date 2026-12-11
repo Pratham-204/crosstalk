@@ -1,21 +1,29 @@
+import csv
 import json
 import re
+import shutil
 from pathlib import Path
 
 import pytest
 
+from crosstalk.build import build_store
 from crosstalk.schema import SPLITS
 from crosstalk.store import open_store, run_file
+from oracle.model_unions import recount
 
 REPO = Path(__file__).resolve().parent.parent
 QUERIES = REPO / "queries"
 STORE = REPO / "fixtures" / "tiny.rl"
 EXPECTED = json.loads((REPO / "fixtures" / "tiny" / "expected.json").read_text(encoding="utf-8"))
+UNIONS = json.loads((REPO / "fixtures" / "tiny" / "model_unions.json").read_text(encoding="utf-8"))
+FIXTURE_ROWS = REPO / "fixtures" / "tiny" / "rows"
+FIXTURE_MODELS = REPO / "fixtures" / "tiny" / "models.csv"
+SPLIT_MAP = REPO / "models" / "split_map.csv"
 CELL_KEYS = ("train_split", "eval_split", "level", "eval_items_affected", "eval_split_size", "shared_sources")
 
 
-def run(name: str, params: dict | None = None) -> list[list[dict]]:
-    conn = open_store(STORE)
+def run(name: str, params: dict | None = None, store: Path = STORE) -> list[list[dict]]:
+    conn = open_store(store)
     try:
         return run_file(conn, QUERIES / name, params)
     finally:
@@ -206,3 +214,184 @@ def test_09_matches_fixture():
     (rows,) = run("09-fold-overlap.cypher")
     assert cells(rows) == expected_cells("09")
     assert len(rows) == 1
+
+
+EDGE_KEYS = ("model", "benchmark", "edge_id", "train_split", "status", "coverage", "exposure_type", "affected")
+UNION_KEYS = ("model", "benchmark", "low", "high", "benchmark_size", "cleaned")
+EDGE_COLUMNS = {*EDGE_KEYS, "benchmark_size", "quote", "url"}
+UNION_COLUMNS = {*UNION_KEYS, "overlap_statement", "overlap_url"}
+STRIP_COLUMNS = {"model", "edge", "target", "quote", "url"}
+REPORT_COLUMNS = {"model", "benchmark", "metric", "value", "caveat", "report_quote", "report_url"}
+
+
+def model_view(model: str | None = None, store: Path = STORE) -> list[list[dict]]:
+    return run("06-model-exposure.cypher", {"model": model}, store)
+
+
+def fixture_claims(role: str) -> list[dict]:
+    with open(FIXTURE_MODELS, encoding="utf-8", newline="") as handle:
+        return [row for row in csv.DictReader(handle) if row["role"] == role]
+
+
+def test_06_matches_fixture_unions():
+    per_edge, unions, _, _ = model_view()
+    assert {tuple(row[key] for key in EDGE_KEYS) for row in per_edge} == {
+        tuple(row[key] for key in EDGE_KEYS) for row in UNIONS["per_edge"]}
+    assert len(per_edge) == 20                         # one row per edge and reported benchmark, zeros included
+    assert len({(r["model"], r["benchmark"], r["edge_id"], r["train_split"]) for r in per_edge}) == 20
+    assert {tuple(row[key] for key in UNION_KEYS) for row in unions} == {
+        tuple(row[key] for key in UNION_KEYS) for row in UNIONS["unions"]}
+    assert len(unions) == 4
+    assert all(set(row) == EDGE_COLUMNS for row in per_edge) and all(set(row) == UNION_COLUMNS for row in unions)
+    sizes = {row["benchmark"]: row["benchmark_size"] for row in per_edge}
+    assert sizes == {"esc50": 5, "us8k": 1, "audiocaps_test": 1}
+
+
+def test_06_per_edge_rows_carry_the_training_quote():
+    per_edge, _, _, _ = model_view()
+    quotes = {int(line): (row["quote"], row["quote_url"])
+              for line, row in enumerate(csv.DictReader(open(FIXTURE_MODELS, encoding="utf-8", newline="")), start=2)
+              if row["role"] == "trained_on"}
+    assert quotes[12][0].startswith("Fixture quote: M2's encoder")
+    for row in per_edge:
+        assert (row["quote"], row["url"]) == quotes[row["edge_id"]], row
+
+
+def test_06_one_row_per_benchmark():
+    # M1 reports two metrics on esc50. Statements 1 and 2 take the benchmark once; statement 4 has both metrics.
+    per_edge, unions, _, reports = model_view()
+    assert [(row["model"], row["benchmark"]) for row in unions].count(("M1", "esc50")) == 1
+    assert sum(1 for row in per_edge if (row["model"], row["benchmark"]) == ("M1", "esc50")) == 4
+    m1_esc50 = sorted((row["metric"], row["value"], row["caveat"], row["report_quote"]) for row in reports
+                      if (row["model"], row["benchmark"]) == ("M1", "esc50"))
+    wanted = sorted((row["metric"], float(row["value"]), row["caveat"] or None, row["quote"])
+                    for row in fixture_claims("reports") if (row["model"], row["split"]) == ("M1", "esc50"))
+    assert m1_esc50 == wanted and [metric for metric, *_ in m1_esc50] == ["accuracy", "mAP"]
+    assert m1_esc50[0][2].startswith("Fixture caveat") and m1_esc50[1][2] is None
+    assert len(reports) == 5 and all(set(row) == REPORT_COLUMNS for row in reports)
+    assert {row["report_url"] for row in reports} == {"https://example.org/fixture/m1", "https://example.org/fixture/m2"}
+
+
+def test_06_strip():
+    _, _, strip, _ = model_view()
+    assert sorted((row["model"], row["edge"], row["target"]) for row in strip) == [
+        ("M2", "APPLIED", "ub8k_esc50_vggsound"), ("M3", "APPLIED", "all_ac"), ("M3", "CLEANED_AGAINST", "esc50")]
+    assert all(set(row) == STRIP_COLUMNS for row in strip)
+    quotes = {(row["model"], row["role"]): (row["quote"], row["quote_url"])
+              for row in fixture_claims("applied") + fixture_claims("cleaned_against")}
+    for row in strip:
+        assert (row["quote"], row["url"]) == quotes[(row["model"], row["edge"].lower())], row
+
+
+def test_06_overlap_statement():
+    _, unions, _, _ = model_view()
+    stated = {row["model"]: (row["quote"], row["quote_url"]) for row in fixture_claims("overlap_statement")}
+    assert stated["M1"][0] == "No statement on overlap in the paper" and stated["M2"][0].startswith("Fixture statement")
+    assert len(unions) == 4
+    for row in unions:
+        assert (row["overlap_statement"], row["overlap_url"]) == stated[row["model"]], row
+
+
+def test_06_model_parameter_narrows_every_statement():
+    per_edge, unions, strip, reports = model_view("M2")
+    assert len(per_edge) == 12 and len(unions) == 2 and len(reports) == 2
+    assert [(row["model"], row["edge"]) for row in strip] == [("M2", "APPLIED")]
+    assert {row["model"] for statement in (per_edge, unions, strip, reports) for row in statement} == {"M2"}
+    assert model_view("no such model") == [[], [], [], []]
+    # M3 reports nothing, so it has a strip and no exposure rows.
+    per_edge, unions, strip, reports = model_view("M3")
+    assert (per_edge, unions, reports) == ([], [], []) and len(strip) == 2
+
+
+def test_06_rows_come_back_in_a_fixed_order():
+    per_edge, unions, strip, reports = model_view()
+    assert per_edge == sorted(per_edge, key=lambda r: (r["model"], r["benchmark"], r["edge_id"], r["train_split"]))
+    assert unions == sorted(unions, key=lambda r: (r["model"], r["benchmark"]))
+    assert strip == sorted(strip, key=lambda r: (r["model"], r["edge"], r["target"]))
+    assert reports == sorted(reports, key=lambda r: (r["model"], r["benchmark"], r["metric"]))
+
+
+MODELS_HEADER = "model,paper_url,role,dataset,split,metric,value,quote,quote_url,status,coverage,exposure_type,caveat\n"
+
+
+def view_of_models(tmp_path: Path, *lines: str, rows: Path = FIXTURE_ROWS) -> list[list[dict]]:
+    """Query 06 on `rows` with this model table. It must also agree with the recount of the same files."""
+    models = tmp_path / "models.csv"
+    models.write_text(MODELS_HEADER + "".join(line + "\n" for line in lines), encoding="utf-8")
+    store = tmp_path / "models.rl"
+    build_store(rows, store, "test", models=models, split_map=SPLIT_MAP)
+    view = model_view(store=store)
+    recounted = recount(rows, models, SPLIT_MAP)
+    assert sorted(tuple(row[key] for key in EDGE_KEYS) for row in view[0]) == sorted(
+        tuple(row[key] for key in EDGE_KEYS) for row in recounted["per_edge"])
+    assert sorted(tuple(row[key] for key in UNION_KEYS) for row in view[1]) == sorted(
+        tuple(row[key] for key in UNION_KEYS) for row in recounted["unions"])
+    return view
+
+
+def test_06_a_split_is_never_compared_with_itself(tmp_path, monkeypatch):
+    # ESC-50 has two clips of recording 1001. A model that trains on ESC-50 and reports it is not exposed through it.
+    monkeypatch.chdir(tmp_path)
+    per_edge, unions, _, _ = view_of_models(
+        tmp_path,
+        "X,u,trained_on,ESC-50,esc50,,,q,u,confirmed,,audio and labels,",
+        "X,u,trained_on,FSD50K,fsd50k_dev,,,q,u,confirmed,,audio and labels,",
+        "X,u,reports,ESC-50,esc50,accuracy,90,q,u,,,,",
+        "X,u,overlap_statement,,,,,No statement on overlap in the paper,u,,,,",
+        "Y,u,trained_on,ESC-50,esc50,,,q,u,confirmed,,audio and labels,",
+        "Y,u,reports,ESC-50,esc50,accuracy,90,q,u,,,,",
+        "Y,u,overlap_statement,,,,,No statement on overlap in the paper,u,,,,",
+    )
+    assert {(row["model"], row["train_split"], row["affected"]) for row in per_edge} == {
+        ("X", "esc50", 0), ("X", "fsd50k_train", 2), ("X", "fsd50k_val", 0), ("Y", "esc50", 0)}
+    assert [(row["model"], row["low"], row["high"]) for row in unions] == [("X", 2, 2), ("Y", 0, 0)]
+
+
+def test_06_a_model_with_no_training_edge_still_gets_its_union_row(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    per_edge, unions, _, _ = view_of_models(
+        tmp_path,
+        "X,u,reports,ESC-50,esc50,accuracy,90,q,u,,,,",
+        "X,u,cleaned_against,ESC-50,esc50,,,q,u,confirmed,,,",
+        "X,u,overlap_statement,,,,,No statement on overlap in the paper,u,,,,",
+    )
+    assert per_edge == []
+    assert [(row["model"], row["benchmark"], row["low"], row["high"], row["benchmark_size"], row["cleaned"])
+            for row in unions] == [("X", "esc50", 0, 0, 5, True)]
+
+
+def test_06_low_needs_an_edge_that_is_both_confirmed_and_full(tmp_path, monkeypatch):
+    # fsd50k_dev maps to train and val with coverage full, and this claim is only partial: high counts it, low does not.
+    monkeypatch.chdir(tmp_path)
+    _, unions, _, _ = view_of_models(
+        tmp_path,
+        "X,u,trained_on,FSD50K,fsd50k_dev,,,q,u,partial,,audio and labels,",
+        "X,u,reports,ESC-50,esc50,accuracy,90,q,u,,,,",
+        "X,u,overlap_statement,,,,,No statement on overlap in the paper,u,,,,",
+    )
+    assert [(row["low"], row["high"]) for row in unions] == [(0, 2)]
+
+
+def test_06_a_listed_source_is_taken_out_once_and_never_below_zero(tmp_path, monkeypatch):
+    # The list holds recording 1001, which has two ESC-50 clips. ESC-50 against itself stays 0, not minus 2.
+    # WavCaps gets a second clip of 1001, so a count that is not distinct would take the two ESC-50 clips out twice.
+    monkeypatch.chdir(tmp_path)
+    rows = tmp_path / "rows"
+    shutil.copytree(FIXTURE_ROWS, rows)
+    with open(rows / "wavcaps_fs.csv", "a", encoding="utf-8", newline="") as handle:
+        handle.write("wavcaps_fs,wavcaps_fs,1001_second,freesound,1001,,,,\n")
+    per_edge, unions, _, _ = view_of_models(
+        tmp_path,
+        "X,u,trained_on,ESC-50,esc50,,,q,u,confirmed,,audio and labels,",
+        "X,u,trained_on,FSD50K,fsd50k_dev,,,q,u,confirmed,,audio and labels,",
+        "X,u,trained_on,WavCaps,wavcaps_fs,,,q,u,confirmed,,audio and captions,",
+        "X,u,applied,WavCaps,ub8k_esc50_vggsound,,,q,u,confirmed,,,",
+        "X,u,applied,WavCaps,all_ac,,,q,u,confirmed,,,",
+        "X,u,reports,ESC-50,esc50,accuracy,90,q,u,,,,",
+        "X,u,reports,ESC-50,esc50,mAP,50,q,u,,,,",
+        "X,u,overlap_statement,,,,,No statement on overlap in the paper,u,,,,",
+        rows=rows,
+    )
+    assert sorted((row["train_split"], row["affected"]) for row in per_edge) == [
+        ("esc50", 0), ("fsd50k_train", 0), ("fsd50k_val", 0), ("wavcaps_fs", 1)]
+    assert [(row["low"], row["high"]) for row in unions] == [(1, 1)]

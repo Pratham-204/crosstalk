@@ -329,7 +329,9 @@ def _verify(store: Path, rows_dir: Path, raw: Path | None, models: Path | None, 
         log_event(run_id, "build", "recount_skipped", file="model_unions", reason="no model table was loaded")
 
     reference_of = {"matrix": expected, "coverage": expected, "models": unions}
-    groups = {group for group in GROUPS if (real if group.startswith("published") else reference_of[group])}
+    # The published and tier 2 numbers are about the real data, so only a build from the real rows checks them.
+    groups = {group for group in GROUPS
+              if (real if group.startswith("published") or group == "tier2" else reference_of[group])}
     if not groups:
         log_event(run_id, "build", "check_skipped", reason="no reference for these rows")
         print("no checks run: name --expected and --unions to check a store built from these rows")

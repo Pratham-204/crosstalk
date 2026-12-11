@@ -3,14 +3,18 @@
     python -m crosstalk.check --store build/crosstalk.rl --only published-freesound
     python -m crosstalk.check --store build/crosstalk.rl --expected oracle/expected.json --only matrix,coverage
     python -m crosstalk.check --store build/crosstalk.rl --unions oracle/model_unions.json --only models,published
+    python -m crosstalk.check --store data/crosstalk.rl --only tier2
 
-References are a recount from the raw files (`--expected`), a recount of the model view (`--unions`), or a
-published number with its citation. A reference cell that Relate has no row for must be 0, and a Relate row the
+References are a recount from the raw files (`--expected`), a recount of the model view (`--unions`), a
+published number with its citation, or, for tier 2, a count measured in recon with plain Python. A reference cell that Relate has no row for must be 0, and a Relate row the
 reference lacks is a FAIL: a cell missing from either side counts as zero.
 
 The models group prints one line per training edge and reported benchmark, then the low and high of each model
 and benchmark. A row both sides have must also agree on the fields beside its counts; each one that differs is
 one more FAIL line.
+
+The tier2 group runs query 04 with `class_map.csv` (`--class-map`) for each benchmark in TIER2 and prints one line
+per benchmark for its clips, and one more FAIL line when the recordings differ.
 """
 import argparse
 import json
@@ -21,6 +25,7 @@ from typing import NamedTuple
 
 from crosstalk.log import log_event, new_run_id
 from crosstalk.store import REPO_ROOT, open_store, run_file
+from crosstalk.tier2 import CLASS_MAP, load_class_map, uploader_hop
 
 QUERIES = REPO_ROOT / "queries"
 MATRIX_QUERIES = {
@@ -33,7 +38,7 @@ CELL_METRICS = ("eval_items_affected", "eval_split_size", "shared_sources")
 MODEL_QUERY = "06-model-exposure.cypher"
 EDGE_FIELDS = ("status", "coverage", "exposure_type")
 UNION_FIELDS = ("benchmark_size", "cleaned")
-GROUPS = ("published-freesound", "published", "matrix", "coverage", "models")
+GROUPS = ("published-freesound", "published", "tier2", "matrix", "coverage", "models")
 
 _LAION = "LAION-CLAP online appendix, Table 4 (https://retrocirce.github.io/appendix/)"
 _WAVCAPS_LIST = "WavCaps, blacklist_exclude_ub8k_esc50_vggsound.json: 2,219 FreeSound entries"
@@ -59,13 +64,25 @@ PUBLISHED: list[tuple[str, str, int, str]] = [
     ("published", "pengi fsd50k_train x us8k", 697, _LAION),
 ]
 
+# Tier 2, the uploader hop (query 04) against FSD50K dev, which is these two splits. No paper prints these
+# numbers: they were measured in recon with plain Python, with no graph, so their lines say recon.
+TIER2_TRAIN = ("fsd50k_train", "fsd50k_val")
+_RECON = ("measured in recon with plain Python (overlap-oracle, scripts/hop.py), not from a paper; "
+          "design s7 quotes the numbers")
+# (benchmark split, clips, recordings, where the numbers come from)
+TIER2: list[tuple[str, int, int, str]] = [
+    ("esc50", 283, 189, _RECON),
+    ("us8k", 1356, 196, _RECON),
+]
+TIER2_METRICS = ("eval_items_affected", "eval_recordings")
+
 
 class CheckResult(NamedTuple):
     group: str
     key: str
     relate: int | str | bool
     reference: int | str | bool
-    source: str   # recount | unions | published
+    source: str   # recount | unions | published | recon
     ok: bool
 
 
@@ -76,9 +93,10 @@ def cell_key(train_split: str, eval_split: str, level: str) -> str:
 class _Store:
     """Runs each query file at most once per check run and logs how long it took."""
 
-    def __init__(self, store: Path, run_id: str):
+    def __init__(self, store: Path, run_id: str, class_map: Path = CLASS_MAP):
         self._conn = open_store(store)
         self._run_id = run_id
+        self._class_map = Path(class_map)
         self._cache: dict[tuple, list[list[dict]]] = {}
 
     def rows(self, name: str, params: dict | None = None) -> list[list[dict]]:
@@ -99,6 +117,11 @@ class _Store:
         """The cells one matrix query returned, keyed like the reference's cells."""
         return {cell_key(row["train_split"], row["eval_split"], row["level"]): row
                 for statement in self.rows(MATRIX_QUERIES[query]) for row in statement}
+
+    def tier2(self, eval_split: str) -> dict:
+        """Query 04 for one benchmark against TIER2_TRAIN, with the class map. Logs how long it took."""
+        return uploader_hop(self._conn, load_class_map(self._class_map), list(TIER2_TRAIN), eval_split,
+                            self._run_id, "check")
 
     def close(self) -> None:
         self._conn.close()
@@ -199,14 +222,23 @@ def _published(store: _Store, group: str) -> list[CheckResult]:
             for _, key, number, _ in entries]
 
 
+def _tier2(store: _Store) -> list[CheckResult]:
+    results = []
+    for eval_split, clips, recordings, _ in TIER2:
+        reference = {"eval_items_affected": clips, "eval_recordings": recordings}
+        results += _compare("tier2", f"{'+'.join(TIER2_TRAIN)} x {eval_split}", store.tier2(eval_split), reference,
+                            TIER2_METRICS, "recon")
+    return results
+
+
 def run_checks(store: Path, expected: Path | None, unions: Path | None, only: set[str] | None,
-               run_id: str = "check") -> list[CheckResult]:
+               run_id: str = "check", class_map: Path = CLASS_MAP) -> list[CheckResult]:
     """Run the groups in `only` (default: every group that has its reference) and return one result per number."""
     reference = json.loads(Path(expected).read_text(encoding="utf-8")) if expected else None
     model_reference = json.loads(Path(unions).read_text(encoding="utf-8")) if unions else None
     wanted = set(only) if only else {
         group for group in GROUPS
-        if group.startswith("published") or (model_reference if group == "models" else reference)}
+        if group.startswith("published") or group == "tier2" or (model_reference if group == "models" else reference)}
     unknown = wanted - set(GROUPS)
     if unknown:
         raise ValueError(f"unknown check group: {', '.join(sorted(unknown))}; choose from {', '.join(GROUPS)}")
@@ -214,7 +246,10 @@ def run_checks(store: Path, expected: Path | None, unions: Path | None, only: se
         raise ValueError("the matrix and coverage groups need --expected")
     if model_reference is None and "models" in wanted:
         raise ValueError("the models group needs --unions")
-    opened = _Store(Path(store), run_id)
+    if "tier2" in wanted and not Path(class_map).is_file():
+        raise ValueError(f"the tier2 group needs its class map, and {Path(class_map).name} does not exist; "
+                         "name it with --class-map")
+    opened = _Store(Path(store), run_id, class_map)
     try:
         results: list[CheckResult] = []
         for group in GROUPS:
@@ -226,6 +261,8 @@ def run_checks(store: Path, expected: Path | None, unions: Path | None, only: se
                 results += _coverage(opened, reference)
             elif group == "models":
                 results += _models(opened, model_reference)
+            elif group == "tier2":
+                results += _tier2(opened)
             else:
                 results += _published(opened, group)
         return results
@@ -255,12 +292,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--store", type=Path, default=Path("build/crosstalk.rl"))
     parser.add_argument("--expected", type=Path, help="the oracle's answer file, for the matrix and coverage groups")
     parser.add_argument("--unions", type=Path, help="the model recount, for the models group")
+    parser.add_argument("--class-map", type=Path, default=CLASS_MAP,
+                        help="the class map for the tier2 group (default: class_map.csv in the repository)")
     parser.add_argument("--only", help="comma-separated groups: " + ", ".join(GROUPS))
     args = parser.parse_args(argv)
     run_id = new_run_id()
     only = {name.strip() for name in args.only.split(",") if name.strip()} if args.only else None
     try:
-        results = run_checks(args.store, args.expected, args.unions, only, run_id)
+        results = run_checks(args.store, args.expected, args.unions, only, run_id, args.class_map)
     except ValueError as error:
         print(f"crosstalk check: {error}", file=sys.stderr)
         return 2

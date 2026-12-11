@@ -448,3 +448,59 @@ def test_tier2_group_only_with_data(tmp_path, data):
     with_tier2 = _rendered(site)
     assert "tier 1 and 1b only" not in with_tier2 and not re.search(r'<section id="tier2"[^>]*hidden', with_tier2)
     assert "fsd50k_train" in with_tier2.split('id="tier2"', 1)[1]
+
+
+# Tier 2 in the page data -----------------------------------------------------------------------------------------
+FIXTURE_CLASS_MAP = REPO_ROOT / "fixtures" / "tiny" / "class_map.csv"
+DEV = ["fsd50k_train", "fsd50k_val"]
+
+
+def test_tier2_rows_when_the_query_and_a_class_map_exist():
+    exported = collect(FIXTURE, class_map=FIXTURE_CLASS_MAP)
+    assert exported["tier2"] == {"rows": [
+        {"eval_split": "esc50", "train": DEV, "eval_items_affected": 1, "eval_recordings": 1,
+         "eval_items_no_uploader": 2},
+        {"eval_split": "us8k", "train": DEV, "eval_items_affected": 0, "eval_recordings": 0,
+         "eval_items_no_uploader": 0}]}
+
+
+def test_no_tier2_without_a_class_map_or_the_query(data, monkeypatch, tmp_path):
+    assert "tier2" not in data    # a fixture export names no class map: class_map.csv is about the real classes
+    assert export_page.default_class_map(FIXTURE) is None
+    assert export_page.default_class_map(REPO_ROOT / "data" / "crosstalk.rl") == REPO_ROOT / "class_map.csv"
+    with pytest.raises(export_page.ExportError, match="class map"):
+        collect(FIXTURE, class_map=tmp_path / "nowhere.csv")
+    monkeypatch.setattr(export_page.tier2, "QUERY", tmp_path / "04-gone.cypher")
+    assert "tier2" not in collect(FIXTURE, class_map=FIXTURE_CLASS_MAP)
+
+
+def test_tier2_names_query_04_and_the_command_that_runs_it(data):
+    assert data["figures"]["tier2"] == {"query_file": "queries/04-uploader-hop.cypher",
+                                        "command": "crosstalk check --store fixtures/tiny.rl --only tier2"}
+    html = (SITE / "index.html").read_text(encoding="utf-8")
+    section = html.split('<section id="tier2"', 1)[1].split("</section>", 1)[0]
+    assert 'data-figure="tier2"' in section
+    assert "risk signal" in section and "not a shared recording" in section and "floor" in section
+    assert "UrbanSound8K" in section and "uploader" in section
+
+
+def test_committed_page_data_holds_the_checked_tier2_numbers():
+    rows = {row["eval_split"]: row for row in read_data_js(SITE / "data.js")["tier2"]["rows"]}
+    assert set(rows) == {"esc50", "us8k"}
+    for eval_split, clips, recordings, _ in export_page.TIER2:
+        row = rows[eval_split]
+        assert (row["train"], row["eval_items_affected"], row["eval_recordings"]) == (DEV, clips, recordings)
+        assert isinstance(row["eval_items_no_uploader"], int)
+    assert set(rows["esc50"]) == {"eval_split", "train", "eval_items_affected", "eval_recordings",
+                                  "eval_items_no_uploader"}
+
+
+def test_tier2_section_shows_the_rows_the_floor_and_the_provenance(tmp_path):
+    site = tmp_path / "site"
+    shutil.copytree(SITE, site)
+    export_page.write_data_js(collect(FIXTURE, class_map=FIXTURE_CLASS_MAP), site / "data.js")
+    section = _rendered(site).split('id="tier2"', 1)[1].split("</section>", 1)[0]
+    assert "hidden" not in section.split(">", 1)[0]
+    assert "fsd50k_train, fsd50k_val" in section and "clips with no known uploader" in section
+    assert "queries/04-uploader-hop.cypher" in section
+    assert "crosstalk check --store fixtures/tiny.rl --only tier2" in section

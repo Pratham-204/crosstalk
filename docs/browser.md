@@ -43,9 +43,13 @@ public and the server is on your own machine, so without that permission the bro
 relate accepts WebSocket connections from loopback pages and from the hosted Browser by default; another page's
 origin needs relate's `--ws-allow-origin`.
 
-What has been checked so far: the WebSocket upgrade and the Bolt 4.4 handshake that the Browser makes, run from a
-script against `crosstalk serve`. Nobody has yet clicked through the hosted Browser itself, so no browser is listed
-as tested; this section names each one once a person has connected with it.
+Browsers tested: Chrome 132 on Windows 11. On 11 December 2026 a person connected the hosted Browser to
+`crosstalk serve`, run from a fresh clone, with `bolt://127.0.0.1:7687` and the user and password from `RELATE_AUTH`.
+Chrome showed no local network prompt in that run. The five queries below ran in the Browser. The two result tables
+downloaded from it, the 18 splits and the 9 ESC-50 rows, match `crosstalk query` on the same store row for row.
+
+Not tried in that run: Edge, and the `neo4j://` scheme. Before it, a script had run the WebSocket upgrade and the
+Bolt 4.4 handshake that the Browser makes against `crosstalk serve`.
 
 The server listens on loopback only, so nothing leaves your machine except the Browser page itself, which your
 browser loads from neo4j.io.

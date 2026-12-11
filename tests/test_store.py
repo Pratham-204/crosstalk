@@ -1,4 +1,5 @@
 import os
+import re
 import stat
 from pathlib import Path
 
@@ -67,3 +68,20 @@ def test_open_store_is_read_only_by_default(tmp_path):
     finally:
         conn.close()
     assert store.open_store.__defaults__ == (True,)
+
+
+def test_install_hint_fits_the_system():
+    """A Windows shell may have no bash, so the hint leads with the PowerShell installer there."""
+    windows, other = store.install_command(windows=True), store.install_command(windows=False)
+    assert windows.startswith("powershell -ExecutionPolicy Bypass -File scripts\\install-relate.ps1")
+    assert "bash scripts/install-relate.sh" in windows   # Git Bash on Windows still works
+    assert other == "bash scripts/install-relate.sh"
+    for hint in (windows, other):
+        for script in re.findall(r"scripts[\\/][\w.-]+", hint):
+            assert (store.REPO_ROOT / script.replace("\\", "/")).is_file(), script
+
+
+def test_missing_binary_message_carries_this_systems_hint(tmp_path):
+    with pytest.raises(RelateNotInstalled) as error:
+        relate_bin(tmp_path)
+    assert str(error.value).endswith(f"Run: {store.install_command()}")

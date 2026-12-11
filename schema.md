@@ -21,7 +21,7 @@ two lanes agreed before building. A change to either part needs both people.
 (:Recording)-[:UPLOADED_BY {source}]->(:Uploader)     one edge per dataset that names the uploader
 (:ExclusionList)-[:LISTS]->(:Recording)  and  (:ExclusionList)-[:LISTS]->(:Video)
 (:Model)-[:TRAINED_ON {status, coverage, exposure_type, quote, url}]->(:Split)
-(:Model)-[:REPORTS {metric, value, caveat, quote, url}]->(:Split)
+(:Model)-[:REPORTS {metric, value, setting, caveat, quote, url}]->(:Split)
 (:Model)-[:APPLIED {quote, url}]->(:ExclusionList)    the paper says it removed a list's items
 (:Model)-[:CLEANED_AGAINST {quote, url}]->(:Split)    the paper says it removed overlaps with this benchmark
 ```
@@ -58,6 +58,10 @@ two lanes agreed before building. A change to either part needs both people.
     condition as the other two (inferred). Each YouTube row in the model view
     carries the note for its dataset, and WavCaps AudioSet-SL rows get none, since WavCaps ships its audio (inferred).
 - `TRAINED_ON.exposure_type`: audio and labels, audio and captions, audio only, or self-supervised.
+- `REPORTS.setting`: the evaluation setting the number belongs to, as the `dataset` column of `models/models.csv`
+  names it. A paper can report several numbers on one benchmark, and this tells them apart. Pengi's four ESC-50
+  accuracies are two under "ESC-50 (zero-shot, all clips)", one under "ESC-50 linear probe, one layer" and one
+  under "ESC-50 linear probe, three layers".
 - `REPORTS.caveat`: the paper's own label on that number, quoted. Examples: LTU marks ESC-50 "ZS-: Weak zero-shot
   evaluation, the dataset is not used in training, but it is sourced from the same project". Pengi says of FSD50K
   "we do not consider this a pure zero-shot setup". LTU evaluated AudioCaps on 901 clips, not 975.
@@ -277,7 +281,7 @@ of row dicts per statement. These columns are what the check, the CLI and the pa
 | `03-proof-path.cypher` | `$uid` | one row per path: `eval_uid, eval_split, source_kind, source_id, train_uid, train_split, train_role, model, model_status`; a clip with no path returns one row whose train and model columns are null; an unknown uid returns no rows | A10 | 0.3 to 0.9 s |
 | `04-uploader-hop.cypher` | `$class_map` (a list of `{dataset, class, mid}` from `class_map.csv`), `$train` (a list of split names), `$eval` (a split name) | `eval_items_affected, eval_recordings, shared_uploaders`: tier 2, the `$eval` clips with no tier 1 match whose recording shares an uploader with a `$train` clip that carries the eval clip's class MID | A16 (cut 5) | 0.76 to 0.78 s |
 | `05-exclusion-coverage.cypher` | none | statement 1: `list_name, owner, train_split, eval_split, eval_items_affected, covered` for WavCaps's lists on the `wavcaps_fs` and `wavcaps_as` rows, plus `list_name = "wavcaps_any"` for the union of the three; statement 2: `list_name, eval_split, eval_items, sources` for DCASE's list on `fsd50k_eval` and `clotho_eval` | A6 | not measured |
-| `06-model-exposure.cypher` | `$model` (a name, or null for all) | statement 1, one row per TRAINED_ON edge and distinct reported benchmark: `model, benchmark, edge_id, train_split, status, coverage, exposure_type, affected, benchmark_size, quote, url`; statement 2, one row per model and distinct reported benchmark: `model, benchmark, low, high, benchmark_size, cleaned, overlap_statement, overlap_url`; statement 3, the strip: `model, edge, target, quote, url`; statement 4, one row per REPORTS edge: `model, benchmark, metric, value, caveat, report_quote, report_url` | A12 | not measured |
+| `06-model-exposure.cypher` | `$model` (a name, or null for all) | statement 1, one row per TRAINED_ON edge and distinct reported benchmark: `model, benchmark, edge_id, train_split, status, coverage, exposure_type, affected, benchmark_size, quote, url`; statement 2, one row per model and distinct reported benchmark: `model, benchmark, low, high, benchmark_size, cleaned, overlap_statement, overlap_url`; statement 3, the strip: `model, edge, target, quote, url`; statement 4, one row per REPORTS edge: `model, benchmark, metric, value, setting, caveat, report_quote, report_url` | A12 | not measured |
 | `07-audit-manifest.cypher` | `$train` (list of split names), `$eval` (a split name), `$clip_ids` (a list of uids, or null for the whole split; s9's parameter name) | `eval_uid, source_kind, source_id, train_split`, one row per affected eval clip, shared source and training split | A10 | not measured |
 | `08-benchmark-overlap.cypher` | none | `train_split, eval_split, family, level, eval_items_affected, eval_split_size, shared_sources` for every ordered pair of benchmark splits, both families, at the levels of 01 and 02 | A6 | 0.9 to 2.5 s |
 | `09-fold-overlap.cypher` | none | `train_split` (`"<dataset> (other folds)"`, the answer key's name), `eval_split`, `level` (`"sound_id"`), `eval_items_affected, eval_split_size, shared_sources`: clips whose recording also has clips in another fold of the same benchmark | A10 | not measured |

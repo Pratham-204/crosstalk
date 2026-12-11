@@ -1,10 +1,11 @@
 """The `crosstalk` command.
 
     crosstalk fetch                      download the pinned metadata into data/raw/ and check each SHA-256
-    crosstalk build --raw data/raw       run the adapters and build build/crosstalk.rl
+    crosstalk build --raw data/raw       run the adapters, build, check and ship data/crosstalk.rl
     crosstalk check --only published     print one PASS or FAIL line per number
     crosstalk serve                      HTTP Query API, Bolt and MCP on the store, read-only, loopback only
     crosstalk query "MATCH (n) RETURN count(n)"   one Cypher statement on the store, read-only
+    crosstalk model Pengi                what one model's stated training data shares with the benchmarks it reports
 
 fetch, build and check hand their arguments to their own modules, so `crosstalk build --help` is the build's help.
 serve and query run the repo-local relate (.relate/bin) with telemetry off and always open the store read-only:
@@ -13,10 +14,14 @@ a plain open asks for the writer lease, which a running serve holds, and fails w
 serve takes its credential from RELATE_AUTH (USER:PASSWORD, or none), never from the command line, so it stays out
 of the process list and the logs. Without it relate makes a token, prints it once and keeps it in <store>.auth-token,
 which git ignores.
+
+Every command that reads a store defaults to data/crosstalk.rl, the checked store the repository ships, looked up
+from the working directory and then from the repository root, so an MCP host started elsewhere still finds it.
 """
 import argparse
 import csv
 import json
+import os
 import signal
 import subprocess
 import sys
@@ -28,7 +33,7 @@ from crosstalk.log import log_event, new_run_id
 from crosstalk.schema import SPLITS, uid
 from crosstalk.store import REPO_ROOT, RelateNotInstalled, open_store, relate_bin, relate_env, relate_version, run_file
 
-DEFAULT_STORE = Path("build/crosstalk.rl")
+DEFAULT_STORE = Path("data/crosstalk.rl")   # the shipped store; crosstalk build writes it when every check passes
 DEFAULT_PORTS = {"http": 7474, "bolt": 7687, "mcp": 8000}   # Neo4j's usual HTTP and Bolt ports; relate's MCP example
 OFF = "off"
 OUTPUT_FORMATS = ("table", "json", "jsonl", "csv", "markdown", "toon")
@@ -52,11 +57,32 @@ def _port_or(*keywords: str) -> Callable[[str], str]:
 
 
 def _store_or_exit(store: Path, command: str) -> Path | None:
+    """The store to open, or None after saying how to make it. The default is also looked up in the repo root."""
+    if not store.exists() and store == DEFAULT_STORE and (REPO_ROOT / DEFAULT_STORE).exists():
+        return REPO_ROOT / DEFAULT_STORE
     if not store.exists():
-        print(f"crosstalk {command}: {store} does not exist. Build it first: crosstalk build --raw data/raw "
-              f"--out {store}", file=sys.stderr)
+        how = "crosstalk build --raw data/raw" if store == DEFAULT_STORE else f"crosstalk build --raw data/raw --out {store}"
+        print(f"crosstalk {command}: {store} does not exist. Build it first: {how}", file=sys.stderr)
         return None
     return store
+
+
+def connection_lines(store: Path, surfaces: dict[str, str], user: str | None) -> list[str]:
+    """What serve prints on stderr before relate starts: where each surface listens and who logs in. No secret."""
+    lines = [f"crosstalk serve: {store.name}, read-only, on 127.0.0.1"]
+    if surfaces["bolt"] != OFF:
+        lines.append(f"  Neo4j Browser: open https://browser.neo4j.io and connect to bolt://127.0.0.1:{surfaces['bolt']} "
+                     "(docs/browser.md)")
+    if surfaces["http"] != OFF:
+        lines.append(f"  HTTP Query API: POST http://127.0.0.1:{surfaces['http']}/db/neo4j/query/v2")
+    if surfaces["mcp"] == "stdio":
+        lines.append("  MCP: stdio, for the host that started this process (docs/agents.md)")
+    elif surfaces["mcp"] != OFF:
+        lines.append(f"  MCP: http://127.0.0.1:{surfaces['mcp']}/mcp, streamable HTTP (docs/agents.md)")
+    if surfaces["mcp"] != "stdio" or surfaces["http"] != OFF or surfaces["bolt"] != OFF:
+        lines.append(f"  User: {user}, with the password in RELATE_AUTH" if user else
+                     f"  User: relate, with the token relate prints below and keeps in {store.name}.auth-token")
+    return lines
 
 
 def serve_command(store: Path, http: str, bolt: str, mcp: str) -> list[str]:
@@ -97,9 +123,15 @@ def serve(argv: list[str]) -> int:
     surfaces = _surfaces(args)
     if all(value == OFF for value in surfaces.values()):
         parser.error("every surface is off; leave at least one of --http, --bolt and --mcp on")
-    if _store_or_exit(args.store, "serve") is None:
+    store = _store_or_exit(args.store, "serve")
+    if store is None:
         return 1
+    args.store = store
     command = serve_command(args.store, surfaces["http"], surfaces["bolt"], surfaces["mcp"])
+    auth = os.environ.get("RELATE_AUTH", "")
+    user = auth.split(":", 1)[0] if ":" in auth else None
+    for line in connection_lines(args.store, surfaces, user):
+        print(line, file=sys.stderr, flush=True)
     run_id = new_run_id()
     log_event(run_id, "serve", "start", store=str(args.store), **surfaces)
     started = time.monotonic()
@@ -149,9 +181,10 @@ def query(argv: list[str]) -> int:
     for param in args.param:
         if "=" not in param or not param.split("=", 1)[0]:
             parser.error(f"--param {param!r}: expected NAME=VALUE")
-    if _store_or_exit(args.store, "query") is None:
+    store = _store_or_exit(args.store, "query")
+    if store is None:
         return 1
-    command = [str(relate_bin()), "query", "--database", str(args.store), "--read-only"]
+    command = [str(relate_bin()), "query", "--database", str(store), "--read-only"]
     for param in args.param:
         command += ["--param", param]
     if args.format:
@@ -243,8 +276,10 @@ def audit(argv: list[str]) -> int:
     clip_ids = _read_clip_ids(args.clips, args.eval) if args.clips else None
     if clip_ids == []:
         parser.error(f"--clips: {args.clips} lists no clips")
-    if _store_or_exit(args.store, "audit") is None:
+    store = _store_or_exit(args.store, "audit")
+    if store is None:
         return 1
+    args.store = store
     run_id = new_run_id()
     log_event(run_id, "audit", "start", store=str(args.store), eval=args.eval, train=train,
               listed=None if clip_ids is None else len(clip_ids))   # a failed open or query still leaves a line
@@ -333,8 +368,10 @@ def explain(argv: list[str]) -> int:
     split = args.uid.split(":", 1)[0]
     if ":" not in args.uid or split not in SPLITS:
         parser.error(f"{args.uid!r} is not a uid: expected split:clip_id with a split from {', '.join(SPLITS)}")
-    if _store_or_exit(args.store, "explain") is None:
+    store = _store_or_exit(args.store, "explain")
+    if store is None:
         return 1
+    args.store = store
     run_id = new_run_id()
     log_event(run_id, "explain", "start", store=str(args.store), uid=args.uid)
     rows = run_explain(args.store, args.uid)
@@ -356,6 +393,126 @@ def explain(argv: list[str]) -> int:
     return 0
 
 
+# model reads query 06 through export_page, so the page and the terminal say the same thing.
+
+def _span(low: int, high: int, size: int) -> str:
+    """A model's range by its two named ends (design s10 item 4), never as low and high."""
+    from crosstalk.export_page import CONFIRMED_END, STATED_END
+
+    if low == high:
+        return f"{low:,} of {size:,} clips ({_percent(low, size)}) through {CONFIRMED_END} and {STATED_END} alike"
+    return (f"{low:,} of {size:,} clips ({_percent(low, size)}) through {CONFIRMED_END}, "
+            f"{high:,} ({_percent(high, size)}) through {STATED_END}")
+
+
+def _model_label(entry: dict) -> str:
+    return f"{entry['name']} (partial)" if entry.get("partial") else entry["name"]
+
+
+def _model_text(entry: dict) -> list[str]:
+    from crosstalk.export_page import PARTIAL_NOTE, STATED_END, SUCCESSOR_LABEL, SUCCESSOR_NOTE
+
+    edges = {(e["edge_id"], e["train_split"]): e for e in entry["edges"]}
+    lines = [_model_label(entry)]
+    if entry.get("partial"):
+        lines.append(f"  {PARTIAL_NOTE}")
+    lines.append(f"  On overlap, the paper: \"{entry['overlap_statement']}\" ({entry['overlap_url']})")
+    quoted: set[int] = set()   # each models.csv line's quote prints once, under its first count
+    for bench in entry["benchmarks"]:
+        lines += ["", f"{bench['benchmark']}: {_span(bench['low'], bench['high'], bench['benchmark_size'])}."]
+        if bench["cleaned"]:
+            lines.append("  The paper says it removed overlaps with this benchmark.")
+        for metric in bench["metrics"]:
+            caveat = f", the paper's own label: \"{metric['caveat']}\"" if metric["caveat"] else ""
+            setting = f" on {metric['setting']}" if metric.get("setting") else ""   # tells apart numbers on one benchmark
+            lines.append(f"  reported {metric['metric']} {metric['value']}{setting}{caveat}")
+        width = max(len(row["train_split"]) for row in bench["per_edge"]) if bench["per_edge"] else 0
+        notes: dict[str, list[str]] = {}   # note -> the splits it applies to, in row order
+        for row in bench["per_edge"]:
+            edge = edges[(row["edge_id"], row["train_split"])]
+            end = "" if edge["counts_in_low"] else f", {STATED_END} only"
+            label = f", {SUCCESSOR_LABEL}" if edge["successor"] else ""
+            lines.append(f"  line {edge['edge_id']:>3}  {row['train_split']:<{width}}  {row['affected']:>7,}  "
+                         f"{edge['status']}, {edge['coverage']}, {edge['exposure_type']}{end}{label}")
+            if edge["edge_id"] not in quoted:
+                quoted.add(edge["edge_id"])
+                lines.append(f"            \"{edge['quote']}\" ({edge['url']})")
+            if not row["affected"]:
+                continue   # a note qualifies a count; a zero needs none
+            for note in ((edge["note"],) if edge["note"] else ()) + ((SUCCESSOR_NOTE,) if edge["successor"] else ()):
+                splits = notes.setdefault(note, [])
+                if row["train_split"] not in splits:
+                    splits.append(row["train_split"])
+        lines += [f"  {', '.join(splits)}: {note}" for note, splits in notes.items()]
+    if entry["not_in_graph"]:
+        lines.append("")
+        lines += [f"Not counted: {row['table_split']}. {row['note']}" for row in entry["not_in_graph"]]
+    return lines
+
+
+def model(argv: list[str]) -> int:
+    from crosstalk.export_page import RANGE_NOTE, ExportError, default_unions, model_names, read_model_view
+
+    parser = argparse.ArgumentParser(
+        prog="crosstalk model",
+        description="What a model's stated training data shares with the benchmarks it reports (query 06): per "
+                    "benchmark, the count of clips that share a source with that data through confirmed whole splits and "
+                    "through all stated splits, and the count through each training split its paper names. Without a "
+                    "name, one line per model and benchmark.")
+    parser.add_argument("name", nargs="?", help="a model name as the model table writes it, for example Pengi")
+    parser.add_argument("--json", action="store_true", help="print the model view as JSON, quotes included")
+    parser.add_argument("--store", type=Path, default=DEFAULT_STORE, help=f"the store (default {DEFAULT_STORE})")
+    parser.add_argument("--unions", type=Path,
+                        help="the model recount's answer file, for the training data the graph does not hold "
+                             "(default: oracle/model_unions.json, or the fixture's for a store under fixtures/)")
+    args = parser.parse_args(argv)
+    store = _store_or_exit(args.store, "model")
+    if store is None:
+        return 1
+    args.store = store   # the path the lookup found, as audit and explain open it
+    run_id = new_run_id()
+    name = None
+    if args.name:
+        names = model_names(args.store)
+        match = [known for known in names if known.lower() == args.name.lower()]
+        if not match:
+            log_event(run_id, "model", "unknown", store=str(args.store), models=len(names))
+            print(f"crosstalk model: no model {args.name!r} reports a benchmark in this store. Models: "
+                  f"{', '.join(names)}", file=sys.stderr)
+            return 1
+        name = match[0]
+    try:
+        view = read_model_view(args.store, name, args.unions or default_unions(args.store))
+    except ExportError as error:
+        print(f"crosstalk model: {error}", file=sys.stderr)
+        return 1
+    log_event(run_id, "model", "shown", store=str(args.store), model=name, models=len(view["models"]))
+    if args.json:
+        print(json.dumps(view if name is None else {"model": view["models"][0], "strip": view["strip"]}, indent=2,
+                         ensure_ascii=False))
+        return 0
+    if name is None:
+        width = max((len(_model_label(entry)) for entry in view["models"]), default=0)
+        for entry in view["models"]:
+            for bench in entry["benchmarks"]:
+                print(f"{_model_label(entry):<{width}}  {bench['benchmark']:<15}  "
+                      f"{_span(bench['low'], bench['high'], bench['benchmark_size'])}")
+        if view["strip"]:
+            print("\nPapers that say they removed overlaps:")
+            for row in view["strip"]:
+                what = "applied the list" if row["edge"] == "APPLIED" else "removed overlaps with"
+                print(f"  {row['model']} {what} {row['target']}")
+        if any(entry["partial"] for entry in view["models"]):
+            from crosstalk.export_page import PARTIAL_NOTE
+            print(f"\n{PARTIAL_NOTE}")
+        print("\nOne model's training splits and quotes: crosstalk model <name>.")
+    else:
+        print("\n".join(_model_text(view["models"][0])))
+    print(RANGE_NOTE)
+    print(EXPOSURE_NOTE)
+    return 0
+
+
 COMMANDS: dict[str, tuple[Callable[[list[str]], int], str]] = {
     "fetch": (_forward("crosstalk.fetch"), "download the pinned metadata into data/raw/ and check each SHA-256"),
     "build": (_forward("crosstalk.build"), "run the adapters and build the store"),
@@ -364,6 +521,7 @@ COMMANDS: dict[str, tuple[Callable[[list[str]], int], str]] = {
     "query": (query, "run one Cypher statement on the store, read-only"),
     "audit": (audit, "count and list the clips of a split that share a source with training splits"),
     "explain": (explain, "show the path behind one clip: its source, the other splits and the models"),
+    "model": (model, "what a model's stated training data shares with the benchmarks it reports"),
 }
 
 

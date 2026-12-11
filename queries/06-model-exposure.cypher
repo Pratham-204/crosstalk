@@ -54,9 +54,10 @@ WHERE $model IS NULL OR m.name = $model
 RETURN m.name AS model, type(x) AS edge, target.name AS target, x.quote AS quote, x.url AS url
 ORDER BY model, edge, target;
 
-// Statement 4. One row per number a paper reports, with the paper's own label on it when it has one.
+// Statement 4. One row per number a paper reports, with the paper's own label on it when it has one. setting
+// tells apart several numbers on one benchmark, so the rows of one metric are in setting order.
 MATCH (m:Model)-[x:REPORTS]->(b:Split)
 WHERE $model IS NULL OR m.name = $model
-RETURN m.name AS model, b.name AS benchmark, x.metric AS metric, x.value AS value, x.caveat AS caveat,
-       x.quote AS report_quote, x.url AS report_url
-ORDER BY model, benchmark, metric;
+RETURN m.name AS model, b.name AS benchmark, x.metric AS metric, x.value AS value, x.setting AS setting,
+       x.caveat AS caveat, x.quote AS report_quote, x.url AS report_url
+ORDER BY model, benchmark, metric, setting, value;

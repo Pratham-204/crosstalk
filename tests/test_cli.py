@@ -36,7 +36,7 @@ def _crosstalk(*args: str, **kwargs) -> subprocess.CompletedProcess:
 def test_usage_lists_every_command(capsys):
     assert cli.main(["--help"]) == 0
     out = capsys.readouterr().out
-    for command in ("fetch", "build", "check", "serve", "query"):
+    for command in ("fetch", "build", "check", "serve", "query", "audit", "explain", "model"):
         assert f"  {command}" in out
 
 
@@ -360,6 +360,87 @@ def test_explain_unknown_and_malformed_uids(capsys):
     for bad in ("1-1001-A-0.wav", "esc5O:1-1001-A-0.wav"):
         with pytest.raises(SystemExit):
             cli.main(["explain", bad, "--store", str(FIXTURE)])
+
+
+# model
+
+def test_model_one_model(capsys):
+    code, out, _ = _run(capsys, "model", "m1", "--store", str(FIXTURE))   # names match without regard to case
+    assert code == 0
+    lines = out.splitlines()
+    assert lines[0] == "M1"
+    assert ("esc50: 2 of 5 clips (40.0%) through confirmed whole splits, 3 (60.0%) through all stated splits."
+            in lines)
+    assert "us8k: 1 of 1 clips (100.0%) through confirmed whole splits and all stated splits alike." in lines
+    assert any(line.split()[:4] == ["line", "3", "wavcaps_fs", "3"] and line.endswith("all stated splits only")
+               for line in lines)
+    assert "  reported accuracy 90.0 on ESC-50, the paper's own label: \"Fixture caveat: zero-shot\"" in lines
+    assert any(line.startswith("Not counted: freesound_unstated. The model also trained on its own Freesound crawl")
+               for line in lines)
+    assert "exposure, not effect" in out
+
+
+def test_model_notes_and_successor_label(capsys):
+    code, out, _ = _run(capsys, "model", "M2", "--store", str(FIXTURE))
+    assert code == 0
+    assert "clotho_eval                0  confirmed, full, audio and captions, in the training data, per the successor paper" in out
+    assert "  audioset_unbalanced: Counted on today's AudioSet lists." in out   # beside the nonzero count only
+    assert "audioset_balanced, audioset_unbalanced:" not in out
+
+
+def test_model_all_and_json(capsys):
+    code, out, _ = _run(capsys, "model", "--store", str(FIXTURE))
+    assert code == 0
+    alike = "through confirmed whole splits and all stated splits alike"
+    assert out.splitlines()[:4] == [
+        "M1  esc50            2 of 5 clips (40.0%) through confirmed whole splits, 3 (60.0%) through all stated splits",
+        f"M1  us8k             1 of 1 clips (100.0%) {alike}",
+        f"M2  audiocaps_test   1 of 1 clips (100.0%) {alike}",
+        f"M2  esc50            1 of 5 clips (20.0%) {alike}"]
+    assert "  M3 removed overlaps with esc50" in out
+    code, out, _ = _run(capsys, "model", "M1", "--json", "--store", str(FIXTURE))
+    view = json.loads(out)
+    assert view["model"]["name"] == "M1" and view["model"]["edges"][0]["quote"].startswith("Fixture quote")
+
+
+def test_model_unknown_name_and_missing_store(capsys):
+    code, _, err = _run(capsys, "model", "Nobody", "--store", str(FIXTURE))
+    assert code == 1 and "Models: M1, M2" in err
+    assert cli.main(["model", "--store", "missing.rl"]) == 1
+
+
+def test_model_quotes_each_training_line_once(capsys):
+    """The training statement sits under its models.csv line, once, so the CLI shows both quotes beside a count."""
+    _, out, _ = _run(capsys, "model", "M1", "--store", str(FIXTURE))
+    lines = out.splitlines()
+    first = next(i for i, line in enumerate(lines) if line.split()[:3] == ["line", "2", "fsd50k_train"])
+    assert lines[first + 1].strip().startswith('"Fixture quote: M1 trains on the FSD50K dev set."')
+    assert out.count("Fixture quote: M1 trains on the FSD50K dev set.") == 1   # line 2 maps to train and val
+
+
+def test_model_names_each_reported_setting(capsys):
+    """Several numbers on one benchmark read apart by their setting, the store's REPORTS.setting."""
+    _, out, _ = _run(capsys, "model", "M1", "--json", "--store", str(FIXTURE))
+    entry = json.loads(out)["model"]
+    esc50 = {b["benchmark"]: b for b in entry["benchmarks"]}["esc50"]
+    assert [(metric["metric"], metric["setting"]) for metric in esc50["metrics"]] == [
+        ("accuracy", "ESC-50"), ("mAP", "ESC-50 linear probe")]
+    lines = cli._model_text(entry)
+    assert '  reported accuracy 90.0 on ESC-50, the paper\'s own label: "Fixture caveat: zero-shot"' in lines
+    assert "  reported mAP 55.0 on ESC-50 linear probe" in lines
+    esc50["metrics"][1]["setting"] = None   # a number with no setting stands alone
+    assert "  reported mAP 55.0" in cli._model_text(entry)
+
+
+def test_model_logs_shown_and_unknown(capsys):
+    """Plan B9: model/shown and model/unknown, each with the run id."""
+    _, _, err = _run(capsys, "model", "M1", "--store", str(FIXTURE))
+    events = [json.loads(line) for line in err.splitlines() if line.startswith('{"ts"')]
+    assert [(e["stage"], e["event"]) for e in events] == [("model", "shown")] and events[0]["run_id"]
+    _, _, err = _run(capsys, "model", "Nobody", "--store", str(FIXTURE))
+    events = [json.loads(line) for line in err.splitlines() if line.startswith('{"ts"')]
+    assert [(e["stage"], e["event"]) for e in events] == [("model", "unknown")] and events[0]["run_id"]
+    assert "Nobody" not in err.split("crosstalk model:")[0]   # the log line carries no name typed by a user
 
 
 def _events(err: str) -> list[str]:

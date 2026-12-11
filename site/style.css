@@ -49,7 +49,7 @@ h2 { font-size: 1.4rem; margin: 0 0 6px; }
 /* Worked paths: a row of boxes joined by arrows, wrapping on narrow screens */
 .paths { display: grid; gap: 18px; }
 .path { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
-.hops { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+.hops { display: flex; flex-wrap: wrap; align-items: start; gap: 8px; }
 .hop { flex: 1 1 200px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0; }
 .hop h3 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 4px; }
 .hop .id { font-family: var(--mono); font-size: 0.88rem; overflow-wrap: anywhere; }

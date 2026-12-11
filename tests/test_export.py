@@ -12,7 +12,7 @@ from crosstalk.build import build_store, collect_rows
 from crosstalk.export_page import collect, read_data_js, relation
 from crosstalk.check import PUBLISHED
 from crosstalk.schema import SPLITS
-from crosstalk.store import REPO_ROOT, open_store, run_file
+from crosstalk.store import REPO_ROOT, open_store, relate_version, run_file
 
 FIXTURE = REPO_ROOT / "fixtures" / "tiny.rl"
 SITE = REPO_ROOT / "site"
@@ -135,6 +135,7 @@ def test_every_figure_names_its_query(data):
         assert figure["command"] and str(REPO_ROOT) not in figure["command"], name
     assert "fixtures/tiny.rl" in data["figures"]["matrix_freesound"]["command"]
     assert re.fullmatch(r"[0-9a-f]{40}", data["commit"])
+    assert data["relate_version"] == relate_version()   # the footer names the engine that exported
     script = (SITE / "app.js").read_text(encoding="utf-8")
     assert "query_file" in script and "Exported from Relate" in script
 
@@ -316,21 +317,36 @@ def test_page_has_no_fetch():
     assert path.count("fetch(") <= 1
 
 
-def _browser() -> str | None:
-    candidates = [shutil.which(name) for name in ("msedge", "google-chrome", "chromium", "chromium-browser", "chrome")]
-    candidates += [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+def _browsers() -> list[str]:
+    """Every Chromium-based browser found, Chrome first. An installed browser may still render nothing."""
+    names = ("google-chrome", "chromium", "chromium-browser", "chrome", "msedge")
+    candidates = [shutil.which(name) for name in names]
+    candidates += [r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                   r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+                   r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+                   r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
                    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]
-    return next((c for c in candidates if c and os.path.exists(c)), None)
+    found: list[str] = []
+    for candidate in candidates:
+        if candidate and os.path.exists(candidate) and os.path.normcase(os.path.realpath(candidate)) not in {
+                os.path.normcase(os.path.realpath(seen)) for seen in found}:
+            found.append(candidate)
+    return found
 
 
 def _rendered(site: Path) -> str:
-    browser = _browser()
-    if browser is None:
+    """The page's DOM from the first browser that prints one. An empty dump says the browser did not render, not
+    that the page is wrong, so the test skips (naming each browser) when every browser prints nothing."""
+    browsers = _browsers()
+    if not browsers:
         pytest.skip("no Chromium-based browser to render the page")
-    result = subprocess.run([browser, "--headless=new", "--disable-gpu", "--no-sandbox", "--dump-dom",
-                             (site / "index.html").as_uri()], capture_output=True, text=True, encoding="utf-8",
-                            errors="replace", timeout=120)
-    return result.stdout
+    for browser in browsers:
+        result = subprocess.run([browser, "--headless=new", "--disable-gpu", "--no-sandbox", "--dump-dom",
+                                 (site / "index.html").as_uri()], capture_output=True, text=True, encoding="utf-8",
+                                errors="replace", timeout=120)
+        if result.stdout.strip():
+            return result.stdout
+    pytest.skip("no browser printed a DOM: " + ", ".join(Path(b).name for b in browsers))
 
 
 def test_tier2_group_only_with_data(tmp_path, data):

@@ -9,7 +9,6 @@ import subprocess
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-INSTALL_COMMAND = "bash scripts/install-relate.sh"
 _TELEMETRY_OFF = {"DO_NOT_TRACK": "1", "RELATE_TELEMETRY": "0"}
 
 
@@ -17,11 +16,21 @@ class RelateNotInstalled(RuntimeError):
     """The repo-local relate binary is missing. The message carries the install command."""
 
 
+def install_command(windows: bool | None = None) -> str:
+    """The command that puts relate in .relate/bin, for this system unless `windows` says otherwise."""
+    if windows is None:
+        windows = os.name == "nt"
+    if windows:
+        return ("powershell -ExecutionPolicy Bypass -File scripts\\install-relate.ps1"
+                " (in Git Bash: bash scripts/install-relate.sh)")
+    return "bash scripts/install-relate.sh"
+
+
 def relate_bin(root: Path = REPO_ROOT) -> Path:
     """<root>/.relate/bin/relate (relate.exe on Windows). Never falls back to PATH."""
     path = root / ".relate" / "bin" / ("relate.exe" if os.name == "nt" else "relate")
     if not path.is_file():
-        raise RelateNotInstalled(f"relate is not installed in {path.parent}. Run: {INSTALL_COMMAND}")
+        raise RelateNotInstalled(f"relate is not installed in {path.parent}. Run: {install_command()}")
     return path
 
 

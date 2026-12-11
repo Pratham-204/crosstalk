@@ -5,7 +5,8 @@ Freesound recording or the same YouTube video, and which papers say they trained
 other. Every count it gives is a contamination risk. It is exposure, not effect: it shows which benchmark clips a
 model may have heard, not how much any score moved.
 
-The demo page is [site/index.html](site/index.html). It opens from disk, with no server and nothing to install.
+The demo page is live at https://pratham-204.github.io/crosstalk/. The same page is
+[site/index.html](site/index.html) in this repository, and it opens from disk with no server and nothing to install.
 
 ## Use case
 
@@ -125,6 +126,7 @@ Each command opens the store again, which takes about 5 seconds. More to try:
 
 ```bash
 crosstalk explain esc50:1-101336-A-30.wav
+crosstalk model Pengi
 crosstalk query "MATCH (:Split {name: 'fsd50k_train'})<-[:IN_SPLIT]-(:Clip)-[:CUT_FROM]->(:Recording)<-[:CUT_FROM]-(e:Clip)-[:IN_SPLIT]->(:Split {name: 'esc50'}) RETURN count(DISTINCT e) AS affected"
 crosstalk check --store data/crosstalk.rl
 crosstalk serve
@@ -132,6 +134,9 @@ crosstalk serve
 
 - `explain` prints the path behind one clip: its recording, the training clips cut from that recording, and the
   papers that say they trained on those splits.
+- `model` prints what one paper's stated training data shares with each benchmark it reports, with the paper's own
+  sentences beside each count. For Pengi on ESC-50 it gives 486 of 2,000 clips through confirmed whole splits and
+  1,800 through all stated splits.
 - `query` runs any read-only Cypher statement. The one above returns 399.
 - `check` compares 15 published numbers with the store and prints one PASS or FAIL line for each.
 - `serve` serves the store read-only on 127.0.0.1 until you press Ctrl+C: the HTTP Query API on port 7474, Bolt on
@@ -143,6 +148,8 @@ With `crosstalk serve` running:
 - **An agent over MCP.** [.mcp.json](.mcp.json) registers the store with an agent host, and [AGENTS.md](AGENTS.md)
   gives the agent the schema and the query rules. The host must find `crosstalk` on its PATH, so start it from the
   activated environment. [docs/agents.md](docs/agents.md) has example questions with their expected answers.
+  Tested on 11 December 2026 with Claude Code 2.1.341 and the model Claude Fable 5.2: opened in a fresh clone, it
+  answered the five questions in that guide through this server, and all five answers matched.
 
 ### Rebuild it
 
@@ -216,7 +223,7 @@ python -m pytest -q -m "not live"
 
 | Path | What it is |
 |---|---|
-| `data/crosstalk.rl` | The shipped store. 79,667,200 bytes, SHA-256 `6683aa7112d87f73f841895209bdea320e28e148fe730638c366188b7f25f4f2`. |
+| `data/crosstalk.rl` | The shipped store. 79,720,448 bytes, SHA-256 `8fb5943266d5d7dd1c9927c02caa82480e8b57a7e1cc40d775c7deb7d37d8ff4`. |
 | `sources.json` | The 21 upstream metadata files: address, SHA-256, size and licence of each. |
 | `data/raw/` | Where `crosstalk fetch` puts those files. Not committed. |
 | `build/` | The CSV rows and the store a rebuild makes before it is checked. Not committed. |
@@ -233,3 +240,7 @@ names. An uploader appears as a hashed key.
 
 The code is under the Apache License 2.0, in [LICENSE](LICENSE). The datasets are not: each keeps its own terms,
 and some allow academic use only. [DATA_LICENSES.md](DATA_LICENSES.md) lists them.
+
+One file carries a notice of its own. [site/path.html](site/path.html) is the graph view of one path, drawn by
+Relate's `relate.viz`. The stylesheet bundled inside it has a notice from Neo4j Sweden AB under the GNU General
+Public License, version 3 or later. The notice stays in the file as Relate wrote it.

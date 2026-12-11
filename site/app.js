@@ -44,14 +44,16 @@
       el("div", { className: "id", text: kind ? SOURCE_WORDS[kind] + " " + first.source_id : "no source in the store" })
     ]));
 
-    var groups = {}, order = [];
+    var groups = {}, order = [], trainedBy = {};
     rows.forEach(function (row) {
       if (!row.train_uid) return;
       if (!groups[row.train_split]) { groups[row.train_split] = { clips: [], models: [] }; order.push(row.train_split); }
       var g = groups[row.train_split];
       if (g.clips.indexOf(row.train_uid) < 0) g.clips.push(row.train_uid);
       if (row.model) {
-        var m = row.model + " (" + row.model_status + ")";
+        if (!trainedBy[row.model]) trainedBy[row.model] = [];
+        if (trainedBy[row.model].indexOf(row.train_split) < 0) trainedBy[row.model].push(row.train_split);
+        var m = row.model + " (" + row.model_status + " claim)";
         if (g.models.indexOf(m) < 0) g.models.push(m);
       }
     });
@@ -71,14 +73,189 @@
     if (order.length) others.appendChild(list);
     hops.appendChild(others);
     box.appendChild(hops);
+    var onPath = entry.models || [];
+    if (onPath.length) {
+      var reported = el("ul", { className: "models-on-path" });
+      onPath.forEach(function (m) {
+        if (!m.reports) {
+          reported.appendChild(el("li", { className: "muted", text: m.model + " does not report a number on " + m.benchmark + "." }));
+          return;
+        }
+        var item = el("li", {}, [
+          document.createTextNode(m.model + " reports " + m.benchmark + ": " + span(m.low, m.high, m.benchmark_size) + ". "),
+          partialMark(modelByName(m.model)), document.createTextNode(" "), modelLink(m.model, "Model view")
+        ]);
+        item.appendChild(modelFields(modelByName(m.model), m.benchmark, trainedBy[m.model] || []));
+        reported.appendChild(item);
+      });
+      box.appendChild(reported);
+    }
     box.appendChild(el("p", { className: "caption" }, [
       document.createTextNode("Reproduce: "), el("code", { text: "crosstalk explain " + entry.uid })
     ]));
     return box;
   }
+  // Beside a worked path's count: what the paper reports and its caveat, what it says it trained on (with the
+  // exposure type) for the splits on this path, and its own statement on overlap.
+  // A paper can report several numbers on one benchmark; the setting, when the data has it, tells them apart.
+  function reportedText(x) { return x.metric + " " + x.value + (x.setting ? " (" + x.setting + ")" : ""); }
+  function modelFields(m, benchmark, splits) {
+    var fields = el("dl", { className: "model-fields" });
+    if (!m) return fields;
+    var b = m.benchmarks.filter(function (x) { return x.benchmark === benchmark; })[0];
+    (b ? b.metrics : []).forEach(function (x) {
+      fields.appendChild(el("dt", { text: "Reported" }));
+      fields.appendChild(el("dd", { text: reportedText(x) + (x.caveat ? ". The paper's own label: “" + x.caveat + "”" : "") }));
+    });
+    var seen = {};
+    m.edges.forEach(function (e) {
+      if (splits.indexOf(e.train_split) < 0 || seen[e.edge_id]) return;
+      seen[e.edge_id] = true;
+      fields.appendChild(el("dt", { text: "Trained on " + e.train_split + " (" + e.exposure_type + ")" }));
+      fields.appendChild(el("dd", {}, [quoteBlock(e.quote, e.url)]));
+    });
+    fields.appendChild(el("dt", { text: "On overlap, the paper says" }));
+    fields.appendChild(el("dd", {}, [quoteBlock(m.overlap_statement, m.overlap_url)]));
+    return fields;
+  }
+  // Models -----------------------------------------------------------------------------------------------------------
+  var models = data.models || [];
+  var notes = data.notes || {};
+  // A model's range by its two named ends (design s10 item 4). The data keys stay low and high.
+  var CONFIRMED = notes.confirmed_end || "confirmed whole splits", STATED = notes.stated_end || "all stated splits";
+  function span(low, high, size) {
+    if (low === high) return fmt(low) + " of " + fmt(size) + " clips (" + pct(low, size) + ") through " + CONFIRMED + " and " + STATED + " alike";
+    return fmt(low) + " of " + fmt(size) + " clips (" + pct(low, size) + ") through " + CONFIRMED + ", " +
+           fmt(high) + " (" + pct(high, size) + ") through " + STATED;
+  }
+  function modelByName(name) { return models.filter(function (x) { return x.name === name; })[0]; }
+  function partialMark(m) {
+    return m && m.partial ? el("span", { className: "tag partial", title: notes.partial || "", text: "partial" }) : null;
+  }
+  function modelLink(name, text) {
+    var button = el("button", { type: "button", className: "link", text: text || name });
+    button.addEventListener("click", function () {
+      showModel(name);
+      document.getElementById("models").scrollIntoView();
+    });
+    return button;
+  }
+  function quoteBlock(text, url) {
+    var q = el("blockquote", { text: text });
+    if (!url) return q;
+    return el("div", {}, [q, el("a", { href: url, text: "source" })]);
+  }
+  function rangeCell(b) {
+    var size = b.benchmark_size || 1;
+    var bar = el("div", { className: "bar", "aria-hidden": "true" }, [el("div", { className: "bar-stated" }), el("div", { className: "bar-confirmed" })]);
+    bar.childNodes[0].style.width = (100 * b.high / size).toFixed(2) + "%";
+    bar.childNodes[1].style.width = (100 * b.low / size).toFixed(2) + "%";
+    return el("td", { className: "range" }, [el("div", { text: span(b.low, b.high, b.benchmark_size) }), bar]);
+  }
+  function drawModelTable() {
+    var table = document.getElementById("models-table");
+    table.appendChild(el("caption", { text: "Benchmark clips that share a source with the training data each paper names" }));
+    table.appendChild(el("thead", {}, [el("tr", {}, ["model", "benchmark", "clips through " + CONFIRMED + ", then " + STATED, "removed overlaps"].map(function (h) {
+      return el("th", { scope: "col", text: h });
+    }))]));
+    var body = el("tbody");
+    if (!models.length) body.appendChild(el("tr", {}, [el("td", { colspan: "4", className: "muted", text: "No model in this store reports a benchmark." })]));
+    models.forEach(function (m) {
+      m.benchmarks.forEach(function (b, i) {
+        body.appendChild(el("tr", {}, [
+          el("td", {}, i === 0 ? [modelLink(m.name), partialMark(m)] : []),
+          el("td", { text: b.benchmark }),
+          rangeCell(b),
+          el("td", { text: b.cleaned ? "yes, says the paper" : "no statement" })
+        ]));
+      });
+    });
+    table.appendChild(body);
+  }
+  function edgeTable(m, b) {
+    var edges = {};
+    m.edges.forEach(function (e) { edges[e.edge_id + "|" + e.train_split] = e; });
+    var table = el("table", { className: "list edges" });
+    table.appendChild(el("thead", {}, [el("tr", {}, [
+      el("th", { scope: "col", className: "num", text: "line" }), el("th", { scope: "col", text: "training split" }),
+      el("th", { scope: "col", className: "num", text: "clips" }), el("th", { scope: "col", text: "status, coverage, type" }),
+      el("th", { scope: "col", text: "counted in" }), el("th", { scope: "col", text: "the paper's words" })
+    ])]));
+    var body = el("tbody"), seen = {};
+    b.per_edge.forEach(function (row) {
+      var e = edges[row.edge_id + "|" + row.train_split];
+      var what = el("td", { text: e.status + ", " + e.coverage + ", " + e.exposure_type });
+      if (e.successor) what.appendChild(el("span", { className: "label", text: notes.successor_label }));
+      var words = el("details", {}, [el("summary", { text: "quote" }), quoteBlock(e.quote, e.url)]);
+      body.appendChild(el("tr", {}, [
+        el("td", { className: "num", text: String(row.edge_id) }), el("td", { text: row.train_split }),
+        el("td", { className: "num", text: fmt(row.affected) }), what,
+        el("td", { text: e.counts_in_low ? "both ends" : STATED + " only" }), el("td", {}, [words])
+      ]));
+      if (!row.affected) return;   // a note qualifies a count; a zero needs none
+      [e.note, e.successor ? notes.successor : null].forEach(function (note) {
+        if (!note) return;
+        if (!seen[note]) seen[note] = [];
+        if (seen[note].indexOf(row.train_split) < 0) seen[note].push(row.train_split);
+      });
+    });
+    table.appendChild(body);
+    var noteList = el("ul", { className: "muted" });
+    Object.keys(seen).forEach(function (note) { noteList.appendChild(el("li", { text: seen[note].join(", ") + ": " + note })); });
+    return el("div", {}, [el("div", { className: "table-scroll" }, [table]), Object.keys(seen).length ? noteList : null]);
+  }
+  function showModel(name) {
+    var select = document.getElementById("model-select");
+    var detail = document.getElementById("model-detail");
+    var m = modelByName(name);
+    detail.textContent = "";
+    if (!m) { detail.hidden = true; return; }
+    detail.hidden = false;
+    select.value = name;
+    detail.appendChild(el("h3", {}, [document.createTextNode(m.name + " "), partialMark(m)]));
+    if (m.partial) detail.appendChild(el("p", { className: "muted", text: notes.partial }));
+    detail.appendChild(el("div", { className: "muted", text: "On overlap, the paper says:" }));
+    detail.appendChild(quoteBlock(m.overlap_statement, m.overlap_url));
+    if (m.not_in_graph.length) {
+      var missing = el("ul");
+      m.not_in_graph.forEach(function (row) { missing.appendChild(el("li", { text: "Not counted (" + row.table_split + "): " + row.note })); });
+      detail.appendChild(missing);
+    }
+    m.benchmarks.forEach(function (b) {
+      detail.appendChild(el("h4", { text: b.benchmark + ": " + span(b.low, b.high, b.benchmark_size) }));
+      if (b.cleaned) detail.appendChild(el("p", { text: "The paper says it removed overlaps with this benchmark." }));
+      var reported = el("ul");
+      b.metrics.forEach(function (x) {
+        var item = el("li", { text: "Reported " + reportedText(x) });
+        if (x.caveat) item.appendChild(el("span", { className: "muted", text: ". The paper's own label: \u201c" + x.caveat + "\u201d" }));
+        reported.appendChild(item);
+      });
+      detail.appendChild(reported);
+      detail.appendChild(edgeTable(m, b));
+    });
+  }
+  function drawModels() {
+    drawModelTable();
+    var select = document.getElementById("model-select");
+    models.forEach(function (m) { select.appendChild(el("option", { value: m.name, text: m.partial ? m.name + " (partial)" : m.name })); });
+    select.addEventListener("change", function () { showModel(select.value); });
+    if (models.length) showModel(models[0].name);
+    else document.getElementById("model-detail").hidden = true;
+    var strip = document.getElementById("strip-list");
+    (data.strip || []).forEach(function (row) {
+      var what = row.edge === "APPLIED" ? " applied the exclusion list " : " removed overlaps with ";
+      strip.appendChild(el("li", {}, [
+        document.createTextNode(row.model + what), el("code", { text: row.target }), document.createTextNode(". "),
+        el("details", {}, [el("summary", { text: "the paper's words" }), quoteBlock(row.quote, row.url)])
+      ]));
+    });
+    if (!(data.strip || []).length) strip.appendChild(el("li", { className: "muted", text: "none in this store" }));
+  }
+
   var paths = document.getElementById("worked-paths");
   data.worked.forEach(function (entry) { paths.appendChild(workedPath(entry)); });
   if (!data.worked.length) paths.appendChild(el("p", { className: "muted", text: "No worked path in this store." }));
+  drawModels();
 
   // Matrix --------------------------------------------------------------------------------------------------------
   var state = { family: "freesound", level: "video" };
@@ -120,12 +297,42 @@
           cell.inferred ? el("span", { className: "mark", text: "inferred" }) : null
         ]);
         td.style.background = "rgba(var(--heat), " + (0.08 + 0.6 * Math.sqrt(share)).toFixed(3) + ")";
+        if ((data.cell_clips || {})[r + "|" + c]) {
+          td.className = "has-clips";
+          td.setAttribute("tabindex", "0");
+          td.setAttribute("role", "button");
+          td.addEventListener("click", function () { showClips(td, r, c, level); });
+          td.addEventListener("keydown", function (event) {
+            if (event.key === "Enter" || event.key === " ") { event.preventDefault(); showClips(td, r, c, level); }
+          });
+        }
         tr.appendChild(td);
       });
       body.appendChild(tr);
     });
     table.appendChild(body);
     document.getElementById("matrix-empty").hidden = cells.length > 0;
+  }
+  function showClips(td, train, benchmark, level) {
+    var box = document.getElementById("cell-clips");
+    var entry = data.cell_clips[train + "|" + benchmark];
+    Array.prototype.forEach.call(document.querySelectorAll("#matrix-table td.selected"), function (n) { n.classList.remove("selected"); });
+    td.classList.add("selected");
+    box.textContent = "";
+    box.hidden = false;
+    box.appendChild(el("h3", { text: benchmark + " clips that share a source with " + train }));
+    if (entry.withheld) {
+      box.appendChild(el("p", { text: entry.withheld }));
+    } else {
+      var shown = entry.clips.length < entry.total ? "The first " + entry.clips.length + " of " + fmt(entry.total) + ", by uid" : "All " + fmt(entry.total);
+      if (level === "start" || level === "window") shown += ", matched on the same video (the list does not narrow by start)";
+      box.appendChild(el("p", { className: "muted", text: shown + "." }));
+      var list = el("ul");
+      entry.clips.forEach(function (uid) { list.appendChild(el("li", { text: uid })); });
+      box.appendChild(list);
+    }
+    box.appendChild(el("p", { className: "muted" }, [document.createTextNode("Every clip: "),
+      el("code", { text: "crosstalk audit --eval " + benchmark + " --train " + train + " --out manifest.csv" })]));
   }
   var switchButtons = document.querySelectorAll("#family-switch button");
   Array.prototype.forEach.call(switchButtons, function (button) {
@@ -135,6 +342,7 @@
       document.getElementById("level-control").hidden = state.family !== "youtube";
       document.querySelector('[data-figure="matrix_freesound"]').hidden = state.family !== "freesound";
       document.querySelector('[data-figure="matrix_youtube"]').hidden = state.family !== "youtube";
+      document.getElementById("cell-clips").hidden = true;
       drawMatrix();
     });
   });
@@ -183,14 +391,54 @@
              { label: "recordings", num: true }],
             data.coverage.dcase.map(function (r) { return [r.eval_split, r.list_name, fmt(r.eval_items), fmt(r.sources)]; }));
 
+  // Published numbers ----------------------------------------------------------------------------------------------
+  (function () {
+    var table = document.getElementById("published-table");
+    table.appendChild(el("caption", { text: "Each published number beside the store's count" }));
+    table.appendChild(el("thead", {}, [el("tr", {}, [
+      el("th", { scope: "col", text: "number" }), el("th", { scope: "col", className: "num", text: "published" }),
+      el("th", { scope: "col", className: "num", text: "Relate" }), el("th", { scope: "col", text: "" }),
+      el("th", { scope: "col", text: "where it was published" })])]));
+    var body = el("tbody");
+    (data.published || []).forEach(function (row) {
+      body.appendChild(el("tr", {}, [
+        el("td", { text: row.key }), el("td", { className: "num", text: fmt(row.published) }),
+        el("td", { className: "num", text: fmt(row.relate) }),
+        el("td", { className: row.matches ? "ok" : "differs", text: row.matches ? "same" : "differs" }),
+        el("td", { text: row.citation })]));
+    });
+    table.appendChild(body);
+  })();
+
+  // Tiers ----------------------------------------------------------------------------------------------------------
+  var tier2 = data.tier2;
+  document.getElementById("tiers").textContent = tier2
+    ? "Tiers on this page: tier 1 and 1b, shared recordings and videos, and tier 2, a shared uploader and class."
+    : "Tiers on this page: tier 1 and 1b only. Every count comes from a shared recording or video; tier 2, a shared uploader and class, is not included.";
+  document.getElementById("tier2").hidden = !tier2;
+  if (tier2) {
+    listTable("tier2-table", "Benchmark clips reached only through an uploader who uploaded a training clip of the same class",
+              [{ label: "benchmark" }, { label: "training splits" }, { label: "clips", num: true }, { label: "recordings", num: true }],
+              (tier2.rows || []).map(function (r) { return [r.eval_split, (r.train || []).join(", "), fmt(r.eval_items_affected), fmt(r.eval_recordings)]; }));
+  }
+
+  // The first worked path, drawn by relate.viz ------------------------------------------------------------------
+  if (data.path_view) {
+    document.getElementById("path-frame").setAttribute("src", data.path_view.file);
+    document.getElementById("path-caption").textContent = "The path through " + data.path_view.uid +
+      ", drawn by relate.viz render_html: the clip, its source, the clips of other splits cut from it, and the models that say they trained on those splits.";
+    document.getElementById("path-figure").hidden = false;
+  }
+
   // Provenance: every figure names its query file and a command that reruns it ----------------------------------
   Array.prototype.forEach.call(document.querySelectorAll("[data-figure]"), function (node) {
     var figure = (data.figures || {})[node.getAttribute("data-figure")];
     if (!figure) { node.hidden = true; return; }
-    node.appendChild(document.createTextNode("Query: "));
+    node.appendChild(document.createTextNode(figure.statement ? "Query, in " : "Query: "));
     node.appendChild(el("code", { text: figure.query_file }));
     node.appendChild(document.createTextNode(". Rerun: "));
     node.appendChild(el("code", { text: figure.command }));
+    if (figure.statement) node.appendChild(el("details", {}, [el("summary", { text: "the statement" }), el("pre", {}, [el("code", { text: figure.statement })])]));
   });
 
   // Footer and banner ----------------------------------------------------------------------------------------------

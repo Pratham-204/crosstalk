@@ -45,8 +45,10 @@ origin needs relate's `--ws-allow-origin`.
 
 What has been checked so far: the WebSocket upgrade and the Bolt 4.4 handshake that the Browser makes, run from a
 script against `crosstalk serve`. Nobody has yet clicked through the hosted Browser itself, so no browser is listed
-as tested; this section names each one once a person has connected with it. The server listens on loopback only, so nothing leaves your machine
-except the Browser page itself, which your browser loads from neo4j.io.
+as tested; this section names each one once a person has connected with it.
+
+The server listens on loopback only, so nothing leaves your machine except the Browser page itself, which your
+browser loads from neo4j.io.
 
 ## 3. Queries to paste
 

@@ -26,7 +26,7 @@ from pathlib import Path
 
 from crosstalk.log import log_event, new_run_id
 from crosstalk.schema import SPLITS, uid
-from crosstalk.store import REPO_ROOT, RelateNotInstalled, open_store, relate_bin, relate_env, run_file
+from crosstalk.store import REPO_ROOT, RelateNotInstalled, open_store, relate_bin, relate_env, relate_version, run_file
 
 DEFAULT_STORE = Path("build/crosstalk.rl")
 DEFAULT_PORTS = {"http": 7474, "bolt": 7687, "mcp": 8000}   # Neo4j's usual HTTP and Bolt ports; relate's MCP example
@@ -162,6 +162,8 @@ def query(argv: list[str]) -> int:
 # audit and explain read the store through relate-db, read-only, with the query files lane A owns.
 
 QUERIES = REPO_ROOT / "queries"
+AUDIT_QUERY = "queries/07-audit-manifest.cypher"
+EXPLAIN_QUERY = "queries/03-proof-path.cypher"
 EXPOSURE_NOTE = ("This is exposure, not effect: it shows which clips a model trained on these splits may have heard, "
                  "not how much any score moved.")
 VIDEO_NOTE = ("For YouTube splits a shared source is the same video, which need not mean the same seconds of "
@@ -243,8 +245,11 @@ def audit(argv: list[str]) -> int:
         parser.error(f"--clips: {args.clips} lists no clips")
     if _store_or_exit(args.store, "audit") is None:
         return 1
-    result = run_audit(args.store, args.eval, train, clip_ids)
     run_id = new_run_id()
+    log_event(run_id, "audit", "start", store=str(args.store), eval=args.eval, train=train,
+              listed=None if clip_ids is None else len(clip_ids))   # a failed open or query still leaves a line
+    result = run_audit(args.store, args.eval, train, clip_ids)
+    result["query_file"], result["relate_version"] = AUDIT_QUERY, relate_version()
     log_event(run_id, "audit", "done", store=str(args.store), eval=args.eval, train=train,
               affected=result["affected"], of=result["of"], listed=None if clip_ids is None else len(clip_ids))
     if args.out:
@@ -268,6 +273,7 @@ def audit(argv: list[str]) -> int:
               f"for example {result['not_in_store'][0]}.")
     if SPLITS[args.eval].family == "youtube":
         print(VIDEO_NOTE)
+    print(f"Counted by {AUDIT_QUERY} on Relate {result['relate_version']}.")
     print(EXPOSURE_NOTE)
     if args.out:
         print(f"Manifest: {len(result['manifest']):,} rows in {args.out}.")
@@ -329,8 +335,12 @@ def explain(argv: list[str]) -> int:
         parser.error(f"{args.uid!r} is not a uid: expected split:clip_id with a split from {', '.join(SPLITS)}")
     if _store_or_exit(args.store, "explain") is None:
         return 1
+    run_id = new_run_id()
+    log_event(run_id, "explain", "start", store=str(args.store), uid=args.uid)
     rows = run_explain(args.store, args.uid)
-    log_event(new_run_id(), "explain", "done", store=str(args.store), uid=args.uid, paths=len(rows))
+    paths = sum(1 for row in rows if row["train_uid"] is not None)
+    outcome = "unknown_uid" if not rows else "found" if paths else "unaffected"
+    log_event(run_id, "explain", outcome, store=str(args.store), uid=args.uid, paths=paths)
     if not rows:
         reason = f"{args.uid} is not in this store."
         info = SPLITS[split]
@@ -342,7 +352,7 @@ def explain(argv: list[str]) -> int:
     if args.json:
         print(json.dumps(rows, indent=2))
     else:
-        print("\n".join(_explain_text(rows)))
+        print("\n".join(_explain_text(rows) + [f"Traced by {EXPLAIN_QUERY} on Relate {relate_version()}."]))
     return 0
 
 

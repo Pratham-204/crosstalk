@@ -75,16 +75,18 @@ jobs:
         run: bash scripts/install-relate.sh
       - name: The newest relate opens the shipped store read-only
         id: open
-        run: .relate/bin/relate query --database data/crosstalk.rl --read-only 'MATCH (n) RETURN count(n) AS nodes'
+        run: .relate/bin/relate query --database data/crosstalk.rl --read-only --format jsonl 'MATCH (n) RETURN count(n) AS nodes'
       - name: It returns the same counts as relate 1.5.0
         id: same
         run: |
-          count() { "$1" query --database data/crosstalk.rl --read-only "$2" | grep -Eo '^ *[0-9]+$' | tr -d ' '; }
+          # --format jsonl, because the default output differs between a terminal, a pipe and an agent's shell.
+          answer() { "$1" query --database data/crosstalk.rl --read-only --format jsonl "$2" || echo "(the query failed)"; }
           check() {
-            newest="$(count .relate/bin/relate "$2")"
-            pinned="$(count .relate/pinned/relate "$2")"
+            newest="$(answer .relate/bin/relate "$2")"
+            pinned="$(answer .relate/pinned/relate "$2")"
             echo "$1: newest $newest, relate 1.5.0 $pinned"
-            if [ -z "$pinned" ] || [ "$newest" != "$pinned" ]; then echo "The two releases disagree."; exit 1; fi
+            case "$pinned" in "{"*) ;; *) echo "relate 1.5.0 gave no row, so there is nothing to compare."; exit 1 ;; esac
+            if [ "$newest" != "$pinned" ]; then echo "The two releases disagree."; exit 1; fi
           }
           check "nodes" 'MATCH (n) RETURN count(n) AS nodes'
           check "ESC-50 clips that share a recording with fsd50k_train" "MATCH (:Split {name: 'fsd50k_train'})<-[:IN_SPLIT]-(:Clip)-[:CUT_FROM]->(:Recording)<-[:CUT_FROM]-(e:Clip)-[:IN_SPLIT]->(:Split {name: 'esc50'}) RETURN count(DISTINCT e) AS affected"

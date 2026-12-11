@@ -346,7 +346,7 @@ def test_explain_a_shared_video(capsys):
 
 def test_explain_no_path_and_json(capsys):
     code, out, _ = _run(capsys, "explain", "esc50:5-1099-A-9.wav", "--store", str(FIXTURE))
-    assert code == 0 and out.splitlines()[-1] == "No clip of another split shares that source."
+    assert code == 0 and out.splitlines()[-2] == "No clip of another split shares that source."
     code, out, _ = _run(capsys, "explain", "esc50:1-1001-A-0.wav", "--json", "--store", str(FIXTURE))
     rows = json.loads(out)
     assert {row["train_split"] for row in rows} == {"fsd50k_train", "wavcaps_fs"}
@@ -403,3 +403,28 @@ def test_model_unknown_name_and_missing_store(capsys):
     code, _, err = _run(capsys, "model", "Nobody", "--store", str(FIXTURE))
     assert code == 1 and "Models: M1, M2" in err
     assert cli.main(["model", "--store", "missing.rl"]) == 1
+
+
+def _events(err: str) -> list[str]:
+    return [json.loads(line)["event"] for line in err.splitlines() if line.startswith('{"ts"')]
+
+
+def test_audit_prints_query_and_version(capsys):
+    from crosstalk.store import relate_version
+
+    version = relate_version()
+    code, out, err = _run(capsys, "audit", "--eval", "esc50", "--train", "fsd50k_train", "--store", str(FIXTURE))
+    assert code == 0 and f"Counted by queries/07-audit-manifest.cypher on Relate {version}." in out.splitlines()
+    assert _events(err) == ["start", "done"]
+    code, out, _ = _run(capsys, "audit", "--eval", "esc50", "--train", "fsd50k_train", "--json", "--store", str(FIXTURE))
+    result = json.loads(out)
+    assert (result["query_file"], result["relate_version"]) == ("queries/07-audit-manifest.cypher", version)
+    code, out, _ = _run(capsys, "explain", "esc50:1-1001-A-0.wav", "--store", str(FIXTURE))
+    assert out.splitlines()[-1] == f"Traced by queries/03-proof-path.cypher on Relate {version}."
+
+
+def test_explain_logs_each_outcome(capsys):
+    for uid, outcome in (("esc50:1-1001-A-0.wav", "found"), ("esc50:5-1099-A-9.wav", "unaffected"),
+                         ("esc50:no-such-clip.wav", "unknown_uid")):
+        _, _, err = _run(capsys, "explain", uid, "--store", str(FIXTURE))
+        assert _events(err) == ["start", outcome], uid

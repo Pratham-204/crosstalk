@@ -1,5 +1,6 @@
 import csv
 import json
+import os
 import shutil
 from pathlib import Path
 
@@ -7,6 +8,7 @@ import pytest
 
 from crosstalk import build
 from crosstalk.build import BuildReport, build_store, collect_rows
+from crosstalk.check import GROUPS, CheckResult
 from crosstalk.schema import SPLITS, CanonicalRow
 from crosstalk.store import open_store
 
@@ -337,3 +339,84 @@ def test_a_build_from_named_rows_leaves_the_committed_references_alone(tmp_path,
     out = capsys.readouterr().out
     assert "PASS " not in out and "FAIL " not in out and "no checks run" in out
     assert not (tmp_path / "build" / "model_unions.json").exists()
+
+
+def real_layout(tmp_path: Path) -> Path:
+    """The fixture laid out as the real rows and their references are, with a shipped store already in place."""
+    committed_references(tmp_path)
+    shutil.copytree(FIXTURE_ROWS, tmp_path / "build" / "rows")
+    shipped = tmp_path / "data" / "crosstalk.rl"
+    shipped.parent.mkdir()
+    shipped.write_bytes(b"old store")
+    return shipped
+
+
+def every_line_passes(monkeypatch) -> None:
+    """Stand in for the check with one passing line in every group.
+
+    No fixture build passes the real check, because the published numbers are about the real data.
+    """
+    lines = [CheckResult(group, f"{group} line", 1, 1, "recount", True) for group in GROUPS]
+    monkeypatch.setattr(build, "run_checks", lambda *args, **kwargs: lines)
+
+
+def test_a_real_build_that_passes_every_check_packages_the_store(tmp_path, monkeypatch, capsys):
+    shipped = real_layout(tmp_path)
+    every_line_passes(monkeypatch)
+    assert build.main(["--out", str(tmp_path / "out.rl")]) == 0
+    assert shipped.read_bytes() == (tmp_path / "out.rl").read_bytes()
+    megabytes = f"{shipped.stat().st_size / 1e6:.1f}"
+    assert capsys.readouterr().out.splitlines()[-1] == f"packaged data/crosstalk.rl ({megabytes} MB)"
+
+
+def test_a_real_build_with_a_failed_check_keeps_the_shipped_store(tmp_path, capsys):
+    shipped = real_layout(tmp_path)
+    assert build.main(["--out", str(tmp_path / "out.rl")]) == 1      # the published lines fail on fixture rows
+    assert shipped.read_bytes() == b"old store"
+    assert "packaged" not in capsys.readouterr().out
+
+
+def test_a_real_build_whose_recount_differs_keeps_the_shipped_store(tmp_path, monkeypatch, capsys):
+    shipped = real_layout(tmp_path)
+    reference = tmp_path / "oracle" / "model_unions.json"
+    unions = json.loads(reference.read_text(encoding="utf-8"))
+    unions["dropped"] = []
+    reference.write_text(json.dumps(unions), encoding="utf-8")
+    every_line_passes(monkeypatch)
+    assert build.main(["--out", str(tmp_path / "out.rl")]) == 1
+    assert shipped.read_bytes() == b"old store"
+    assert "packaged" not in capsys.readouterr().out
+    assert [event["problems"] for event in log_events(tmp_path)
+            if (event["stage"], event["event"]) == ("package", "kept")] == [1]
+
+
+def test_a_build_from_named_rows_ships_nothing(tmp_path, capsys):
+    assert checked_build(tmp_path, "--expected", EXPECTED, "--unions", UNIONS) == 0
+    out = capsys.readouterr().out
+    assert "63 passed, 0 failed" in out and "packaged" not in out
+    assert not (tmp_path / "data").exists()
+
+
+def test_a_held_shipped_store_fails_the_build_and_says_what_to_stop(tmp_path, monkeypatch, capsys):
+    shipped = real_layout(tmp_path)
+    every_line_passes(monkeypatch)
+    replace = os.replace
+
+    def refuse_the_shipped_store(staged, target):
+        if Path(target).resolve() == shipped.resolve():
+            raise PermissionError(13, "The process cannot access the file because it is being used by another process")
+        replace(staged, target)
+
+    monkeypatch.setattr(build.os, "replace", refuse_the_shipped_store)
+    assert build.main(["--out", str(tmp_path / "out.rl")]) == 1
+    captured = capsys.readouterr()
+    assert "crosstalk.rl is in use by another process" in captured.err and "stop crosstalk serve first" in captured.err
+    assert "packaged" not in captured.out
+    assert shipped.read_bytes() == b"old store"
+
+
+def test_build_refuses_to_build_onto_the_shipped_store(tmp_path, capsys):
+    with pytest.raises(SystemExit):
+        build.main(["--rows", str(FIXTURE_ROWS), "--out", str(Path("data") / "crosstalk.rl")])
+    assert "is the shipped store" in capsys.readouterr().err
+    assert not (tmp_path / "data").exists()

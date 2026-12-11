@@ -397,3 +397,52 @@ def test_06_a_listed_source_is_taken_out_once_and_never_below_zero(tmp_path, mon
     assert sorted((row["train_split"], row["affected"]) for row in per_edge) == [
         ("esc50", 0), ("fsd50k_train", 0), ("fsd50k_val", 0), ("wavcaps_fs", 1)]
     assert [(row["low"], row["high"]) for row in unions] == [(1, 1)]
+
+
+# Tier 2, the uploader hop (query 04) ---------------------------------------------------------------------------
+FIXTURE_CLASS_MAP = REPO / "fixtures" / "tiny" / "class_map.csv"
+DEV = ["fsd50k_train", "fsd50k_val"]
+
+
+def hop(eval_split: str, train: list[str] | None = None, class_map: list[dict] | None = None) -> list[dict]:
+    from crosstalk.tier2 import load_class_map
+
+    params = {"class_map": load_class_map(FIXTURE_CLASS_MAP) if class_map is None else class_map,
+              "train": DEV if train is None else train, "eval": eval_split}
+    (rows,) = run("04-uploader-hop.cypher", params)
+    return [dict(row) for row in rows]
+
+
+def test_04_matches_fixture():
+    # The fixture's tier 2 case: the esc50 clip on recording 1005 has the uploader key of the fsd50k_train clip on
+    # 1001, and its class, dog, maps to that clip's MID. The two esc50 clips on 1001 have the same uploader and
+    # class, but they share a recording with fsd50k_train (tier 1), so tier 2 leaves them out.
+    assert hop("esc50") == [{"eval_items_affected": 1, "eval_recordings": 1, "shared_uploaders": 1}]
+    assert hop("us8k") == [{"eval_items_affected": 0, "eval_recordings": 0, "shared_uploaders": 0}]
+
+
+def test_04_needs_a_training_clip_by_the_same_uploader():
+    # fsd50k_val's one clip has another uploader. wavcaps_fs names no uploader and carries no label.
+    nothing = [{"eval_items_affected": 0, "eval_recordings": 0, "shared_uploaders": 0}]
+    assert hop("esc50", ["fsd50k_val"]) == nothing
+    assert hop("esc50", ["wavcaps_fs"]) == nothing
+
+
+def test_04_matches_a_whole_mid_of_the_class():
+    nothing = [{"eval_items_affected": 0, "eval_recordings": 0, "shared_uploaders": 0}]
+    bark_only = [{"dataset": "esc50", "class": "dog", "mid": "/m/05tny_"}]   # no clip by that uploader carries it
+    assert hop("esc50", class_map=bark_only) == nothing
+    prefix = [{"dataset": "esc50", "class": "dog", "mid": "/m/0bt9l"}]       # the start of /m/0bt9lr is no match
+    assert hop("esc50", class_map=prefix) == nothing
+    other_dataset = [{"dataset": "us8k", "class": "dog", "mid": "/m/0bt9lr"}]
+    assert hop("esc50", class_map=other_dataset) == nothing
+    assert hop("esc50", class_map=[]) == nothing
+
+
+def test_tier2_no_uploader_counts_the_clips_the_hop_cannot_check():
+    # esc50 has three clips with no recording in FSD50K dev (1003, 1005, 1099). ESC-50 names an uploader for 1005
+    # only. The us8k clip shares its recording with fsd50k_val.
+    (rows,) = run("checks/tier2-no-uploader.cypher", {"train": DEV, "eval": "esc50"})
+    assert [dict(row) for row in rows] == [{"eval_items_no_tier1": 3, "eval_items_no_uploader": 2}]
+    (rows,) = run("checks/tier2-no-uploader.cypher", {"train": DEV, "eval": "us8k"})
+    assert [dict(row) for row in rows] == [{"eval_items_no_tier1": 0, "eval_items_no_uploader": 0}]

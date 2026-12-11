@@ -418,8 +418,12 @@
   document.getElementById("tier2").hidden = !tier2;
   if (tier2) {
     listTable("tier2-table", "Benchmark clips reached only through an uploader who uploaded a training clip of the same class",
-              [{ label: "benchmark" }, { label: "training splits" }, { label: "clips", num: true }, { label: "recordings", num: true }],
-              (tier2.rows || []).map(function (r) { return [r.eval_split, (r.train || []).join(", "), fmt(r.eval_items_affected), fmt(r.eval_recordings)]; }));
+              [{ label: "benchmark" }, { label: "training splits" }, { label: "clips", num: true }, { label: "recordings", num: true },
+               { label: "clips with no known uploader", num: true }],
+              (tier2.rows || []).map(function (r) {
+                return [r.eval_split, (r.train || []).join(", "), fmt(r.eval_items_affected), fmt(r.eval_recordings),
+                        r.eval_items_no_uploader == null ? "" : fmt(r.eval_items_no_uploader)];
+              }));
   }
 
   // The first worked path, drawn by relate.viz ------------------------------------------------------------------

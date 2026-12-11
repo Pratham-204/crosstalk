@@ -225,6 +225,66 @@ def test_the_models_group_needs_unions(capsys):
 
 def test_groups_run_by_default_follow_the_references_given():
     groups = lambda results: {r.group for r in results}  # noqa: E731
-    assert groups(run_checks(STORE, None, UNIONS, None)) == {"published-freesound", "published", "models"}
-    assert groups(run_checks(STORE, EXPECTED, None, None)) == {"published-freesound", "published", "matrix", "coverage"}
-    assert len(run_checks(STORE, EXPECTED, UNIONS, None)) == 12 + 3 + 35 + 28
+    # tier2 carries its reference numbers in check.py, as the published groups do, so it runs by default too.
+    assert groups(run_checks(STORE, None, UNIONS, None)) == {"published-freesound", "published", "tier2", "models"}
+    assert groups(run_checks(STORE, EXPECTED, None, None)) == {"published-freesound", "published", "tier2", "matrix",
+                                                               "coverage"}
+    assert len(run_checks(STORE, EXPECTED, UNIONS, None)) == 12 + 3 + 4 + 35 + 28   # 4: the fixture fails both tier2 metrics twice
+
+
+# The tier2 group -----------------------------------------------------------------------------------------------
+FIXTURE_CLASS_MAP = REPO / "fixtures" / "tiny" / "class_map.csv"
+FIXTURE_TIER2 = [("esc50", 1, 1, "worked out from fixtures/tiny/rows"), ("us8k", 0, 0, "worked out from fixtures/tiny/rows")]
+
+
+def test_tier2_reference_numbers_are_the_recon_count():
+    assert check.TIER2_TRAIN == ("fsd50k_train", "fsd50k_val")
+    assert [entry[:3] for entry in check.TIER2] == [("esc50", 283, 189), ("us8k", 1356, 196)]
+    for *_, source in check.TIER2:
+        assert "recon" in source and "plain Python" in source and "publish" not in source.lower()
+    assert "tier2" in check.GROUPS
+
+
+def test_tier2_passes_when_the_counts_match(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr(check, "TIER2", FIXTURE_TIER2)
+    results = run_checks(STORE, None, None, {"tier2"}, class_map=FIXTURE_CLASS_MAP)
+    assert [tuple(result) for result in results] == [
+        ("tier2", "fsd50k_train+fsd50k_val x esc50", 1, 1, "recon", True),
+        ("tier2", "fsd50k_train+fsd50k_val x us8k", 0, 0, "recon", True)]
+    assert check.main(["--store", str(STORE), "--only", "tier2", "--class-map", str(FIXTURE_CLASS_MAP)]) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out == ["PASS tier2 fsd50k_train+fsd50k_val x esc50 relate=1 recon=1",
+                   "PASS tier2 fsd50k_train+fsd50k_val x us8k relate=0 recon=0", "2 passed, 0 failed"]
+    events = [json.loads(line) for path in (tmp_path / "build" / "logs").iterdir() for line in path.read_text(encoding="utf-8").splitlines()]
+    timed = [event for event in events if event["event"] == "query_done" and event["query"] == "04-uploader-hop.cypher"]
+    assert {event["eval"] for event in timed} == {"esc50", "us8k"} and all("seconds" in event for event in timed)
+
+
+@pytest.mark.parametrize("changed, failures", [
+    (("esc50", 2, 1, "changed"), [("fsd50k_train+fsd50k_val x esc50", 1, 2)]),
+    (("esc50", 1, 2, "changed"), [("fsd50k_train+fsd50k_val x esc50 eval_recordings", 1, 2)]),
+])
+def test_tier2_fails_when_a_reference_number_is_changed(monkeypatch, changed, failures):
+    monkeypatch.setattr(check, "TIER2", [changed, FIXTURE_TIER2[1]])
+    results = run_checks(STORE, None, None, {"tier2"}, class_map=FIXTURE_CLASS_MAP)
+    assert [(r.key, r.relate, r.reference) for r in results if not r.ok] == failures
+    assert check.main(["--store", str(STORE), "--only", "tier2", "--class-map", str(FIXTURE_CLASS_MAP)]) == 1
+
+
+def test_tier2_fails_on_the_fixture_against_the_real_numbers():
+    results = run_checks(STORE, None, None, {"tier2"})
+    # The fixture is not the real data: each benchmark's clips line fails, and so does its recordings line.
+    assert [(r.key, r.relate, r.reference, r.ok) for r in results] == [
+        ("fsd50k_train+fsd50k_val x esc50", 1, 283, False),
+        ("fsd50k_train+fsd50k_val x esc50 eval_recordings", 1, 189, False),
+        ("fsd50k_train+fsd50k_val x us8k", 0, 1356, False),
+        ("fsd50k_train+fsd50k_val x us8k eval_recordings", 0, 196, False)]
+
+
+def test_tier2_runs_by_default_and_needs_its_class_map(tmp_path, capsys):
+    groups = {result.group for result in run_checks(STORE, None, None, None)}
+    assert groups == {"published-freesound", "published", "tier2"}
+    with pytest.raises(ValueError, match="class map"):
+        run_checks(STORE, None, None, {"tier2"}, class_map=tmp_path / "nowhere.csv")
+    assert check.main(["--store", str(STORE), "--only", "tier2", "--class-map", str(tmp_path / "nowhere.csv")]) == 2
+    assert "class map" in capsys.readouterr().err

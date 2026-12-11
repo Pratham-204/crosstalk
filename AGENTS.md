@@ -63,6 +63,7 @@ them to a hand-written statement, and name the file you used:
 | Freesound overlap matrix | `queries/01-matrix-freesound.cypher` | none |
 | YouTube overlap matrix, at video, start and window level | `queries/02-matrix-youtube.cypher` | none |
 | The path behind one clip | `queries/03-proof-path.cypher` | `$uid` |
+| Tier 2, a risk signal: benchmark clips with no shared recording whose uploader also uploaded a training clip of the same class | `queries/04-uploader-hop.cypher` | `$class_map` (the rows of `class_map.csv` with a MID, as `{dataset, class, mid}`), `$train`, `$eval` |
 | What the exclusion lists cover | `queries/05-exclusion-coverage.cypher` | none |
 | A model's exposure, through confirmed whole splits and through all stated splits | `queries/06-model-exposure.cypher` | `$model`, or null for all |
 | Every affected clip of one split | `queries/07-audit-manifest.cypher` | `$train`, `$eval`, `$clip_ids` |

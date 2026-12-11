@@ -34,8 +34,18 @@ Open https://browser.neo4j.io. In the connect form:
 - Connect URL: `bolt://127.0.0.1:7687`
 - Authentication: username and password, the user and password from `RELATE_AUTH`
 
+If `bolt://` does not connect, try `neo4j://127.0.0.1:7687`: the project's first look at relate connected with that
+scheme.
+
+Chrome and Edge may ask whether browser.neo4j.io may reach devices on your local network. Allow it: the page is
+public and the server is on your own machine, so without that permission the browser blocks the connection.
+
 relate accepts WebSocket connections from loopback pages and from the hosted Browser by default; another page's
-origin needs relate's `--ws-allow-origin`. The server listens on loopback only, so nothing leaves your machine
+origin needs relate's `--ws-allow-origin`.
+
+What has been checked so far: the WebSocket upgrade and the Bolt 4.4 handshake that the Browser makes, run from a
+script against `crosstalk serve`. Nobody has yet clicked through the hosted Browser itself, so no browser is listed
+as tested; this section names each one once a person has connected with it. The server listens on loopback only, so nothing leaves your machine
 except the Browser page itself, which your browser loads from neo4j.io.
 
 ## 3. Queries to paste

@@ -701,7 +701,7 @@ window.CROSSTALK = {
    "withheld": null
   }
  },
- "commit": "868b30ce8b30ec8e7f1f48a84d2c050e117ad2f2",
+ "commit": "8706c2905cfdb2b4ee6f403de3271ad8ff7f7216",
  "coverage": {
   "dcase": [
    {
@@ -1732,126 +1732,526 @@ window.CROSSTALK = {
      "benchmark_size": 975,
      "cleaned": false,
      "high": 975,
-     "low": 0,
+     "low": 975,
      "metrics": [
       {
        "caveat": null,
-       "metric": "FAD",
-       "quote": "AudioLDM-L-Full | ✗ | ✓ | 739 M | 8886 | 23.31 | 8.13 | 1.59 | 1.96 | 65.91 | 65.97",
-       "url": "https://ar5iv.labs.arxiv.org/html/2301.12503",
-       "value": 1.96
+       "metric": "CIDEr",
+       "quote": "Pengi | AudioCaps | 0.691 | 0.419 | 0.371 | 0.253 | 0.232 | 0.482 | 0.752 | 0.182 | 0.467",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.752
       },
       {
        "caveat": null,
-       "metric": "FD",
-       "quote": "AudioLDM-L-Full | ✗ | ✓ | 739 M | 8886 | 23.31 | 8.13 | 1.59 | 1.96 | 65.91 | 65.97",
-       "url": "https://ar5iv.labs.arxiv.org/html/2301.12503",
-       "value": 23.31
+       "metric": "R@1",
+       "quote": "AudioCaps Ret. (A2T) | - | 0.1819 | 0.1771",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.1819
       },
       {
        "caveat": null,
-       "metric": "IS",
-       "quote": "AudioLDM-L-Full | ✗ | ✓ | 739 M | 8886 | 23.31 | 8.13 | 1.59 | 1.96 | 65.91 | 65.97",
-       "url": "https://ar5iv.labs.arxiv.org/html/2301.12503",
-       "value": 8.13
+       "metric": "R@1",
+       "quote": "AudioCaps Ret. (T2A) | - | 0.1771 | 0.1407",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.1771
       },
       {
        "caveat": null,
-       "metric": "KL",
-       "quote": "AudioLDM-L-Full | ✗ | ✓ | 739 M | 8886 | 23.31 | 8.13 | 1.59 | 1.96 | 65.91 | 65.97",
-       "url": "https://ar5iv.labs.arxiv.org/html/2301.12503",
-       "value": 1.59
+       "metric": "SPICE",
+       "quote": "Pengi | AudioCaps | 0.691 | 0.419 | 0.371 | 0.253 | 0.232 | 0.482 | 0.752 | 0.182 | 0.467",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.182
       },
       {
        "caveat": null,
-       "metric": "OVL (subjective)",
-       "quote": "AudioLDM-L-Full | ✗ | ✓ | 739 M | 8886 | 23.31 | 8.13 | 1.59 | 1.96 | 65.91 | 65.97",
-       "url": "https://ar5iv.labs.arxiv.org/html/2301.12503",
-       "value": 65.91
+       "metric": "SPIDEr",
+       "quote": "Pengi | AudioCaps | 0.691 | 0.419 | 0.371 | 0.253 | 0.232 | 0.482 | 0.752 | 0.182 | 0.467",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.467
       },
       {
        "caveat": null,
-       "metric": "REL (subjective)",
-       "quote": "AudioLDM-L-Full | ✗ | ✓ | 739 M | 8886 | 23.31 | 8.13 | 1.59 | 1.96 | 65.91 | 65.97",
-       "url": "https://ar5iv.labs.arxiv.org/html/2301.12503",
-       "value": 65.97
+       "metric": "SPIDEr",
+       "quote": "Pengi | 0.4667 | 0.2709 | 0.6453 | 0.9195 | 0.4676 | 0.7185 | 0.338",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.4667
       }
      ],
      "per_edge": [
       {
        "affected": 0,
-       "edge_id": 89,
+       "edge_id": 2,
        "train_split": "audioset_balanced"
       },
       {
        "affected": 975,
-       "edge_id": 89,
+       "edge_id": 2,
        "train_split": "audioset_unbalanced"
       },
       {
        "affected": 0,
-       "edge_id": 90,
+       "edge_id": 3,
+       "train_split": "fsd50k_train"
+      },
+      {
+       "affected": 0,
+       "edge_id": 4,
        "train_split": "audiocaps_train"
       },
       {
        "affected": 0,
-       "edge_id": 90,
-       "train_split": "audiocaps_val"
+       "edge_id": 5,
+       "train_split": "clotho_dev"
+      },
+      {
+       "affected": 0,
+       "edge_id": 6,
+       "train_split": "wavcaps_fs"
+      },
+      {
+       "affected": 173,
+       "edge_id": 7,
+       "train_split": "wavcaps_as"
+      }
+     ]
+    },
+    {
+     "benchmark": "audioset_eval",
+     "benchmark_size": 20371,
+     "cleaned": false,
+     "high": 15867,
+     "low": 0,
+     "metrics": [
+      {
+       "caveat": null,
+       "metric": "mAP",
+       "quote": "AudioSet | - | 0.1216 | 0.1230 | 0.1635",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.123
+      }
+     ],
+     "per_edge": [
+      {
+       "affected": 0,
+       "edge_id": 2,
+       "train_split": "audioset_balanced"
+      },
+      {
+       "affected": 0,
+       "edge_id": 2,
+       "train_split": "audioset_unbalanced"
+      },
+      {
+       "affected": 0,
+       "edge_id": 3,
+       "train_split": "fsd50k_train"
+      },
+      {
+       "affected": 0,
+       "edge_id": 4,
+       "train_split": "audiocaps_train"
+      },
+      {
+       "affected": 0,
+       "edge_id": 5,
+       "train_split": "clotho_dev"
+      },
+      {
+       "affected": 0,
+       "edge_id": 6,
+       "train_split": "wavcaps_fs"
+      },
+      {
+       "affected": 15867,
+       "edge_id": 7,
+       "train_split": "wavcaps_as"
+      }
+     ]
+    },
+    {
+     "benchmark": "clotho_eval",
+     "benchmark_size": 1045,
+     "cleaned": false,
+     "high": 922,
+     "low": 55,
+     "metrics": [
+      {
+       "caveat": null,
+       "metric": "CIDEr",
+       "quote": "Pengi | Clotho | 0.57 | 0.369 | 0.242 | 0.15 | 0.172 | 0.375 | 0.416 | 0.126 | 0.271",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.416
+      },
+      {
+       "caveat": null,
+       "metric": "R@1",
+       "quote": "Clotho Ret. (A2T) | - | 0.1148",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.1148
+      },
+      {
+       "caveat": null,
+       "metric": "R@1",
+       "quote": "Clotho Ret. (T2A) | - | 0.0938",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.0938
+      },
+      {
+       "caveat": null,
+       "metric": "SPICE",
+       "quote": "Pengi | Clotho | 0.57 | 0.369 | 0.242 | 0.15 | 0.172 | 0.375 | 0.416 | 0.126 | 0.271",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.126
+      },
+      {
+       "caveat": null,
+       "metric": "SPIDEr",
+       "quote": "Pengi | Clotho | 0.57 | 0.369 | 0.242 | 0.15 | 0.172 | 0.375 | 0.416 | 0.126 | 0.271",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.271
+      },
+      {
+       "caveat": null,
+       "metric": "SPIDEr",
+       "quote": "Pengi | 0.4667 | 0.2709 | 0.6453 | 0.9195 | 0.4676 | 0.7185 | 0.338",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.2709
+      }
+     ],
+     "per_edge": [
+      {
+       "affected": 0,
+       "edge_id": 2,
+       "train_split": "audioset_balanced"
+      },
+      {
+       "affected": 0,
+       "edge_id": 2,
+       "train_split": "audioset_unbalanced"
+      },
+      {
+       "affected": 54,
+       "edge_id": 3,
+       "train_split": "fsd50k_train"
+      },
+      {
+       "affected": 0,
+       "edge_id": 4,
+       "train_split": "audiocaps_train"
+      },
+      {
+       "affected": 1,
+       "edge_id": 5,
+       "train_split": "clotho_dev"
+      },
+      {
+       "affected": 917,
+       "edge_id": 6,
+       "train_split": "wavcaps_fs"
+      },
+      {
+       "affected": 0,
+       "edge_id": 7,
+       "train_split": "wavcaps_as"
+      }
+     ]
+    },
+    {
+     "benchmark": "esc50",
+     "benchmark_size": 2000,
+     "cleaned": false,
+     "high": 1800,
+     "low": 486,
+     "metrics": [
+      {
+       "caveat": null,
+       "metric": "accuracy",
+       "quote": "Pengi ( \\text{L}_{3} ) | 0.9485 | 0.6235",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.9485
+      },
+      {
+       "caveat": null,
+       "metric": "accuracy",
+       "quote": "Pengi ( \\text{L}_{1} ) | 0.8915 | 0.5608",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.8915
+      },
+      {
+       "caveat": null,
+       "metric": "accuracy",
+       "quote": "Pengi | 0.4667 | 0.2709 | 0.6453 | 0.9195 | 0.4676 | 0.7185 | 0.338",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.9195
+      },
+      {
+       "caveat": null,
+       "metric": "accuracy",
+       "quote": "Pengi | 0.92 | 0.468 | 0.719 | 0.338 | Table 8",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.92
+      }
+     ],
+     "per_edge": [
+      {
+       "affected": 0,
+       "edge_id": 2,
+       "train_split": "audioset_balanced"
+      },
+      {
+       "affected": 0,
+       "edge_id": 2,
+       "train_split": "audioset_unbalanced"
+      },
+      {
+       "affected": 399,
+       "edge_id": 3,
+       "train_split": "fsd50k_train"
+      },
+      {
+       "affected": 0,
+       "edge_id": 4,
+       "train_split": "audiocaps_train"
+      },
+      {
+       "affected": 94,
+       "edge_id": 5,
+       "train_split": "clotho_dev"
+      },
+      {
+       "affected": 1676,
+       "edge_id": 6,
+       "train_split": "wavcaps_fs"
+      },
+      {
+       "affected": 0,
+       "edge_id": 7,
+       "train_split": "wavcaps_as"
+      }
+     ]
+    },
+    {
+     "benchmark": "fsd50k_eval",
+     "benchmark_size": 10231,
+     "cleaned": false,
+     "high": 7761,
+     "low": 137,
+     "metrics": [
+      {
+       "caveat": null,
+       "metric": "mAP",
+       "quote": "Pengi ( \\text{L}_{3} ) | 0.9485 | 0.6235",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.6235
+      },
+      {
+       "caveat": null,
+       "metric": "mAP",
+       "quote": "Pengi ( \\text{L}_{1} ) | 0.8915 | 0.5608",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.5608
+      },
+      {
+       "caveat": "For FSD50k, the audio files in the training split have been used for training Pengi. Hence, we do not consider this a pure zero-shot setup but nonetheless, report numbers for insights.",
+       "metric": "mAP",
+       "quote": "Pengi | 0.4667 | 0.2709 | 0.6453 | 0.9195 | 0.4676 | 0.7185 | 0.338",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.4676
+      },
+      {
+       "caveat": "For FSD50k, the audio files in the training split have been used for training Pengi. Hence, we do not consider this a pure zero-shot setup but nonetheless, report numbers for insights.",
+       "metric": "mAP",
+       "quote": "Pengi | 0.92 | 0.468 | 0.719 | 0.338 | Table 8",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.468
+      }
+     ],
+     "per_edge": [
+      {
+       "affected": 0,
+       "edge_id": 2,
+       "train_split": "audioset_balanced"
+      },
+      {
+       "affected": 0,
+       "edge_id": 2,
+       "train_split": "audioset_unbalanced"
+      },
+      {
+       "affected": 0,
+       "edge_id": 3,
+       "train_split": "fsd50k_train"
+      },
+      {
+       "affected": 0,
+       "edge_id": 4,
+       "train_split": "audiocaps_train"
+      },
+      {
+       "affected": 137,
+       "edge_id": 5,
+       "train_split": "clotho_dev"
+      },
+      {
+       "affected": 7755,
+       "edge_id": 6,
+       "train_split": "wavcaps_fs"
+      },
+      {
+       "affected": 0,
+       "edge_id": 7,
+       "train_split": "wavcaps_as"
+      }
+     ]
+    },
+    {
+     "benchmark": "us8k",
+     "benchmark_size": 8732,
+     "cleaned": false,
+     "high": 7425,
+     "low": 1091,
+     "metrics": [
+      {
+       "caveat": null,
+       "metric": "accuracy",
+       "quote": "Pengi | 0.4667 | 0.2709 | 0.6453 | 0.9195 | 0.4676 | 0.7185 | 0.338",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.7185
+      },
+      {
+       "caveat": null,
+       "metric": "accuracy",
+       "quote": "Pengi | 0.92 | 0.468 | 0.719 | 0.338 | Table 8",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.719
+      }
+     ],
+     "per_edge": [
+      {
+       "affected": 0,
+       "edge_id": 2,
+       "train_split": "audioset_balanced"
+      },
+      {
+       "affected": 0,
+       "edge_id": 2,
+       "train_split": "audioset_unbalanced"
+      },
+      {
+       "affected": 697,
+       "edge_id": 3,
+       "train_split": "fsd50k_train"
+      },
+      {
+       "affected": 0,
+       "edge_id": 4,
+       "train_split": "audiocaps_train"
+      },
+      {
+       "affected": 411,
+       "edge_id": 5,
+       "train_split": "clotho_dev"
+      },
+      {
+       "affected": 7252,
+       "edge_id": 6,
+       "train_split": "wavcaps_fs"
+      },
+      {
+       "affected": 0,
+       "edge_id": 7,
+       "train_split": "wavcaps_as"
       }
      ]
     }
    ],
    "edges": [
     {
-     "counts_in_low": false,
-     "coverage": "subset",
-     "edge_id": 89,
-     "exposure_type": "audio only",
+     "counts_in_low": true,
+     "coverage": "full",
+     "edge_id": 2,
+     "exposure_type": "audio and labels",
      "note": "Counted on today's AudioSet lists. Papers that downloaded AudioSet got fewer videos than the lists hold (CAV-MAE: 1,772,023 AudioSet-2M training samples), so if the lists have not changed since, this count is an upper bound.",
-     "quote": "Training dataset The datasets we used in this paper includes AudioSet (AS) (Gemmeke et al., 2017 ) , AudioCaps (AC) (Kim et al., 2019 ) , Freesound (FS)",
-     "status": "partial",
+     "quote": "We use only the training set of each dataset. The datasets and their mapping to a task are the following. Sound Event Classification: AudioSet [ 23 ] , FSD50K [ 22 ] ;",
+     "status": "confirmed",
      "successor": false,
      "train_split": "audioset_balanced",
-     "url": "https://ar5iv.labs.arxiv.org/html/2301.12503"
+     "url": "https://ar5iv.labs.arxiv.org/html/2305.11834"
     },
     {
-     "counts_in_low": false,
-     "coverage": "subset",
-     "edge_id": 89,
-     "exposure_type": "audio only",
+     "counts_in_low": true,
+     "coverage": "full",
+     "edge_id": 2,
+     "exposure_type": "audio and labels",
      "note": "Counted on today's AudioSet lists. Papers that downloaded AudioSet got fewer videos than the lists hold (CAV-MAE: 1,772,023 AudioSet-2M training samples), so if the lists have not changed since, this count is an upper bound.",
-     "quote": "Training dataset The datasets we used in this paper includes AudioSet (AS) (Gemmeke et al., 2017 ) , AudioCaps (AC) (Kim et al., 2019 ) , Freesound (FS)",
-     "status": "partial",
+     "quote": "We use only the training set of each dataset. The datasets and their mapping to a task are the following. Sound Event Classification: AudioSet [ 23 ] , FSD50K [ 22 ] ;",
+     "status": "confirmed",
      "successor": false,
      "train_split": "audioset_unbalanced",
-     "url": "https://ar5iv.labs.arxiv.org/html/2301.12503"
+     "url": "https://ar5iv.labs.arxiv.org/html/2305.11834"
     },
     {
-     "counts_in_low": false,
-     "coverage": "subset",
-     "edge_id": 90,
-     "exposure_type": "audio only",
+     "counts_in_low": true,
+     "coverage": "full",
+     "edge_id": 3,
+     "exposure_type": "audio and labels",
+     "note": null,
+     "quote": "For FSD50k, the audio files in the training split have been used for training Pengi.",
+     "status": "confirmed",
+     "successor": false,
+     "train_split": "fsd50k_train",
+     "url": "https://ar5iv.labs.arxiv.org/html/2305.11834"
+    },
+    {
+     "counts_in_low": true,
+     "coverage": "full",
+     "edge_id": 4,
+     "exposure_type": "audio and captions",
      "note": "Counted on today's AudioCaps lists. LTU downloaded 46,462 train and val clips, fewer than the lists hold, so if the lists have not changed since, this count is an upper bound.",
-     "quote": "For better performance on AudioCaps, we further fine-tune AudioLDM-L-Full on AudioCaps for 0.25 M steps before evaluation.",
-     "status": "partial",
+     "quote": "We use only the training set of each dataset. The datasets and their mapping to a task are the following. Sound Event Classification: AudioSet [ 23 ] , FSD50K [ 22 ] ; Acoustic Scene Classification: CochlScene [ 29 ] ; Speech Emotion and Sentiment Recognition: MSP Podcast [ 40 ] , CMU MOSI [ 62 ] , CMU MOSEI [ 63 ] , MELD [ 48 ] ; Music Analysis: NSynth [ 19 ] , FMA [ 9 ] ; Audio Captioning: AudioCaps [ 32 ] , ClothoV2 [ 15 ]",
+     "status": "confirmed",
      "successor": false,
      "train_split": "audiocaps_train",
-     "url": "https://ar5iv.labs.arxiv.org/html/2301.12503"
+     "url": "https://ar5iv.labs.arxiv.org/html/2305.11834"
+    },
+    {
+     "counts_in_low": true,
+     "coverage": "full",
+     "edge_id": 5,
+     "exposure_type": "audio and captions",
+     "note": null,
+     "quote": "Audio Captioning: AudioCaps [ 32 ] , ClothoV2 [ 15 ]",
+     "status": "confirmed",
+     "successor": false,
+     "train_split": "clotho_dev",
+     "url": "https://ar5iv.labs.arxiv.org/html/2305.11834"
     },
     {
      "counts_in_low": false,
-     "coverage": "subset",
-     "edge_id": 90,
-     "exposure_type": "audio only",
-     "note": "Counted on today's AudioCaps lists. LTU downloaded 46,462 train and val clips, fewer than the lists hold, so if the lists have not changed since, this count is an upper bound.",
-     "quote": "For better performance on AudioCaps, we further fine-tune AudioLDM-L-Full on AudioCaps for 0.25 M steps before evaluation.",
+     "coverage": "full",
+     "edge_id": 6,
+     "exposure_type": "audio and captions",
+     "note": null,
+     "quote": "Auxiliary: WavText5K [ 12 ] , SoundDescs [ 35 ] , MACS [ 42 ] , WavCaps [ 43 ] , FreeSound [ 20 ] and FindSound",
      "status": "partial",
      "successor": false,
-     "train_split": "audiocaps_val",
-     "url": "https://ar5iv.labs.arxiv.org/html/2301.12503"
+     "train_split": "wavcaps_fs",
+     "url": "https://ar5iv.labs.arxiv.org/html/2305.11834"
+    },
+    {
+     "counts_in_low": false,
+     "coverage": "full",
+     "edge_id": 7,
+     "exposure_type": "audio and captions",
+     "note": null,
+     "quote": "Auxiliary: WavText5K [ 12 ] , SoundDescs [ 35 ] , MACS [ 42 ] , WavCaps [ 43 ] , FreeSound [ 20 ] and FindSound",
+     "status": "partial",
+     "successor": false,
+     "train_split": "wavcaps_as",
+     "url": "https://ar5iv.labs.arxiv.org/html/2305.11834"
     }
    ],
-   "name": "AudioLDM-L-Full",
+   "name": "Pengi",
    "not_in_graph": [
     {
      "note": "The model also trained on its own Freesound crawl. A private crawl cannot be matched by ID, so no count includes it.",
@@ -1864,8 +2264,9 @@ window.CROSSTALK = {
      "table_split": "other"
     }
    ],
-   "overlap_statement": "No statement on overlap in the paper",
-   "overlap_url": "https://ar5iv.labs.arxiv.org/html/2301.12503"
+   "overlap_statement": "The downstream datasets of ESC50, US8k, DCASE17 Task4 contain audio files and labels not seen by Pengi during training. We considered these three datasets to constitute a zero-shot setup for Pengi. For FSD50k, the audio files in the training split have been used for training Pengi. Hence, we do not consider this a pure zero-shot setup but nonetheless, report numbers for insights.",
+   "overlap_url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+   "partial": false
   },
   {
    "benchmarks": [
@@ -1873,211 +2274,62 @@ window.CROSSTALK = {
      "benchmark": "audioset_eval",
      "benchmark_size": 20371,
      "cleaned": false,
-     "high": 459,
-     "low": 459,
-     "metrics": [
-      {
-       "caveat": null,
-       "metric": "mAP",
-       "quote": "CAV-MAE | SSL | 36.8 | 18.7 | 40.5 | 45.8 | 25.6 | 50.5 | 59.2 | 46.6 | 65.4",
-       "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
-       "value": 50.5
-      },
-      {
-       "caveat": null,
-       "metric": "mAP",
-       "quote": "CAV-MAE | SSL | 36.8 | 18.7 | 40.5 | 45.8 | 25.6 | 50.5 | 59.2 | 46.6 | 65.4",
-       "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
-       "value": 45.8
-      },
-      {
-       "caveat": null,
-       "metric": "mAP",
-       "quote": "CAV-MAE | SSL | 36.8 | 18.7 | 40.5 | 45.8 | 25.6 | 50.5 | 59.2 | 46.6 | 65.4",
-       "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
-       "value": 40.5
-      },
-      {
-       "caveat": null,
-       "metric": "mAP",
-       "quote": "CAV-MAE | SSL | 36.8 | 18.7 | 40.5 | 45.8 | 25.6 | 50.5 | 59.2 | 46.6 | 65.4",
-       "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
-       "value": 36.8
-      }
-     ],
-     "per_edge": [
-      {
-       "affected": 0,
-       "edge_id": 99,
-       "train_split": "audioset_balanced"
-      },
-      {
-       "affected": 0,
-       "edge_id": 99,
-       "train_split": "audioset_unbalanced"
-      },
-      {
-       "affected": 459,
-       "edge_id": 100,
-       "train_split": "vggsound_train"
-      },
-      {
-       "affected": 0,
-       "edge_id": 101,
-       "train_split": "audioset_balanced"
-      }
-     ]
-    },
-    {
-     "benchmark": "vggsound_test",
-     "benchmark_size": 15446,
-     "cleaned": false,
-     "high": 356,
-     "low": 356,
-     "metrics": [
-      {
-       "caveat": null,
-       "metric": "accuracy",
-       "quote": "Dataset VGGSound AS-2M 65.5 VS 64.2 AS-2M+VS 65.9",
-       "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
-       "value": 65.9
-      },
-      {
-       "caveat": null,
-       "metric": "accuracy",
-       "quote": "CAV-MAE | SSL | 36.8 | 18.7 | 40.5 | 45.8 | 25.6 | 50.5 | 59.2 | 46.6 | 65.4",
-       "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
-       "value": 65.4
-      },
-      {
-       "caveat": null,
-       "metric": "accuracy",
-       "quote": "CAV-MAE | SSL | 36.8 | 18.7 | 40.5 | 45.8 | 25.6 | 50.5 | 59.2 | 46.6 | 65.4",
-       "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
-       "value": 59.2
-      }
-     ],
-     "per_edge": [
-      {
-       "affected": 19,
-       "edge_id": 99,
-       "train_split": "audioset_balanced"
-      },
-      {
-       "affected": 331,
-       "edge_id": 99,
-       "train_split": "audioset_unbalanced"
-      },
-      {
-       "affected": 6,
-       "edge_id": 100,
-       "train_split": "vggsound_train"
-      },
-      {
-       "affected": 19,
-       "edge_id": 101,
-       "train_split": "audioset_balanced"
-      }
-     ]
-    }
-   ],
-   "edges": [
-    {
-     "counts_in_low": true,
-     "coverage": "full",
-     "edge_id": 99,
-     "exposure_type": "self-supervised",
-     "note": "Counted on today's AudioSet lists. Papers that downloaded AudioSet got fewer videos than the lists hold (CAV-MAE: 1,772,023 AudioSet-2M training samples), so if the lists have not changed since, this count is an upper bound.",
-     "quote": "For a fair comparison, all models (except CAV-MAE scale+ ) are pretrained with the same pipeline with a batch size of 48 for 12 epochs on the full AudioSet-2M.",
-     "status": "confirmed",
-     "successor": false,
-     "train_split": "audioset_balanced",
-     "url": "https://ar5iv.labs.arxiv.org/html/2210.07839"
-    },
-    {
-     "counts_in_low": true,
-     "coverage": "full",
-     "edge_id": 99,
-     "exposure_type": "self-supervised",
-     "note": "Counted on today's AudioSet lists. Papers that downloaded AudioSet got fewer videos than the lists hold (CAV-MAE: 1,772,023 AudioSet-2M training samples), so if the lists have not changed since, this count is an upper bound.",
-     "quote": "For a fair comparison, all models (except CAV-MAE scale+ ) are pretrained with the same pipeline with a batch size of 48 for 12 epochs on the full AudioSet-2M.",
-     "status": "confirmed",
-     "successor": false,
-     "train_split": "audioset_unbalanced",
-     "url": "https://ar5iv.labs.arxiv.org/html/2210.07839"
-    },
-    {
-     "counts_in_low": true,
-     "coverage": "full",
-     "edge_id": 100,
-     "exposure_type": "audio and labels",
-     "note": "Counted on today's VGGSound list. The papers used 183,727 training clips, 3 fewer than its 183,730 train rows, so if the list has not changed since, this count is an upper bound.",
-     "quote": "We download 183,727 training and 15,446 test samples. We only use the labels in the fine-tuning stage to make our pretraining pipeline fully self-supervised.",
-     "status": "confirmed",
-     "successor": false,
-     "train_split": "vggsound_train",
-     "url": "https://ar5iv.labs.arxiv.org/html/2210.07839"
-    },
-    {
-     "counts_in_low": true,
-     "coverage": "full",
-     "edge_id": 101,
-     "exposure_type": "audio and labels",
-     "note": "Counted on today's AudioSet lists. Papers that downloaded AudioSet got fewer videos than the lists hold (CAV-MAE: 1,772,023 AudioSet-2M training samples), so if the lists have not changed since, this count is an upper bound.",
-     "quote": "Due to changes in video availability, we downloaded 1,772,023 AudioSet-2M training, 18,691 AudioSet-20K training, and 17,249 evaluation samples, respectively.",
-     "status": "confirmed",
-     "successor": false,
-     "train_split": "audioset_balanced",
-     "url": "https://ar5iv.labs.arxiv.org/html/2210.07839"
-    }
-   ],
-   "name": "CAV-MAE",
-   "not_in_graph": [],
-   "overlap_statement": "No statement on overlap in the paper",
-   "overlap_url": "https://ar5iv.labs.arxiv.org/html/2210.07839"
-  },
-  {
-   "benchmarks": [
-    {
-     "benchmark": "audioset_eval",
-     "benchmark_size": 20371,
-     "cleaned": false,
-     "high": 15867,
+     "high": 0,
      "low": 0,
      "metrics": [
       {
        "caveat": null,
        "metric": "mAP",
-       "quote": "GAMA (ours) 82.6 38.4 52.4 21.5 69.5 52.2 47.8 63.9 99.5 13.8 85.6 19.2 53.9",
-       "url": "https://arxiv.org/pdf/2406.11768",
-       "value": 19.2
+       "quote": "CLAP(ZS) 0.826 0.3024 0.7324 0.3 0.058",
+       "url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
+       "value": 0.058
       }
      ],
      "per_edge": [
       {
        "affected": 0,
-       "edge_id": 109,
+       "edge_id": 33,
+       "train_split": "fsd50k_train"
+      },
+      {
+       "affected": 0,
+       "edge_id": 34,
+       "train_split": "fsd50k_val"
+      },
+      {
+       "affected": 0,
+       "edge_id": 35,
+       "train_split": "clotho_dev"
+      },
+      {
+       "affected": 0,
+       "edge_id": 36,
+       "train_split": "clotho_val"
+      },
+      {
+       "affected": 0,
+       "edge_id": 37,
+       "train_split": "clotho_eval"
+      },
+      {
+       "affected": 0,
+       "edge_id": 38,
+       "train_split": "audiocaps_train"
+      },
+      {
+       "affected": 0,
+       "edge_id": 39,
+       "train_split": "audiocaps_test"
+      },
+      {
+       "affected": 0,
+       "edge_id": 41,
        "train_split": "audioset_balanced"
       },
       {
        "affected": 0,
-       "edge_id": 109,
+       "edge_id": 41,
        "train_split": "audioset_unbalanced"
-      },
-      {
-       "affected": 15867,
-       "edge_id": 110,
-       "train_split": "wavcaps_as"
-      },
-      {
-       "affected": 15867,
-       "edge_id": 111,
-       "train_split": "wavcaps_as"
-      },
-      {
-       "affected": 0,
-       "edge_id": 112,
-       "train_split": "wavcaps_fs"
       }
      ]
     },
@@ -2085,42 +2337,69 @@ window.CROSSTALK = {
      "benchmark": "esc50",
      "benchmark_size": 2000,
      "cleaned": false,
-     "high": 1676,
-     "low": 0,
+     "high": 598,
+     "low": 541,
      "metrics": [
       {
        "caveat": null,
        "metric": "accuracy",
-       "quote": "GAMA (ours) 82.6 38.4 52.4 21.5 69.5 52.2 47.8 63.9 99.5 13.8 85.6 19.2 53.9",
-       "url": "https://arxiv.org/pdf/2406.11768",
-       "value": 82.6
+       "quote": "CLAP (Best) 0.9670 0.5859 0.8796 0.5938 -",
+       "url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
+       "value": 0.967
+      },
+      {
+       "caveat": null,
+       "metric": "accuracy",
+       "quote": "CLAP(ZS) 0.826 0.3024 0.7324 0.3 0.058",
+       "url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
+       "value": 0.826
       }
      ],
      "per_edge": [
       {
+       "affected": 399,
+       "edge_id": 33,
+       "train_split": "fsd50k_train"
+      },
+      {
+       "affected": 60,
+       "edge_id": 34,
+       "train_split": "fsd50k_val"
+      },
+      {
+       "affected": 94,
+       "edge_id": 35,
+       "train_split": "clotho_dev"
+      },
+      {
+       "affected": 27,
+       "edge_id": 36,
+       "train_split": "clotho_val"
+      },
+      {
+       "affected": 34,
+       "edge_id": 37,
+       "train_split": "clotho_eval"
+      },
+      {
        "affected": 0,
-       "edge_id": 109,
+       "edge_id": 38,
+       "train_split": "audiocaps_train"
+      },
+      {
+       "affected": 0,
+       "edge_id": 39,
+       "train_split": "audiocaps_test"
+      },
+      {
+       "affected": 0,
+       "edge_id": 41,
        "train_split": "audioset_balanced"
       },
       {
        "affected": 0,
-       "edge_id": 109,
+       "edge_id": 41,
        "train_split": "audioset_unbalanced"
-      },
-      {
-       "affected": 0,
-       "edge_id": 110,
-       "train_split": "wavcaps_as"
-      },
-      {
-       "affected": 0,
-       "edge_id": 111,
-       "train_split": "wavcaps_as"
-      },
-      {
-       "affected": 1676,
-       "edge_id": 112,
-       "train_split": "wavcaps_fs"
       }
      ]
     },
@@ -2128,155 +2407,264 @@ window.CROSSTALK = {
      "benchmark": "fsd50k_eval",
      "benchmark_size": 10231,
      "cleaned": false,
-     "high": 7755,
-     "low": 0,
+     "high": 201,
+     "low": 201,
      "metrics": [
       {
        "caveat": null,
        "metric": "mAP",
-       "quote": "GAMA (ours) 82.6 38.4 52.4 21.5 69.5 52.2 47.8 63.9 99.5 13.8 85.6 19.2 53.9",
-       "url": "https://arxiv.org/pdf/2406.11768",
-       "value": 47.8
+       "quote": "CLAP (Best) 0.9670 0.5859 0.8796 0.5938 -",
+       "url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
+       "value": 0.5859
+      },
+      {
+       "caveat": null,
+       "metric": "mAP",
+       "quote": "CLAP(ZS) 0.826 0.3024 0.7324 0.3 0.058",
+       "url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
+       "value": 0.3024
       }
      ],
      "per_edge": [
       {
        "affected": 0,
-       "edge_id": 109,
+       "edge_id": 33,
+       "train_split": "fsd50k_train"
+      },
+      {
+       "affected": 0,
+       "edge_id": 34,
+       "train_split": "fsd50k_val"
+      },
+      {
+       "affected": 137,
+       "edge_id": 35,
+       "train_split": "clotho_dev"
+      },
+      {
+       "affected": 31,
+       "edge_id": 36,
+       "train_split": "clotho_val"
+      },
+      {
+       "affected": 33,
+       "edge_id": 37,
+       "train_split": "clotho_eval"
+      },
+      {
+       "affected": 0,
+       "edge_id": 38,
+       "train_split": "audiocaps_train"
+      },
+      {
+       "affected": 0,
+       "edge_id": 39,
+       "train_split": "audiocaps_test"
+      },
+      {
+       "affected": 0,
+       "edge_id": 41,
        "train_split": "audioset_balanced"
       },
       {
        "affected": 0,
-       "edge_id": 109,
+       "edge_id": 41,
        "train_split": "audioset_unbalanced"
-      },
-      {
-       "affected": 0,
-       "edge_id": 110,
-       "train_split": "wavcaps_as"
-      },
-      {
-       "affected": 0,
-       "edge_id": 111,
-       "train_split": "wavcaps_as"
-      },
-      {
-       "affected": 7755,
-       "edge_id": 112,
-       "train_split": "wavcaps_fs"
       }
      ]
     },
     {
-     "benchmark": "vggsound_test",
-     "benchmark_size": 15446,
+     "benchmark": "us8k",
+     "benchmark_size": 8732,
      "cleaned": false,
-     "high": 6018,
-     "low": 0,
+     "high": 1599,
+     "low": 1441,
      "metrics": [
       {
        "caveat": null,
        "metric": "accuracy",
-       "quote": "GAMA (ours) 82.6 38.4 52.4 21.5 69.5 52.2 47.8 63.9 99.5 13.8 85.6 19.2 53.9",
-       "url": "https://arxiv.org/pdf/2406.11768",
-       "value": 52.2
+       "quote": "CLAP (Best) 0.9670 0.5859 0.8796 0.5938 -",
+       "url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
+       "value": 0.8796
+      },
+      {
+       "caveat": null,
+       "metric": "accuracy",
+       "quote": "CLAP(ZS) 0.826 0.3024 0.7324 0.3 0.058",
+       "url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
+       "value": 0.7324
       }
      ],
      "per_edge": [
       {
-       "affected": 19,
-       "edge_id": 109,
-       "train_split": "audioset_balanced"
+       "affected": 697,
+       "edge_id": 33,
+       "train_split": "fsd50k_train"
       },
       {
-       "affected": 331,
-       "edge_id": 109,
-       "train_split": "audioset_unbalanced"
+       "affected": 180,
+       "edge_id": 34,
+       "train_split": "fsd50k_val"
       },
       {
-       "affected": 5743,
-       "edge_id": 110,
-       "train_split": "wavcaps_as"
+       "affected": 411,
+       "edge_id": 35,
+       "train_split": "clotho_dev"
       },
       {
-       "affected": 5743,
-       "edge_id": 111,
-       "train_split": "wavcaps_as"
+       "affected": 150,
+       "edge_id": 36,
+       "train_split": "clotho_val"
+      },
+      {
+       "affected": 209,
+       "edge_id": 37,
+       "train_split": "clotho_eval"
       },
       {
        "affected": 0,
-       "edge_id": 112,
-       "train_split": "wavcaps_fs"
+       "edge_id": 38,
+       "train_split": "audiocaps_train"
+      },
+      {
+       "affected": 0,
+       "edge_id": 39,
+       "train_split": "audiocaps_test"
+      },
+      {
+       "affected": 0,
+       "edge_id": 41,
+       "train_split": "audioset_balanced"
+      },
+      {
+       "affected": 0,
+       "edge_id": 41,
+       "train_split": "audioset_unbalanced"
       }
      ]
     }
    ],
    "edges": [
     {
-     "counts_in_low": false,
-     "coverage": "subset",
-     "edge_id": 109,
-     "exposure_type": "audio and labels",
-     "note": "Counted on today's AudioSet lists. Papers that downloaded AudioSet got fewer videos than the lists hold (CAV-MAE: 1,772,023 AudioSet-2M training samples), so if the lists have not changed since, this count is an upper bound.",
-     "quote": "Fine-tuning. We fine-tune GAMA on the OpenAQA training set released by Gong et al. (2024) .",
-     "status": "confirmed",
-     "successor": false,
-     "train_split": "audioset_balanced",
-     "url": "https://arxiv.org/html/2406.11768"
-    },
-    {
-     "counts_in_low": false,
-     "coverage": "subset",
-     "edge_id": 109,
-     "exposure_type": "audio and labels",
-     "note": "Counted on today's AudioSet lists. Papers that downloaded AudioSet got fewer videos than the lists hold (CAV-MAE: 1,772,023 AudioSet-2M training samples), so if the lists have not changed since, this count is an upper bound.",
-     "quote": "Fine-tuning. We fine-tune GAMA on the OpenAQA training set released by Gong et al. (2024) .",
-     "status": "confirmed",
-     "successor": false,
-     "train_split": "audioset_unbalanced",
-     "url": "https://arxiv.org/html/2406.11768"
-    },
-    {
-     "counts_in_low": false,
-     "coverage": "subset",
-     "edge_id": 110,
+     "counts_in_low": true,
+     "coverage": "full",
+     "edge_id": 33,
      "exposure_type": "audio and captions",
      "note": null,
-     "quote": "AudioSet Strong (CompA Version) Ghosh et al. (2024b) 5 5 5 https://zenodo.org/records/5114771 108311",
-     "status": "partial",
+     "quote": "We extracted 36,796 pairs from FSD50k [ 19 ] , 29,646 pairs from ClothoV2 [ 20 ] , 44,292 from AudioCaps [ 21 ] , 17,276 pairs from MACS [ 22 ] .",
+     "status": "confirmed",
      "successor": false,
-     "train_split": "wavcaps_as",
-     "url": "https://arxiv.org/html/2406.11768"
-    },
-    {
-     "counts_in_low": false,
-     "coverage": "subset",
-     "edge_id": 111,
-     "exposure_type": "audio and captions",
-     "note": null,
-     "quote": "AudioSet-Strong | 62613 | 200234 | Total | 62613 | 200234 | Table 5: The statistics of the CompA-R dataset.",
-     "status": "partial",
-     "successor": false,
-     "train_split": "wavcaps_as",
-     "url": "https://arxiv.org/html/2406.11768"
+     "train_split": "fsd50k_train",
+     "url": "https://ar5iv.labs.arxiv.org/html/2206.04769"
     },
     {
      "counts_in_low": false,
      "coverage": "full",
-     "edge_id": 112,
+     "edge_id": 34,
      "exposure_type": "audio and captions",
      "note": null,
-     "quote": "Audio Set Gemmeke et al. (2017) 2 2 2 https://huggingface.co/datasets/cvssp/WavCaps 1591364 Free Sound ( Fonseca et al., 2022 ) 3 3 3 https://www.robots.ox.ac.uk/ vgg/data/vggsound/ 259020",
+     "quote": "We used the  36k clips from training and validation.",
+     "status": "unclear",
+     "successor": false,
+     "train_split": "fsd50k_val",
+     "url": "https://ar5iv.labs.arxiv.org/html/2206.04769"
+    },
+    {
+     "counts_in_low": true,
+     "coverage": "full",
+     "edge_id": 35,
+     "exposure_type": "audio and captions",
+     "note": null,
+     "quote": "ClothoV2 | 29,646 | 5,929 | 29,646",
+     "status": "confirmed",
+     "successor": false,
+     "train_split": "clotho_dev",
+     "url": "https://ar5iv.labs.arxiv.org/html/2206.04769"
+    },
+    {
+     "counts_in_low": true,
+     "coverage": "full",
+     "edge_id": 36,
+     "exposure_type": "audio and captions",
+     "note": null,
+     "quote": "ClothoV2 | 29,646 | 5,929 | 29,646",
+     "status": "confirmed",
+     "successor": false,
+     "train_split": "clotho_val",
+     "url": "https://ar5iv.labs.arxiv.org/html/2206.04769"
+    },
+    {
+     "counts_in_low": true,
+     "coverage": "full",
+     "edge_id": 37,
+     "exposure_type": "audio and captions",
+     "note": null,
+     "quote": "Unlike the authors, we did not include the test set of AudioCaps and Clotho, so the number of pairs was 119k instead of 128k.",
+     "status": "confirmed",
+     "successor": true,
+     "train_split": "clotho_eval",
+     "url": "https://arxiv.org/html/2309.05767"
+    },
+    {
+     "counts_in_low": false,
+     "coverage": "full",
+     "edge_id": 38,
+     "exposure_type": "audio and captions",
+     "note": "Counted on today's AudioCaps lists. LTU downloaded 46,462 train and val clips, fewer than the lists hold, so if the lists have not changed since, this count is an upper bound.",
+     "quote": "We extracted 36,796 pairs from FSD50k [ 19 ] , 29,646 pairs from ClothoV2 [ 20 ] , 44,292 from AudioCaps [ 21 ] , 17,276 pairs from MACS [ 22 ] .",
      "status": "partial",
      "successor": false,
-     "train_split": "wavcaps_fs",
-     "url": "https://arxiv.org/html/2406.11768"
+     "train_split": "audiocaps_train",
+     "url": "https://ar5iv.labs.arxiv.org/html/2206.04769"
+    },
+    {
+     "counts_in_low": false,
+     "coverage": "full",
+     "edge_id": 39,
+     "exposure_type": "audio and captions",
+     "note": "Counted on today's AudioCaps lists. LTU downloaded 46,462 train and val clips, fewer than the lists hold, so if the lists have not changed since, this count is an upper bound.",
+     "quote": "Unlike the authors, we did not include the test set of AudioCaps and Clotho, so the number of pairs was 119k instead of 128k.",
+     "status": "partial",
+     "successor": true,
+     "train_split": "audiocaps_test",
+     "url": "https://arxiv.org/html/2309.05767"
+    },
+    {
+     "counts_in_low": false,
+     "coverage": "subset",
+     "edge_id": 41,
+     "exposure_type": "audio and labels",
+     "note": "Counted on today's AudioSet lists. Papers that downloaded AudioSet got fewer videos than the lists hold (CAV-MAE: 1,772,023 AudioSet-2M training samples), so if the lists have not changed since, this count is an upper bound.",
+     "quote": "The model has 80.8 million parameters, an embedding size of 2048, and was pretrained with  2M audio clips from AudioSet.",
+     "status": "partial",
+     "successor": false,
+     "train_split": "audioset_balanced",
+     "url": "https://ar5iv.labs.arxiv.org/html/2206.04769"
+    },
+    {
+     "counts_in_low": false,
+     "coverage": "subset",
+     "edge_id": 41,
+     "exposure_type": "audio and labels",
+     "note": "Counted on today's AudioSet lists. Papers that downloaded AudioSet got fewer videos than the lists hold (CAV-MAE: 1,772,023 AudioSet-2M training samples), so if the lists have not changed since, this count is an upper bound.",
+     "quote": "The model has 80.8 million parameters, an embedding size of 2048, and was pretrained with  2M audio clips from AudioSet.",
+     "status": "partial",
+     "successor": false,
+     "train_split": "audioset_unbalanced",
+     "url": "https://ar5iv.labs.arxiv.org/html/2206.04769"
     }
    ],
-   "name": "GAMA",
-   "not_in_graph": [],
+   "name": "Microsoft CLAP 2022",
+   "not_in_graph": [
+    {
+     "note": "The model also trained on data the graph does not hold, so no count includes it.",
+     "reason": "not in the graph",
+     "table_split": "other"
+    }
+   ],
    "overlap_statement": "No statement on overlap in the paper",
-   "overlap_url": "https://arxiv.org/html/2406.11768"
+   "overlap_url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
+   "partial": false
   },
   {
    "benchmarks": [
@@ -3072,7 +3460,151 @@ window.CROSSTALK = {
     }
    ],
    "overlap_statement": "For all these datasets, we only include data marked as training and validation samples and exclude any data marked as test or evaluation.",
-   "overlap_url": "https://arxiv.org/html/2305.10790"
+   "overlap_url": "https://arxiv.org/html/2305.10790",
+   "partial": false
+  },
+  {
+   "benchmarks": [
+    {
+     "benchmark": "audiocaps_test",
+     "benchmark_size": 975,
+     "cleaned": false,
+     "high": 975,
+     "low": 0,
+     "metrics": [
+      {
+       "caveat": null,
+       "metric": "FAD",
+       "quote": "AudioLDM-L-Full | ✗ | ✓ | 739 M | 8886 | 23.31 | 8.13 | 1.59 | 1.96 | 65.91 | 65.97",
+       "url": "https://ar5iv.labs.arxiv.org/html/2301.12503",
+       "value": 1.96
+      },
+      {
+       "caveat": null,
+       "metric": "FD",
+       "quote": "AudioLDM-L-Full | ✗ | ✓ | 739 M | 8886 | 23.31 | 8.13 | 1.59 | 1.96 | 65.91 | 65.97",
+       "url": "https://ar5iv.labs.arxiv.org/html/2301.12503",
+       "value": 23.31
+      },
+      {
+       "caveat": null,
+       "metric": "IS",
+       "quote": "AudioLDM-L-Full | ✗ | ✓ | 739 M | 8886 | 23.31 | 8.13 | 1.59 | 1.96 | 65.91 | 65.97",
+       "url": "https://ar5iv.labs.arxiv.org/html/2301.12503",
+       "value": 8.13
+      },
+      {
+       "caveat": null,
+       "metric": "KL",
+       "quote": "AudioLDM-L-Full | ✗ | ✓ | 739 M | 8886 | 23.31 | 8.13 | 1.59 | 1.96 | 65.91 | 65.97",
+       "url": "https://ar5iv.labs.arxiv.org/html/2301.12503",
+       "value": 1.59
+      },
+      {
+       "caveat": null,
+       "metric": "OVL (subjective)",
+       "quote": "AudioLDM-L-Full | ✗ | ✓ | 739 M | 8886 | 23.31 | 8.13 | 1.59 | 1.96 | 65.91 | 65.97",
+       "url": "https://ar5iv.labs.arxiv.org/html/2301.12503",
+       "value": 65.91
+      },
+      {
+       "caveat": null,
+       "metric": "REL (subjective)",
+       "quote": "AudioLDM-L-Full | ✗ | ✓ | 739 M | 8886 | 23.31 | 8.13 | 1.59 | 1.96 | 65.91 | 65.97",
+       "url": "https://ar5iv.labs.arxiv.org/html/2301.12503",
+       "value": 65.97
+      }
+     ],
+     "per_edge": [
+      {
+       "affected": 0,
+       "edge_id": 89,
+       "train_split": "audioset_balanced"
+      },
+      {
+       "affected": 975,
+       "edge_id": 89,
+       "train_split": "audioset_unbalanced"
+      },
+      {
+       "affected": 0,
+       "edge_id": 90,
+       "train_split": "audiocaps_train"
+      },
+      {
+       "affected": 0,
+       "edge_id": 90,
+       "train_split": "audiocaps_val"
+      }
+     ]
+    }
+   ],
+   "edges": [
+    {
+     "counts_in_low": false,
+     "coverage": "subset",
+     "edge_id": 89,
+     "exposure_type": "audio only",
+     "note": "Counted on today's AudioSet lists. Papers that downloaded AudioSet got fewer videos than the lists hold (CAV-MAE: 1,772,023 AudioSet-2M training samples), so if the lists have not changed since, this count is an upper bound.",
+     "quote": "Training dataset The datasets we used in this paper includes AudioSet (AS) (Gemmeke et al., 2017 ) , AudioCaps (AC) (Kim et al., 2019 ) , Freesound (FS)",
+     "status": "partial",
+     "successor": false,
+     "train_split": "audioset_balanced",
+     "url": "https://ar5iv.labs.arxiv.org/html/2301.12503"
+    },
+    {
+     "counts_in_low": false,
+     "coverage": "subset",
+     "edge_id": 89,
+     "exposure_type": "audio only",
+     "note": "Counted on today's AudioSet lists. Papers that downloaded AudioSet got fewer videos than the lists hold (CAV-MAE: 1,772,023 AudioSet-2M training samples), so if the lists have not changed since, this count is an upper bound.",
+     "quote": "Training dataset The datasets we used in this paper includes AudioSet (AS) (Gemmeke et al., 2017 ) , AudioCaps (AC) (Kim et al., 2019 ) , Freesound (FS)",
+     "status": "partial",
+     "successor": false,
+     "train_split": "audioset_unbalanced",
+     "url": "https://ar5iv.labs.arxiv.org/html/2301.12503"
+    },
+    {
+     "counts_in_low": false,
+     "coverage": "subset",
+     "edge_id": 90,
+     "exposure_type": "audio only",
+     "note": "Counted on today's AudioCaps lists. LTU downloaded 46,462 train and val clips, fewer than the lists hold, so if the lists have not changed since, this count is an upper bound.",
+     "quote": "For better performance on AudioCaps, we further fine-tune AudioLDM-L-Full on AudioCaps for 0.25 M steps before evaluation.",
+     "status": "partial",
+     "successor": false,
+     "train_split": "audiocaps_train",
+     "url": "https://ar5iv.labs.arxiv.org/html/2301.12503"
+    },
+    {
+     "counts_in_low": false,
+     "coverage": "subset",
+     "edge_id": 90,
+     "exposure_type": "audio only",
+     "note": "Counted on today's AudioCaps lists. LTU downloaded 46,462 train and val clips, fewer than the lists hold, so if the lists have not changed since, this count is an upper bound.",
+     "quote": "For better performance on AudioCaps, we further fine-tune AudioLDM-L-Full on AudioCaps for 0.25 M steps before evaluation.",
+     "status": "partial",
+     "successor": false,
+     "train_split": "audiocaps_val",
+     "url": "https://ar5iv.labs.arxiv.org/html/2301.12503"
+    }
+   ],
+   "name": "AudioLDM-L-Full",
+   "not_in_graph": [
+    {
+     "note": "The model also trained on its own Freesound crawl. A private crawl cannot be matched by ID, so no count includes it.",
+     "reason": "private crawl",
+     "table_split": "freesound_unstated"
+    },
+    {
+     "note": "The model also trained on data the graph does not hold, so no count includes it.",
+     "reason": "not in the graph",
+     "table_split": "other"
+    }
+   ],
+   "overlap_statement": "No statement on overlap in the paper",
+   "overlap_url": "https://ar5iv.labs.arxiv.org/html/2301.12503",
+   "partial": false
   },
   {
    "benchmarks": [
@@ -3080,272 +3612,110 @@ window.CROSSTALK = {
      "benchmark": "audioset_eval",
      "benchmark_size": 20371,
      "cleaned": false,
-     "high": 0,
-     "low": 0,
+     "high": 459,
+     "low": 459,
      "metrics": [
       {
        "caveat": null,
        "metric": "mAP",
-       "quote": "CLAP(ZS) 0.826 0.3024 0.7324 0.3 0.058",
-       "url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
-       "value": 0.058
-      }
-     ],
-     "per_edge": [
-      {
-       "affected": 0,
-       "edge_id": 33,
-       "train_split": "fsd50k_train"
-      },
-      {
-       "affected": 0,
-       "edge_id": 34,
-       "train_split": "fsd50k_val"
-      },
-      {
-       "affected": 0,
-       "edge_id": 35,
-       "train_split": "clotho_dev"
-      },
-      {
-       "affected": 0,
-       "edge_id": 36,
-       "train_split": "clotho_val"
-      },
-      {
-       "affected": 0,
-       "edge_id": 37,
-       "train_split": "clotho_eval"
-      },
-      {
-       "affected": 0,
-       "edge_id": 38,
-       "train_split": "audiocaps_train"
-      },
-      {
-       "affected": 0,
-       "edge_id": 39,
-       "train_split": "audiocaps_test"
-      },
-      {
-       "affected": 0,
-       "edge_id": 41,
-       "train_split": "audioset_balanced"
-      },
-      {
-       "affected": 0,
-       "edge_id": 41,
-       "train_split": "audioset_unbalanced"
-      }
-     ]
-    },
-    {
-     "benchmark": "esc50",
-     "benchmark_size": 2000,
-     "cleaned": false,
-     "high": 598,
-     "low": 541,
-     "metrics": [
-      {
-       "caveat": null,
-       "metric": "accuracy",
-       "quote": "CLAP (Best) 0.9670 0.5859 0.8796 0.5938 -",
-       "url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
-       "value": 0.967
-      },
-      {
-       "caveat": null,
-       "metric": "accuracy",
-       "quote": "CLAP(ZS) 0.826 0.3024 0.7324 0.3 0.058",
-       "url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
-       "value": 0.826
-      }
-     ],
-     "per_edge": [
-      {
-       "affected": 399,
-       "edge_id": 33,
-       "train_split": "fsd50k_train"
-      },
-      {
-       "affected": 60,
-       "edge_id": 34,
-       "train_split": "fsd50k_val"
-      },
-      {
-       "affected": 94,
-       "edge_id": 35,
-       "train_split": "clotho_dev"
-      },
-      {
-       "affected": 27,
-       "edge_id": 36,
-       "train_split": "clotho_val"
-      },
-      {
-       "affected": 34,
-       "edge_id": 37,
-       "train_split": "clotho_eval"
-      },
-      {
-       "affected": 0,
-       "edge_id": 38,
-       "train_split": "audiocaps_train"
-      },
-      {
-       "affected": 0,
-       "edge_id": 39,
-       "train_split": "audiocaps_test"
-      },
-      {
-       "affected": 0,
-       "edge_id": 41,
-       "train_split": "audioset_balanced"
-      },
-      {
-       "affected": 0,
-       "edge_id": 41,
-       "train_split": "audioset_unbalanced"
-      }
-     ]
-    },
-    {
-     "benchmark": "fsd50k_eval",
-     "benchmark_size": 10231,
-     "cleaned": false,
-     "high": 201,
-     "low": 201,
-     "metrics": [
-      {
-       "caveat": null,
-       "metric": "mAP",
-       "quote": "CLAP (Best) 0.9670 0.5859 0.8796 0.5938 -",
-       "url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
-       "value": 0.5859
+       "quote": "CAV-MAE | SSL | 36.8 | 18.7 | 40.5 | 45.8 | 25.6 | 50.5 | 59.2 | 46.6 | 65.4",
+       "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
+       "value": 50.5
       },
       {
        "caveat": null,
        "metric": "mAP",
-       "quote": "CLAP(ZS) 0.826 0.3024 0.7324 0.3 0.058",
-       "url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
-       "value": 0.3024
+       "quote": "CAV-MAE | SSL | 36.8 | 18.7 | 40.5 | 45.8 | 25.6 | 50.5 | 59.2 | 46.6 | 65.4",
+       "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
+       "value": 45.8
+      },
+      {
+       "caveat": null,
+       "metric": "mAP",
+       "quote": "CAV-MAE | SSL | 36.8 | 18.7 | 40.5 | 45.8 | 25.6 | 50.5 | 59.2 | 46.6 | 65.4",
+       "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
+       "value": 40.5
+      },
+      {
+       "caveat": null,
+       "metric": "mAP",
+       "quote": "CAV-MAE | SSL | 36.8 | 18.7 | 40.5 | 45.8 | 25.6 | 50.5 | 59.2 | 46.6 | 65.4",
+       "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
+       "value": 36.8
       }
      ],
      "per_edge": [
       {
        "affected": 0,
-       "edge_id": 33,
-       "train_split": "fsd50k_train"
-      },
-      {
-       "affected": 0,
-       "edge_id": 34,
-       "train_split": "fsd50k_val"
-      },
-      {
-       "affected": 137,
-       "edge_id": 35,
-       "train_split": "clotho_dev"
-      },
-      {
-       "affected": 31,
-       "edge_id": 36,
-       "train_split": "clotho_val"
-      },
-      {
-       "affected": 33,
-       "edge_id": 37,
-       "train_split": "clotho_eval"
-      },
-      {
-       "affected": 0,
-       "edge_id": 38,
-       "train_split": "audiocaps_train"
-      },
-      {
-       "affected": 0,
-       "edge_id": 39,
-       "train_split": "audiocaps_test"
-      },
-      {
-       "affected": 0,
-       "edge_id": 41,
+       "edge_id": 99,
        "train_split": "audioset_balanced"
       },
       {
        "affected": 0,
-       "edge_id": 41,
+       "edge_id": 99,
        "train_split": "audioset_unbalanced"
+      },
+      {
+       "affected": 459,
+       "edge_id": 100,
+       "train_split": "vggsound_train"
+      },
+      {
+       "affected": 0,
+       "edge_id": 101,
+       "train_split": "audioset_balanced"
       }
      ]
     },
     {
-     "benchmark": "us8k",
-     "benchmark_size": 8732,
+     "benchmark": "vggsound_test",
+     "benchmark_size": 15446,
      "cleaned": false,
-     "high": 1599,
-     "low": 1441,
+     "high": 356,
+     "low": 356,
      "metrics": [
       {
        "caveat": null,
        "metric": "accuracy",
-       "quote": "CLAP (Best) 0.9670 0.5859 0.8796 0.5938 -",
-       "url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
-       "value": 0.8796
+       "quote": "Dataset VGGSound AS-2M 65.5 VS 64.2 AS-2M+VS 65.9",
+       "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
+       "value": 65.9
       },
       {
        "caveat": null,
        "metric": "accuracy",
-       "quote": "CLAP(ZS) 0.826 0.3024 0.7324 0.3 0.058",
-       "url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
-       "value": 0.7324
+       "quote": "CAV-MAE | SSL | 36.8 | 18.7 | 40.5 | 45.8 | 25.6 | 50.5 | 59.2 | 46.6 | 65.4",
+       "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
+       "value": 65.4
+      },
+      {
+       "caveat": null,
+       "metric": "accuracy",
+       "quote": "CAV-MAE | SSL | 36.8 | 18.7 | 40.5 | 45.8 | 25.6 | 50.5 | 59.2 | 46.6 | 65.4",
+       "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
+       "value": 59.2
       }
      ],
      "per_edge": [
       {
-       "affected": 697,
-       "edge_id": 33,
-       "train_split": "fsd50k_train"
-      },
-      {
-       "affected": 180,
-       "edge_id": 34,
-       "train_split": "fsd50k_val"
-      },
-      {
-       "affected": 411,
-       "edge_id": 35,
-       "train_split": "clotho_dev"
-      },
-      {
-       "affected": 150,
-       "edge_id": 36,
-       "train_split": "clotho_val"
-      },
-      {
-       "affected": 209,
-       "edge_id": 37,
-       "train_split": "clotho_eval"
-      },
-      {
-       "affected": 0,
-       "edge_id": 38,
-       "train_split": "audiocaps_train"
-      },
-      {
-       "affected": 0,
-       "edge_id": 39,
-       "train_split": "audiocaps_test"
-      },
-      {
-       "affected": 0,
-       "edge_id": 41,
+       "affected": 19,
+       "edge_id": 99,
        "train_split": "audioset_balanced"
       },
       {
-       "affected": 0,
-       "edge_id": 41,
+       "affected": 331,
+       "edge_id": 99,
        "train_split": "audioset_unbalanced"
+      },
+      {
+       "affected": 6,
+       "edge_id": 100,
+       "train_split": "vggsound_train"
+      },
+      {
+       "affected": 19,
+       "edge_id": 101,
+       "train_split": "audioset_balanced"
       }
      ]
     }
@@ -3354,122 +3724,57 @@ window.CROSSTALK = {
     {
      "counts_in_low": true,
      "coverage": "full",
-     "edge_id": 33,
-     "exposure_type": "audio and captions",
-     "note": null,
-     "quote": "We extracted 36,796 pairs from FSD50k [ 19 ] , 29,646 pairs from ClothoV2 [ 20 ] , 44,292 from AudioCaps [ 21 ] , 17,276 pairs from MACS [ 22 ] .",
-     "status": "confirmed",
-     "successor": false,
-     "train_split": "fsd50k_train",
-     "url": "https://ar5iv.labs.arxiv.org/html/2206.04769"
-    },
-    {
-     "counts_in_low": false,
-     "coverage": "full",
-     "edge_id": 34,
-     "exposure_type": "audio and captions",
-     "note": null,
-     "quote": "We used the  36k clips from training and validation.",
-     "status": "unclear",
-     "successor": false,
-     "train_split": "fsd50k_val",
-     "url": "https://ar5iv.labs.arxiv.org/html/2206.04769"
-    },
-    {
-     "counts_in_low": true,
-     "coverage": "full",
-     "edge_id": 35,
-     "exposure_type": "audio and captions",
-     "note": null,
-     "quote": "ClothoV2 | 29,646 | 5,929 | 29,646",
-     "status": "confirmed",
-     "successor": false,
-     "train_split": "clotho_dev",
-     "url": "https://ar5iv.labs.arxiv.org/html/2206.04769"
-    },
-    {
-     "counts_in_low": true,
-     "coverage": "full",
-     "edge_id": 36,
-     "exposure_type": "audio and captions",
-     "note": null,
-     "quote": "ClothoV2 | 29,646 | 5,929 | 29,646",
-     "status": "confirmed",
-     "successor": false,
-     "train_split": "clotho_val",
-     "url": "https://ar5iv.labs.arxiv.org/html/2206.04769"
-    },
-    {
-     "counts_in_low": true,
-     "coverage": "full",
-     "edge_id": 37,
-     "exposure_type": "audio and captions",
-     "note": null,
-     "quote": "Unlike the authors, we did not include the test set of AudioCaps and Clotho, so the number of pairs was 119k instead of 128k.",
-     "status": "confirmed",
-     "successor": true,
-     "train_split": "clotho_eval",
-     "url": "https://arxiv.org/html/2309.05767"
-    },
-    {
-     "counts_in_low": false,
-     "coverage": "full",
-     "edge_id": 38,
-     "exposure_type": "audio and captions",
-     "note": "Counted on today's AudioCaps lists. LTU downloaded 46,462 train and val clips, fewer than the lists hold, so if the lists have not changed since, this count is an upper bound.",
-     "quote": "We extracted 36,796 pairs from FSD50k [ 19 ] , 29,646 pairs from ClothoV2 [ 20 ] , 44,292 from AudioCaps [ 21 ] , 17,276 pairs from MACS [ 22 ] .",
-     "status": "partial",
-     "successor": false,
-     "train_split": "audiocaps_train",
-     "url": "https://ar5iv.labs.arxiv.org/html/2206.04769"
-    },
-    {
-     "counts_in_low": false,
-     "coverage": "full",
-     "edge_id": 39,
-     "exposure_type": "audio and captions",
-     "note": "Counted on today's AudioCaps lists. LTU downloaded 46,462 train and val clips, fewer than the lists hold, so if the lists have not changed since, this count is an upper bound.",
-     "quote": "Unlike the authors, we did not include the test set of AudioCaps and Clotho, so the number of pairs was 119k instead of 128k.",
-     "status": "partial",
-     "successor": true,
-     "train_split": "audiocaps_test",
-     "url": "https://arxiv.org/html/2309.05767"
-    },
-    {
-     "counts_in_low": false,
-     "coverage": "subset",
-     "edge_id": 41,
-     "exposure_type": "audio and labels",
+     "edge_id": 99,
+     "exposure_type": "self-supervised",
      "note": "Counted on today's AudioSet lists. Papers that downloaded AudioSet got fewer videos than the lists hold (CAV-MAE: 1,772,023 AudioSet-2M training samples), so if the lists have not changed since, this count is an upper bound.",
-     "quote": "The model has 80.8 million parameters, an embedding size of 2048, and was pretrained with  2M audio clips from AudioSet.",
-     "status": "partial",
+     "quote": "For a fair comparison, all models (except CAV-MAE scale+ ) are pretrained with the same pipeline with a batch size of 48 for 12 epochs on the full AudioSet-2M.",
+     "status": "confirmed",
      "successor": false,
      "train_split": "audioset_balanced",
-     "url": "https://ar5iv.labs.arxiv.org/html/2206.04769"
+     "url": "https://ar5iv.labs.arxiv.org/html/2210.07839"
     },
     {
-     "counts_in_low": false,
-     "coverage": "subset",
-     "edge_id": 41,
-     "exposure_type": "audio and labels",
+     "counts_in_low": true,
+     "coverage": "full",
+     "edge_id": 99,
+     "exposure_type": "self-supervised",
      "note": "Counted on today's AudioSet lists. Papers that downloaded AudioSet got fewer videos than the lists hold (CAV-MAE: 1,772,023 AudioSet-2M training samples), so if the lists have not changed since, this count is an upper bound.",
-     "quote": "The model has 80.8 million parameters, an embedding size of 2048, and was pretrained with  2M audio clips from AudioSet.",
-     "status": "partial",
+     "quote": "For a fair comparison, all models (except CAV-MAE scale+ ) are pretrained with the same pipeline with a batch size of 48 for 12 epochs on the full AudioSet-2M.",
+     "status": "confirmed",
      "successor": false,
      "train_split": "audioset_unbalanced",
-     "url": "https://ar5iv.labs.arxiv.org/html/2206.04769"
-    }
-   ],
-   "name": "Microsoft CLAP 2022",
-   "not_in_graph": [
+     "url": "https://ar5iv.labs.arxiv.org/html/2210.07839"
+    },
     {
-     "note": "The model also trained on data the graph does not hold, so no count includes it.",
-     "reason": "not in the graph",
-     "table_split": "other"
+     "counts_in_low": true,
+     "coverage": "full",
+     "edge_id": 100,
+     "exposure_type": "audio and labels",
+     "note": "Counted on today's VGGSound list. The papers used 183,727 training clips, 3 fewer than its 183,730 train rows, so if the list has not changed since, this count is an upper bound.",
+     "quote": "We download 183,727 training and 15,446 test samples. We only use the labels in the fine-tuning stage to make our pretraining pipeline fully self-supervised.",
+     "status": "confirmed",
+     "successor": false,
+     "train_split": "vggsound_train",
+     "url": "https://ar5iv.labs.arxiv.org/html/2210.07839"
+    },
+    {
+     "counts_in_low": true,
+     "coverage": "full",
+     "edge_id": 101,
+     "exposure_type": "audio and labels",
+     "note": "Counted on today's AudioSet lists. Papers that downloaded AudioSet got fewer videos than the lists hold (CAV-MAE: 1,772,023 AudioSet-2M training samples), so if the lists have not changed since, this count is an upper bound.",
+     "quote": "Due to changes in video availability, we downloaded 1,772,023 AudioSet-2M training, 18,691 AudioSet-20K training, and 17,249 evaluation samples, respectively.",
+     "status": "confirmed",
+     "successor": false,
+     "train_split": "audioset_balanced",
+     "url": "https://ar5iv.labs.arxiv.org/html/2210.07839"
     }
    ],
+   "name": "CAV-MAE",
+   "not_in_graph": [],
    "overlap_statement": "No statement on overlap in the paper",
-   "overlap_url": "https://ar5iv.labs.arxiv.org/html/2206.04769"
+   "overlap_url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
+   "partial": false
   },
   {
    "benchmarks": [
@@ -4069,98 +4374,11 @@ window.CROSSTALK = {
     }
    ],
    "overlap_statement": "Unlike the authors, we did not include the test set of AudioCaps and Clotho, so the number of pairs was 119k instead of 128k.",
-   "overlap_url": "https://arxiv.org/html/2309.05767"
+   "overlap_url": "https://arxiv.org/html/2309.05767",
+   "partial": true
   },
   {
    "benchmarks": [
-    {
-     "benchmark": "audiocaps_test",
-     "benchmark_size": 975,
-     "cleaned": false,
-     "high": 975,
-     "low": 975,
-     "metrics": [
-      {
-       "caveat": null,
-       "metric": "CIDEr",
-       "quote": "Pengi | AudioCaps | 0.691 | 0.419 | 0.371 | 0.253 | 0.232 | 0.482 | 0.752 | 0.182 | 0.467",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.752
-      },
-      {
-       "caveat": null,
-       "metric": "R@1",
-       "quote": "AudioCaps Ret. (A2T) | - | 0.1819 | 0.1771",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.1819
-      },
-      {
-       "caveat": null,
-       "metric": "R@1",
-       "quote": "AudioCaps Ret. (T2A) | - | 0.1771 | 0.1407",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.1771
-      },
-      {
-       "caveat": null,
-       "metric": "SPICE",
-       "quote": "Pengi | AudioCaps | 0.691 | 0.419 | 0.371 | 0.253 | 0.232 | 0.482 | 0.752 | 0.182 | 0.467",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.182
-      },
-      {
-       "caveat": null,
-       "metric": "SPIDEr",
-       "quote": "Pengi | AudioCaps | 0.691 | 0.419 | 0.371 | 0.253 | 0.232 | 0.482 | 0.752 | 0.182 | 0.467",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.467
-      },
-      {
-       "caveat": null,
-       "metric": "SPIDEr",
-       "quote": "Pengi | 0.4667 | 0.2709 | 0.6453 | 0.9195 | 0.4676 | 0.7185 | 0.338",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.4667
-      }
-     ],
-     "per_edge": [
-      {
-       "affected": 0,
-       "edge_id": 2,
-       "train_split": "audioset_balanced"
-      },
-      {
-       "affected": 975,
-       "edge_id": 2,
-       "train_split": "audioset_unbalanced"
-      },
-      {
-       "affected": 0,
-       "edge_id": 3,
-       "train_split": "fsd50k_train"
-      },
-      {
-       "affected": 0,
-       "edge_id": 4,
-       "train_split": "audiocaps_train"
-      },
-      {
-       "affected": 0,
-       "edge_id": 5,
-       "train_split": "clotho_dev"
-      },
-      {
-       "affected": 0,
-       "edge_id": 6,
-       "train_split": "wavcaps_fs"
-      },
-      {
-       "affected": 173,
-       "edge_id": 7,
-       "train_split": "wavcaps_as"
-      }
-     ]
-    },
     {
      "benchmark": "audioset_eval",
      "benchmark_size": 20371,
@@ -4171,134 +4389,36 @@ window.CROSSTALK = {
       {
        "caveat": null,
        "metric": "mAP",
-       "quote": "AudioSet | - | 0.1216 | 0.1230 | 0.1635",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.123
+       "quote": "GAMA (ours) 82.6 38.4 52.4 21.5 69.5 52.2 47.8 63.9 99.5 13.8 85.6 19.2 53.9",
+       "url": "https://arxiv.org/pdf/2406.11768",
+       "value": 19.2
       }
      ],
      "per_edge": [
       {
        "affected": 0,
-       "edge_id": 2,
+       "edge_id": 109,
        "train_split": "audioset_balanced"
       },
       {
        "affected": 0,
-       "edge_id": 2,
+       "edge_id": 109,
        "train_split": "audioset_unbalanced"
-      },
-      {
-       "affected": 0,
-       "edge_id": 3,
-       "train_split": "fsd50k_train"
-      },
-      {
-       "affected": 0,
-       "edge_id": 4,
-       "train_split": "audiocaps_train"
-      },
-      {
-       "affected": 0,
-       "edge_id": 5,
-       "train_split": "clotho_dev"
-      },
-      {
-       "affected": 0,
-       "edge_id": 6,
-       "train_split": "wavcaps_fs"
       },
       {
        "affected": 15867,
-       "edge_id": 7,
+       "edge_id": 110,
        "train_split": "wavcaps_as"
-      }
-     ]
-    },
-    {
-     "benchmark": "clotho_eval",
-     "benchmark_size": 1045,
-     "cleaned": false,
-     "high": 922,
-     "low": 55,
-     "metrics": [
-      {
-       "caveat": null,
-       "metric": "CIDEr",
-       "quote": "Pengi | Clotho | 0.57 | 0.369 | 0.242 | 0.15 | 0.172 | 0.375 | 0.416 | 0.126 | 0.271",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.416
       },
       {
-       "caveat": null,
-       "metric": "R@1",
-       "quote": "Clotho Ret. (A2T) | - | 0.1148",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.1148
-      },
-      {
-       "caveat": null,
-       "metric": "R@1",
-       "quote": "Clotho Ret. (T2A) | - | 0.0938",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.0938
-      },
-      {
-       "caveat": null,
-       "metric": "SPICE",
-       "quote": "Pengi | Clotho | 0.57 | 0.369 | 0.242 | 0.15 | 0.172 | 0.375 | 0.416 | 0.126 | 0.271",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.126
-      },
-      {
-       "caveat": null,
-       "metric": "SPIDEr",
-       "quote": "Pengi | Clotho | 0.57 | 0.369 | 0.242 | 0.15 | 0.172 | 0.375 | 0.416 | 0.126 | 0.271",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.271
-      },
-      {
-       "caveat": null,
-       "metric": "SPIDEr",
-       "quote": "Pengi | 0.4667 | 0.2709 | 0.6453 | 0.9195 | 0.4676 | 0.7185 | 0.338",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.2709
-      }
-     ],
-     "per_edge": [
-      {
-       "affected": 0,
-       "edge_id": 2,
-       "train_split": "audioset_balanced"
+       "affected": 15867,
+       "edge_id": 111,
+       "train_split": "wavcaps_as"
       },
       {
        "affected": 0,
-       "edge_id": 2,
-       "train_split": "audioset_unbalanced"
-      },
-      {
-       "affected": 54,
-       "edge_id": 3,
-       "train_split": "fsd50k_train"
-      },
-      {
-       "affected": 0,
-       "edge_id": 4,
-       "train_split": "audiocaps_train"
-      },
-      {
-       "affected": 1,
-       "edge_id": 5,
-       "train_split": "clotho_dev"
-      },
-      {
-       "affected": 917,
-       "edge_id": 6,
+       "edge_id": 112,
        "train_split": "wavcaps_fs"
-      },
-      {
-       "affected": 0,
-       "edge_id": 7,
-       "train_split": "wavcaps_as"
       }
      ]
     },
@@ -4306,73 +4426,42 @@ window.CROSSTALK = {
      "benchmark": "esc50",
      "benchmark_size": 2000,
      "cleaned": false,
-     "high": 1800,
-     "low": 486,
+     "high": 1676,
+     "low": 0,
      "metrics": [
       {
        "caveat": null,
        "metric": "accuracy",
-       "quote": "Pengi ( \\text{L}_{3} ) | 0.9485 | 0.6235",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.9485
-      },
-      {
-       "caveat": null,
-       "metric": "accuracy",
-       "quote": "Pengi ( \\text{L}_{1} ) | 0.8915 | 0.5608",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.8915
-      },
-      {
-       "caveat": null,
-       "metric": "accuracy",
-       "quote": "Pengi | 0.4667 | 0.2709 | 0.6453 | 0.9195 | 0.4676 | 0.7185 | 0.338",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.9195
-      },
-      {
-       "caveat": null,
-       "metric": "accuracy",
-       "quote": "Pengi | 0.92 | 0.468 | 0.719 | 0.338 | Table 8",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.92
+       "quote": "GAMA (ours) 82.6 38.4 52.4 21.5 69.5 52.2 47.8 63.9 99.5 13.8 85.6 19.2 53.9",
+       "url": "https://arxiv.org/pdf/2406.11768",
+       "value": 82.6
       }
      ],
      "per_edge": [
       {
        "affected": 0,
-       "edge_id": 2,
+       "edge_id": 109,
        "train_split": "audioset_balanced"
       },
       {
        "affected": 0,
-       "edge_id": 2,
+       "edge_id": 109,
        "train_split": "audioset_unbalanced"
       },
       {
-       "affected": 399,
-       "edge_id": 3,
-       "train_split": "fsd50k_train"
+       "affected": 0,
+       "edge_id": 110,
+       "train_split": "wavcaps_as"
       },
       {
        "affected": 0,
-       "edge_id": 4,
-       "train_split": "audiocaps_train"
-      },
-      {
-       "affected": 94,
-       "edge_id": 5,
-       "train_split": "clotho_dev"
+       "edge_id": 111,
+       "train_split": "wavcaps_as"
       },
       {
        "affected": 1676,
-       "edge_id": 6,
+       "edge_id": 112,
        "train_split": "wavcaps_fs"
-      },
-      {
-       "affected": 0,
-       "edge_id": 7,
-       "train_split": "wavcaps_as"
       }
      ]
     },
@@ -4380,242 +4469,163 @@ window.CROSSTALK = {
      "benchmark": "fsd50k_eval",
      "benchmark_size": 10231,
      "cleaned": false,
-     "high": 7761,
-     "low": 137,
+     "high": 7755,
+     "low": 0,
      "metrics": [
       {
        "caveat": null,
        "metric": "mAP",
-       "quote": "Pengi ( \\text{L}_{3} ) | 0.9485 | 0.6235",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.6235
-      },
-      {
-       "caveat": null,
-       "metric": "mAP",
-       "quote": "Pengi ( \\text{L}_{1} ) | 0.8915 | 0.5608",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.5608
-      },
-      {
-       "caveat": "For FSD50k, the audio files in the training split have been used for training Pengi. Hence, we do not consider this a pure zero-shot setup but nonetheless, report numbers for insights.",
-       "metric": "mAP",
-       "quote": "Pengi | 0.4667 | 0.2709 | 0.6453 | 0.9195 | 0.4676 | 0.7185 | 0.338",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.4676
-      },
-      {
-       "caveat": "For FSD50k, the audio files in the training split have been used for training Pengi. Hence, we do not consider this a pure zero-shot setup but nonetheless, report numbers for insights.",
-       "metric": "mAP",
-       "quote": "Pengi | 0.92 | 0.468 | 0.719 | 0.338 | Table 8",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.468
+       "quote": "GAMA (ours) 82.6 38.4 52.4 21.5 69.5 52.2 47.8 63.9 99.5 13.8 85.6 19.2 53.9",
+       "url": "https://arxiv.org/pdf/2406.11768",
+       "value": 47.8
       }
      ],
      "per_edge": [
       {
        "affected": 0,
-       "edge_id": 2,
+       "edge_id": 109,
        "train_split": "audioset_balanced"
       },
       {
        "affected": 0,
-       "edge_id": 2,
+       "edge_id": 109,
        "train_split": "audioset_unbalanced"
       },
       {
        "affected": 0,
-       "edge_id": 3,
-       "train_split": "fsd50k_train"
+       "edge_id": 110,
+       "train_split": "wavcaps_as"
       },
       {
        "affected": 0,
-       "edge_id": 4,
-       "train_split": "audiocaps_train"
-      },
-      {
-       "affected": 137,
-       "edge_id": 5,
-       "train_split": "clotho_dev"
+       "edge_id": 111,
+       "train_split": "wavcaps_as"
       },
       {
        "affected": 7755,
-       "edge_id": 6,
+       "edge_id": 112,
        "train_split": "wavcaps_fs"
-      },
-      {
-       "affected": 0,
-       "edge_id": 7,
-       "train_split": "wavcaps_as"
       }
      ]
     },
     {
-     "benchmark": "us8k",
-     "benchmark_size": 8732,
+     "benchmark": "vggsound_test",
+     "benchmark_size": 15446,
      "cleaned": false,
-     "high": 7425,
-     "low": 1091,
+     "high": 6018,
+     "low": 0,
      "metrics": [
       {
        "caveat": null,
        "metric": "accuracy",
-       "quote": "Pengi | 0.4667 | 0.2709 | 0.6453 | 0.9195 | 0.4676 | 0.7185 | 0.338",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.7185
-      },
-      {
-       "caveat": null,
-       "metric": "accuracy",
-       "quote": "Pengi | 0.92 | 0.468 | 0.719 | 0.338 | Table 8",
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.719
+       "quote": "GAMA (ours) 82.6 38.4 52.4 21.5 69.5 52.2 47.8 63.9 99.5 13.8 85.6 19.2 53.9",
+       "url": "https://arxiv.org/pdf/2406.11768",
+       "value": 52.2
       }
      ],
      "per_edge": [
       {
-       "affected": 0,
-       "edge_id": 2,
+       "affected": 19,
+       "edge_id": 109,
        "train_split": "audioset_balanced"
       },
       {
-       "affected": 0,
-       "edge_id": 2,
+       "affected": 331,
+       "edge_id": 109,
        "train_split": "audioset_unbalanced"
       },
       {
-       "affected": 697,
-       "edge_id": 3,
-       "train_split": "fsd50k_train"
-      },
-      {
-       "affected": 0,
-       "edge_id": 4,
-       "train_split": "audiocaps_train"
-      },
-      {
-       "affected": 411,
-       "edge_id": 5,
-       "train_split": "clotho_dev"
-      },
-      {
-       "affected": 7252,
-       "edge_id": 6,
-       "train_split": "wavcaps_fs"
-      },
-      {
-       "affected": 0,
-       "edge_id": 7,
+       "affected": 5743,
+       "edge_id": 110,
        "train_split": "wavcaps_as"
+      },
+      {
+       "affected": 5743,
+       "edge_id": 111,
+       "train_split": "wavcaps_as"
+      },
+      {
+       "affected": 0,
+       "edge_id": 112,
+       "train_split": "wavcaps_fs"
       }
      ]
     }
    ],
    "edges": [
     {
-     "counts_in_low": true,
-     "coverage": "full",
-     "edge_id": 2,
+     "counts_in_low": false,
+     "coverage": "subset",
+     "edge_id": 109,
      "exposure_type": "audio and labels",
      "note": "Counted on today's AudioSet lists. Papers that downloaded AudioSet got fewer videos than the lists hold (CAV-MAE: 1,772,023 AudioSet-2M training samples), so if the lists have not changed since, this count is an upper bound.",
-     "quote": "We use only the training set of each dataset. The datasets and their mapping to a task are the following. Sound Event Classification: AudioSet [ 23 ] , FSD50K [ 22 ] ;",
+     "quote": "Fine-tuning. We fine-tune GAMA on the OpenAQA training set released by Gong et al. (2024) .",
      "status": "confirmed",
      "successor": false,
      "train_split": "audioset_balanced",
-     "url": "https://ar5iv.labs.arxiv.org/html/2305.11834"
+     "url": "https://arxiv.org/html/2406.11768"
     },
     {
-     "counts_in_low": true,
-     "coverage": "full",
-     "edge_id": 2,
+     "counts_in_low": false,
+     "coverage": "subset",
+     "edge_id": 109,
      "exposure_type": "audio and labels",
      "note": "Counted on today's AudioSet lists. Papers that downloaded AudioSet got fewer videos than the lists hold (CAV-MAE: 1,772,023 AudioSet-2M training samples), so if the lists have not changed since, this count is an upper bound.",
-     "quote": "We use only the training set of each dataset. The datasets and their mapping to a task are the following. Sound Event Classification: AudioSet [ 23 ] , FSD50K [ 22 ] ;",
+     "quote": "Fine-tuning. We fine-tune GAMA on the OpenAQA training set released by Gong et al. (2024) .",
      "status": "confirmed",
      "successor": false,
      "train_split": "audioset_unbalanced",
-     "url": "https://ar5iv.labs.arxiv.org/html/2305.11834"
-    },
-    {
-     "counts_in_low": true,
-     "coverage": "full",
-     "edge_id": 3,
-     "exposure_type": "audio and labels",
-     "note": null,
-     "quote": "For FSD50k, the audio files in the training split have been used for training Pengi.",
-     "status": "confirmed",
-     "successor": false,
-     "train_split": "fsd50k_train",
-     "url": "https://ar5iv.labs.arxiv.org/html/2305.11834"
-    },
-    {
-     "counts_in_low": true,
-     "coverage": "full",
-     "edge_id": 4,
-     "exposure_type": "audio and captions",
-     "note": "Counted on today's AudioCaps lists. LTU downloaded 46,462 train and val clips, fewer than the lists hold, so if the lists have not changed since, this count is an upper bound.",
-     "quote": "We use only the training set of each dataset. The datasets and their mapping to a task are the following. Sound Event Classification: AudioSet [ 23 ] , FSD50K [ 22 ] ; Acoustic Scene Classification: CochlScene [ 29 ] ; Speech Emotion and Sentiment Recognition: MSP Podcast [ 40 ] , CMU MOSI [ 62 ] , CMU MOSEI [ 63 ] , MELD [ 48 ] ; Music Analysis: NSynth [ 19 ] , FMA [ 9 ] ; Audio Captioning: AudioCaps [ 32 ] , ClothoV2 [ 15 ]",
-     "status": "confirmed",
-     "successor": false,
-     "train_split": "audiocaps_train",
-     "url": "https://ar5iv.labs.arxiv.org/html/2305.11834"
-    },
-    {
-     "counts_in_low": true,
-     "coverage": "full",
-     "edge_id": 5,
-     "exposure_type": "audio and captions",
-     "note": null,
-     "quote": "Audio Captioning: AudioCaps [ 32 ] , ClothoV2 [ 15 ]",
-     "status": "confirmed",
-     "successor": false,
-     "train_split": "clotho_dev",
-     "url": "https://ar5iv.labs.arxiv.org/html/2305.11834"
+     "url": "https://arxiv.org/html/2406.11768"
     },
     {
      "counts_in_low": false,
-     "coverage": "full",
-     "edge_id": 6,
+     "coverage": "subset",
+     "edge_id": 110,
      "exposure_type": "audio and captions",
      "note": null,
-     "quote": "Auxiliary: WavText5K [ 12 ] , SoundDescs [ 35 ] , MACS [ 42 ] , WavCaps [ 43 ] , FreeSound [ 20 ] and FindSound",
-     "status": "partial",
-     "successor": false,
-     "train_split": "wavcaps_fs",
-     "url": "https://ar5iv.labs.arxiv.org/html/2305.11834"
-    },
-    {
-     "counts_in_low": false,
-     "coverage": "full",
-     "edge_id": 7,
-     "exposure_type": "audio and captions",
-     "note": null,
-     "quote": "Auxiliary: WavText5K [ 12 ] , SoundDescs [ 35 ] , MACS [ 42 ] , WavCaps [ 43 ] , FreeSound [ 20 ] and FindSound",
+     "quote": "AudioSet Strong (CompA Version) Ghosh et al. (2024b) 5 5 5 https://zenodo.org/records/5114771 108311",
      "status": "partial",
      "successor": false,
      "train_split": "wavcaps_as",
-     "url": "https://ar5iv.labs.arxiv.org/html/2305.11834"
-    }
-   ],
-   "name": "Pengi",
-   "not_in_graph": [
-    {
-     "note": "The model also trained on its own Freesound crawl. A private crawl cannot be matched by ID, so no count includes it.",
-     "reason": "private crawl",
-     "table_split": "freesound_unstated"
+     "url": "https://arxiv.org/html/2406.11768"
     },
     {
-     "note": "The model also trained on data the graph does not hold, so no count includes it.",
-     "reason": "not in the graph",
-     "table_split": "other"
+     "counts_in_low": false,
+     "coverage": "subset",
+     "edge_id": 111,
+     "exposure_type": "audio and captions",
+     "note": null,
+     "quote": "AudioSet-Strong | 62613 | 200234 | Total | 62613 | 200234 | Table 5: The statistics of the CompA-R dataset.",
+     "status": "partial",
+     "successor": false,
+     "train_split": "wavcaps_as",
+     "url": "https://arxiv.org/html/2406.11768"
+    },
+    {
+     "counts_in_low": false,
+     "coverage": "full",
+     "edge_id": 112,
+     "exposure_type": "audio and captions",
+     "note": null,
+     "quote": "Audio Set Gemmeke et al. (2017) 2 2 2 https://huggingface.co/datasets/cvssp/WavCaps 1591364 Free Sound ( Fonseca et al., 2022 ) 3 3 3 https://www.robots.ox.ac.uk/ vgg/data/vggsound/ 259020",
+     "status": "partial",
+     "successor": false,
+     "train_split": "wavcaps_fs",
+     "url": "https://arxiv.org/html/2406.11768"
     }
    ],
-   "overlap_statement": "The downstream datasets of ESC50, US8k, DCASE17 Task4 contain audio files and labels not seen by Pengi during training. We considered these three datasets to constitute a zero-shot setup for Pengi. For FSD50k, the audio files in the training split have been used for training Pengi. Hence, we do not consider this a pure zero-shot setup but nonetheless, report numbers for insights.",
-   "overlap_url": "https://ar5iv.labs.arxiv.org/html/2305.11834"
+   "name": "GAMA",
+   "not_in_graph": [],
+   "overlap_statement": "No statement on overlap in the paper",
+   "overlap_url": "https://arxiv.org/html/2406.11768",
+   "partial": true
   }
  ],
  "notes": {
-  "low_high": "low counts the splits a paper names in full and confirms; high counts every split it says it trained on, including partial, unclear and subset claims.",
+  "confirmed_end": "confirmed whole splits",
+  "partial": "Partial: the paper names its training datasets but not the split or filter for each.",
+  "range": "A benchmark clip counts when it shares a source with a clip of the training data the paper names. \"confirmed whole splits\" counts the splits a paper names in full and confirms; \"all stated splits\" counts every split it says it trained on, including partial, unclear and subset claims.",
+  "stated_end": "all stated splits",
   "successor": "The model's own paper does not list this split; the quote is the successor paper's sentence.",
   "successor_label": "in the training data, per the successor paper"
  },

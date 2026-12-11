@@ -188,10 +188,77 @@ def test_model_view_notes(data):
     assert set(export_page.DOWNLOAD_NOTES) == {"audioset", "audiocaps", "vggsound"}
 
 
-def test_worked_path_model_fields(data):
+def test_worked_path_model_fields(data, tmp_path):
     on_path = data["worked"][0]["models"]
     assert on_path == [{"model": "M1", "benchmark": "esc50", "reports": True, "low": 2, "high": 3, "benchmark_size": 5},
                        {"model": "M2", "benchmark": "esc50", "reports": True, "low": 1, "high": 1, "benchmark_size": 5}]
+    # Design s10 item 2: the reported number, the training statement, the overlap statement, the caveat and the
+    # exposure type sit beside the count on the page, never as the opening line.
+    site = tmp_path / "site"
+    shutil.copytree(SITE, site)
+    export_page.write_data_js(data, site / "data.js")
+    dom = _rendered(site)
+    worked = dom.split('id="worked-paths"', 1)[1].split("</section>", 1)[0]
+    m1 = worked.split("M1 reports esc50", 1)[1].split("M2 reports esc50", 1)[0]
+    for field in ("accuracy 90", "Fixture caveat: zero-shot", "Fixture quote: M1 trains on the FSD50K dev set.",
+                  "audio and labels", "No statement on overlap in the paper"):
+        assert field in m1, field
+    assert "Fixture quote: M1 uses part of WavCaps FreeSound." in m1      # recording 1001 is in wavcaps_fs too
+    assert "Fixture quote: M1 uses Clotho" not in m1                      # clotho_dev is not on this path
+    assert worked.index("M1 reports esc50") < worked.index("Fixture quote: M1 trains")   # the count comes first
+
+
+def test_range_names(data, tmp_path, capsys):
+    """Design s10 item 4: the two ends are "confirmed whole splits" and "all stated splits", never low and high."""
+    from crosstalk import cli
+
+    words = re.compile(r"\b(low|high)\b", re.I)
+    assert cli.main(["model", "M1", "--store", str(FIXTURE)]) == 0
+    assert cli.main(["model", "--store", str(FIXTURE)]) == 0
+    with pytest.raises(SystemExit):
+        cli.main(["model", "--help"])
+    out = capsys.readouterr().out
+    assert "confirmed whole splits" in out and "all stated splits" in out and not words.search(out)
+    assert not words.search(export_page.RANGE_NOTE)
+    html = re.sub(r"<[^>]+>", " ", (SITE / "index.html").read_text(encoding="utf-8"))
+    assert "onfirmed whole splits" in " ".join(html.split()) and "all stated splits" in " ".join(html.split())
+    assert not words.search(html)
+    literals = re.findall(r'"((?:[^"\\]|\\.)*)"', (SITE / "app.js").read_text(encoding="utf-8"))
+    assert not [text for text in literals if words.search(text)]
+    site = tmp_path / "site"
+    shutil.copytree(SITE, site)
+    export_page.write_data_js(data, site / "data.js")
+    shown = re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style)\b.*?</\1>", " ", _rendered(site), flags=re.S))
+    assert "through confirmed whole splits" in shown and "through all stated splits" in shown
+    assert not words.search(shown)
+
+
+def test_partial_marked(monkeypatch, tmp_path, capsys):
+    """Plan B9, decision 3: the design's order, then Microsoft CLAP 2023 and GAMA marked partial everywhere."""
+    from crosstalk import cli
+
+    names = ["GAMA", "CAV-MAE", "Microsoft CLAP 2023", "LTU", "Pengi", "AudioLDM-L-Full", "Microsoft CLAP 2022", "Z"]
+    assert sorted(names, key=export_page.model_order) == [
+        "Pengi", "Microsoft CLAP 2022", "LTU", "AudioLDM-L-Full", "CAV-MAE", "Microsoft CLAP 2023", "GAMA", "Z"]
+    assert export_page.PARTIAL_MODELS == {"Microsoft CLAP 2023", "GAMA"}
+    # The fixture's models stand in: M2 marked partial, listed after M1 as GAMA follows the five.
+    monkeypatch.setattr(export_page, "MODEL_ORDER", ("M2", "M1"))
+    monkeypatch.setattr(export_page, "PARTIAL_MODELS", {"M2"})
+    view = collect(FIXTURE)
+    assert [(m["name"], m["partial"]) for m in view["models"]] == [("M2", True), ("M1", False)]
+    assert export_page.model_names(FIXTURE) == ["M2", "M1"]
+    assert cli.main(["model", "--store", str(FIXTURE)]) == 0
+    out = capsys.readouterr().out
+    assert out.splitlines()[0].startswith("M2 (partial)") and export_page.PARTIAL_NOTE in out
+    assert cli.main(["model", "m2", "--store", str(FIXTURE)]) == 0
+    assert capsys.readouterr().out.splitlines()[:2] == ["M2 (partial)", "  " + export_page.PARTIAL_NOTE]
+    site = tmp_path / "site"
+    shutil.copytree(SITE, site)
+    export_page.write_data_js(view, site / "data.js")
+    dom = _rendered(site)
+    assert '<option value="M2">M2 (partial)</option>' in dom and '<option value="M1">M1</option>' in dom
+    table = dom.split('id="models-table"', 1)[1].split("</table>", 1)[0]
+    assert table.index("M2") < table.index("M1") and table.count(">partial<") == 1
 
 
 def test_unions_file_must_match_the_store(tmp_path):

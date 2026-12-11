@@ -44,14 +44,16 @@
       el("div", { className: "id", text: kind ? SOURCE_WORDS[kind] + " " + first.source_id : "no source in the store" })
     ]));
 
-    var groups = {}, order = [];
+    var groups = {}, order = [], trainedBy = {};
     rows.forEach(function (row) {
       if (!row.train_uid) return;
       if (!groups[row.train_split]) { groups[row.train_split] = { clips: [], models: [] }; order.push(row.train_split); }
       var g = groups[row.train_split];
       if (g.clips.indexOf(row.train_uid) < 0) g.clips.push(row.train_uid);
       if (row.model) {
-        var m = row.model + " (" + row.model_status + ")";
+        if (!trainedBy[row.model]) trainedBy[row.model] = [];
+        if (trainedBy[row.model].indexOf(row.train_split) < 0) trainedBy[row.model].push(row.train_split);
+        var m = row.model + " (" + row.model_status + " claim)";
         if (g.models.indexOf(m) < 0) g.models.push(m);
       }
     });
@@ -79,11 +81,12 @@
           reported.appendChild(el("li", { className: "muted", text: m.model + " does not report a number on " + m.benchmark + "." }));
           return;
         }
-        reported.appendChild(el("li", {}, [
-          document.createTextNode(m.model + " reports " + m.benchmark + ": " + span(m.low, m.high, m.benchmark_size) +
-                                  " share a source with the training data its paper names. "),
-          modelLink(m.model, "Model view")
-        ]));
+        var item = el("li", {}, [
+          document.createTextNode(m.model + " reports " + m.benchmark + ": " + span(m.low, m.high, m.benchmark_size) + ". "),
+          partialMark(modelByName(m.model)), document.createTextNode(" "), modelLink(m.model, "Model view")
+        ]);
+        item.appendChild(modelFields(modelByName(m.model), m.benchmark, trainedBy[m.model] || []));
+        reported.appendChild(item);
       });
       box.appendChild(reported);
     }
@@ -92,12 +95,40 @@
     ]));
     return box;
   }
+  // Beside a worked path's count: what the paper reports and its caveat, what it says it trained on (with the
+  // exposure type) for the splits on this path, and its own statement on overlap.
+  function modelFields(m, benchmark, splits) {
+    var fields = el("dl", { className: "model-fields" });
+    if (!m) return fields;
+    var b = m.benchmarks.filter(function (x) { return x.benchmark === benchmark; })[0];
+    (b ? b.metrics : []).forEach(function (x) {
+      fields.appendChild(el("dt", { text: "Reported" }));
+      fields.appendChild(el("dd", { text: x.metric + " " + x.value + (x.caveat ? ". The paper's own label: “" + x.caveat + "”" : "") }));
+    });
+    var seen = {};
+    m.edges.forEach(function (e) {
+      if (splits.indexOf(e.train_split) < 0 || seen[e.edge_id]) return;
+      seen[e.edge_id] = true;
+      fields.appendChild(el("dt", { text: "Trained on " + e.train_split + " (" + e.exposure_type + ")" }));
+      fields.appendChild(el("dd", {}, [quoteBlock(e.quote, e.url)]));
+    });
+    fields.appendChild(el("dt", { text: "On overlap, the paper says" }));
+    fields.appendChild(el("dd", {}, [quoteBlock(m.overlap_statement, m.overlap_url)]));
+    return fields;
+  }
   // Models -----------------------------------------------------------------------------------------------------------
   var models = data.models || [];
   var notes = data.notes || {};
+  // A model's range by its two named ends (design s10 item 4). The data keys stay low and high.
+  var CONFIRMED = notes.confirmed_end || "confirmed whole splits", STATED = notes.stated_end || "all stated splits";
   function span(low, high, size) {
-    if (low === high) return fmt(low) + " of " + fmt(size) + " clips (" + pct(low, size) + ")";
-    return fmt(low) + " to " + fmt(high) + " of " + fmt(size) + " clips (" + pct(low, size) + " to " + pct(high, size) + ")";
+    if (low === high) return fmt(low) + " of " + fmt(size) + " clips (" + pct(low, size) + ") through " + CONFIRMED + " and " + STATED + " alike";
+    return fmt(low) + " of " + fmt(size) + " clips (" + pct(low, size) + ") through " + CONFIRMED + ", " +
+           fmt(high) + " (" + pct(high, size) + ") through " + STATED;
+  }
+  function modelByName(name) { return models.filter(function (x) { return x.name === name; })[0]; }
+  function partialMark(m) {
+    return m && m.partial ? el("span", { className: "tag partial", title: notes.partial || "", text: "partial" }) : null;
   }
   function modelLink(name, text) {
     var button = el("button", { type: "button", className: "link", text: text || name });
@@ -114,7 +145,7 @@
   }
   function rangeCell(b) {
     var size = b.benchmark_size || 1;
-    var bar = el("div", { className: "bar", "aria-hidden": "true" }, [el("div", { className: "high" }), el("div", { className: "low" })]);
+    var bar = el("div", { className: "bar", "aria-hidden": "true" }, [el("div", { className: "bar-stated" }), el("div", { className: "bar-confirmed" })]);
     bar.childNodes[0].style.width = (100 * b.high / size).toFixed(2) + "%";
     bar.childNodes[1].style.width = (100 * b.low / size).toFixed(2) + "%";
     return el("td", { className: "range" }, [el("div", { text: span(b.low, b.high, b.benchmark_size) }), bar]);
@@ -122,7 +153,7 @@
   function drawModelTable() {
     var table = document.getElementById("models-table");
     table.appendChild(el("caption", { text: "Benchmark clips that share a source with the training data each paper names" }));
-    table.appendChild(el("thead", {}, [el("tr", {}, ["model", "benchmark", "low to high", "removed overlaps"].map(function (h) {
+    table.appendChild(el("thead", {}, [el("tr", {}, ["model", "benchmark", "clips through " + CONFIRMED + ", then " + STATED, "removed overlaps"].map(function (h) {
       return el("th", { scope: "col", text: h });
     }))]));
     var body = el("tbody");
@@ -130,7 +161,7 @@
     models.forEach(function (m) {
       m.benchmarks.forEach(function (b, i) {
         body.appendChild(el("tr", {}, [
-          el("td", {}, [i === 0 ? modelLink(m.name) : null]),
+          el("td", {}, i === 0 ? [modelLink(m.name), partialMark(m)] : []),
           el("td", { text: b.benchmark }),
           rangeCell(b),
           el("td", { text: b.cleaned ? "yes, says the paper" : "no statement" })
@@ -157,7 +188,7 @@
       body.appendChild(el("tr", {}, [
         el("td", { className: "num", text: String(row.edge_id) }), el("td", { text: row.train_split }),
         el("td", { className: "num", text: fmt(row.affected) }), what,
-        el("td", { text: e.counts_in_low ? "low and high" : "high only" }), el("td", {}, [words])
+        el("td", { text: e.counts_in_low ? "both ends" : STATED + " only" }), el("td", {}, [words])
       ]));
       if (!row.affected) return;   // a note qualifies a count; a zero needs none
       [e.note, e.successor ? notes.successor : null].forEach(function (note) {
@@ -174,12 +205,13 @@
   function showModel(name) {
     var select = document.getElementById("model-select");
     var detail = document.getElementById("model-detail");
-    var m = models.filter(function (x) { return x.name === name; })[0];
+    var m = modelByName(name);
     detail.textContent = "";
     if (!m) { detail.hidden = true; return; }
     detail.hidden = false;
     select.value = name;
-    detail.appendChild(el("h3", { text: m.name }));
+    detail.appendChild(el("h3", {}, [document.createTextNode(m.name + " "), partialMark(m)]));
+    if (m.partial) detail.appendChild(el("p", { className: "muted", text: notes.partial }));
     detail.appendChild(el("div", { className: "muted", text: "On overlap, the paper says:" }));
     detail.appendChild(quoteBlock(m.overlap_statement, m.overlap_url));
     if (m.not_in_graph.length) {
@@ -188,8 +220,7 @@
       detail.appendChild(missing);
     }
     m.benchmarks.forEach(function (b) {
-      detail.appendChild(el("h4", { text: b.benchmark + ": " + span(b.low, b.high, b.benchmark_size) +
-                                          " share a source with the training data the paper names" }));
+      detail.appendChild(el("h4", { text: b.benchmark + ": " + span(b.low, b.high, b.benchmark_size) }));
       if (b.cleaned) detail.appendChild(el("p", { text: "The paper says it removed overlaps with this benchmark." }));
       var reported = el("ul");
       b.metrics.forEach(function (x) {
@@ -204,7 +235,7 @@
   function drawModels() {
     drawModelTable();
     var select = document.getElementById("model-select");
-    models.forEach(function (m) { select.appendChild(el("option", { value: m.name, text: m.name })); });
+    models.forEach(function (m) { select.appendChild(el("option", { value: m.name, text: m.partial ? m.name + " (partial)" : m.name })); });
     select.addEventListener("change", function () { showModel(select.value); });
     if (models.length) showModel(models[0].name);
     else document.getElementById("model-detail").hidden = true;

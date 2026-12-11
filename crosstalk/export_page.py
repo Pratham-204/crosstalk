@@ -15,10 +15,11 @@ commit exported it. Each matrix cell carries its relation, from the two splits' 
 the three cells that hold by construction, inferred for the WavCaps AudioSet-SL cells whose level uses a start second.
 
 The model view is query 06 as the page and `crosstalk model` show it: per model, the benchmarks it reports with the
-low and high count, every training edge with its quote and the count through it, the reported numbers with the
+range's two named ends (confirmed whole splits and all stated splits; the JSON keys stay low and high), every training edge with its quote and the count through it, the reported numbers with the
 paper's own caveats, and the training data the graph cannot hold. That last part is not in the store: it is the
 `dropped` list of the model recount's answer file (oracle/model_unions.json for the real store,
 fixtures/tiny/model_unions.json for the fixture), used only after the file's unions match query 06's on this store.
+Models come in MODEL_ORDER: the five with both sides quoted, then the two marked partial.
 
 The export also writes:
 - the published-number strip: each number crosstalk/check.py compares with a paper, beside Relate's own count;
@@ -111,8 +112,23 @@ WHERE t <> e
 OPTIONAL MATCH r = (:Model)-[:TRAINED_ON]->(s)
 RETURN p, q, r"""
 PATH_CAPTIONS = {"Clip": "uid", "Split": "name", "Model": "name", "Recording": "fsid", "Video": "ytid"}
-LOW_HIGH_NOTE = ("low counts the splits a paper names in full and confirms; high counts every split it says it "
-                 "trained on, including partial, unclear and subset claims.")
+# Design s10 item 4: the range's two ends are named, not called low and high, because a YouTube row can be an upper
+# bound or no bound. The JSON keys stay low and high: they are data keys, not prose.
+CONFIRMED_END = "confirmed whole splits"
+STATED_END = "all stated splits"
+RANGE_NOTE = ("A benchmark clip counts when it shares a source with a clip of the training data the paper names. "
+              f"\"{CONFIRMED_END}\" counts the splits a paper names in full and confirms; \"{STATED_END}\" counts every "
+              "split it says it trained on, including partial, unclear and subset claims.")
+# Plan B9 and decision 3: the five models with both sides quoted first, in the design's order, then the two whose
+# training side names a dataset but no split or filter, marked partial. A model not listed follows, by name.
+MODEL_ORDER = ("Pengi", "Microsoft CLAP 2022", "LTU", "AudioLDM-L-Full", "CAV-MAE", "Microsoft CLAP 2023", "GAMA")
+PARTIAL_MODELS = {"Microsoft CLAP 2023", "GAMA"}
+PARTIAL_NOTE = "Partial: the paper names its training datasets but not the split or filter for each."
+
+
+def model_order(name: str) -> tuple[int, str]:
+    """Sort key for model names: MODEL_ORDER first, any other model after it by name."""
+    return (MODEL_ORDER.index(name), "") if name in MODEL_ORDER else (len(MODEL_ORDER), name)
 
 
 class ExportError(RuntimeError):
@@ -292,8 +308,8 @@ def model_view(conn, model: str | None = None, unions: Path | None = None) -> di
     models: dict[str, dict] = {}
     for row in union_rows:
         entry = models.setdefault(row["model"], {
-            "name": row["model"], "overlap_statement": row["overlap_statement"], "overlap_url": row["overlap_url"],
-            "edges": [], "benchmarks": [], "not_in_graph": []})
+            "name": row["model"], "partial": row["model"] in PARTIAL_MODELS,
+            "overlap_statement": row["overlap_statement"], "overlap_url": row["overlap_url"], "edges": [], "benchmarks": [], "not_in_graph": []})
         entry["benchmarks"].append({"benchmark": row["benchmark"], "low": row["low"], "high": row["high"],
                                     "benchmark_size": row["benchmark_size"], "cleaned": row["cleaned"],
                                     "per_edge": [], "metrics": []})
@@ -314,7 +330,7 @@ def model_view(conn, model: str | None = None, unions: Path | None = None) -> di
              "note": NOT_IN_GRAPH_NOTES.get(row["reason"], NOT_IN_GRAPH_NOTES["not in the graph"])})
     for entry in models.values():
         entry["edges"].sort(key=lambda e: (e["edge_id"], e["train_split"]))
-    return {"models": [models[name] for name in sorted(models)], "strip": strip_rows}
+    return {"models": [models[name] for name in sorted(models, key=model_order)], "strip": strip_rows}
 
 
 def read_model_view(store: Path, model: str | None = None, unions: Path | None = None) -> dict:
@@ -333,11 +349,11 @@ def model_names(store: Path) -> list[str]:
         rows = conn.execute("MATCH (m:Model)-[:REPORTS]->(:Split) RETURN DISTINCT m.name AS name").fetchall()
     finally:
         conn.close()
-    return sorted(row["name"] for row in rows)
+    return sorted((row["name"] for row in rows), key=model_order)
 
 
 def _worked_models(paths: list[dict], view: dict) -> list[dict]:
-    """For each model on a worked path: does it report the path's benchmark, and with what low and high."""
+    """For each model on a worked path: does it report the path's benchmark, and with what range."""
     benchmarks = {(entry["name"], b["benchmark"]): b for entry in view["models"] for b in entry["benchmarks"]}
     found = []
     for row in paths:
@@ -408,7 +424,8 @@ def collect(store: Path, worked: list[str] | None = None, unions: Path | None = 
         "published": published,
         "path_view": {"uid": paths[0]["uid"], "file": PATH_FILE} if paths else None,
         "strip": view["strip"],
-        "notes": {"low_high": LOW_HIGH_NOTE, "successor_label": SUCCESSOR_LABEL, "successor": SUCCESSOR_NOTE},
+        "notes": {"range": RANGE_NOTE, "confirmed_end": CONFIRMED_END, "stated_end": STATED_END,
+                  "partial": PARTIAL_NOTE, "successor_label": SUCCESSOR_LABEL, "successor": SUCCESSOR_NOTE},
     }
 
 

@@ -58,9 +58,12 @@
     <section id="models" aria-labelledby="models-title">
       <h2 id="models-title">Models: what a paper's training data shares with the benchmarks it reports</h2>
       <p class="section-intro">For each model and each benchmark its paper reports a number on: how many benchmark clips
-        share a source with a clip of the training splits the paper names. <strong>Low</strong> counts the splits a
-        paper names in full and confirms; <strong>high</strong> counts every split it says it trained on, including
-        partial, unclear and subset claims. Each count is a contamination risk: exposure, not effect. Run it yourself with
+        share a source with a clip of the training splits the paper names. The range has two named ends.
+        <strong>Confirmed whole splits</strong> counts the splits a paper names in full and confirms;
+        <strong>all stated splits</strong> counts every split it says it trained on, including partial, unclear and
+        subset claims. A YouTube row can be an upper bound or no bound, so neither end is exact. The five models whose
+        papers quote both their training data and their numbers come first; the two marked <em>partial</em> name
+        their training datasets but not the split or filter. Each count is a contamination risk: exposure, not effect. Run it yourself with
         <code>crosstalk model &lt;name&gt;</code>.</p>
       <div class="table-scroll"><table id="models-table" class="list models"></table></div>
       <div class="controls">

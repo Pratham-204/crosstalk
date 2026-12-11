@@ -360,20 +360,30 @@ def explain(argv: list[str]) -> int:
 # model reads query 06 through export_page, so the page and the terminal say the same thing.
 
 def _span(low: int, high: int, size: int) -> str:
+    """A model's range by its two named ends (design s10 item 4), never as low and high."""
+    from crosstalk.export_page import CONFIRMED_END, STATED_END
+
     if low == high:
-        return f"{low:,} of {size:,} clips ({_percent(low, size)})"
-    return f"{low:,} to {high:,} of {size:,} clips ({_percent(low, size)} to {_percent(high, size)})"
+        return f"{low:,} of {size:,} clips ({_percent(low, size)}) through {CONFIRMED_END} and {STATED_END} alike"
+    return (f"{low:,} of {size:,} clips ({_percent(low, size)}) through {CONFIRMED_END}, "
+            f"{high:,} ({_percent(high, size)}) through {STATED_END}")
+
+
+def _model_label(entry: dict) -> str:
+    return f"{entry['name']} (partial)" if entry.get("partial") else entry["name"]
 
 
 def _model_text(entry: dict) -> list[str]:
-    from crosstalk.export_page import SUCCESSOR_LABEL, SUCCESSOR_NOTE
+    from crosstalk.export_page import PARTIAL_NOTE, STATED_END, SUCCESSOR_LABEL, SUCCESSOR_NOTE
 
     edges = {(e["edge_id"], e["train_split"]): e for e in entry["edges"]}
-    lines = [entry["name"], f"  On overlap, the paper: \"{entry['overlap_statement']}\" ({entry['overlap_url']})"]
+    lines = [_model_label(entry)]
+    if entry.get("partial"):
+        lines.append(f"  {PARTIAL_NOTE}")
+    lines.append(f"  On overlap, the paper: \"{entry['overlap_statement']}\" ({entry['overlap_url']})")
+    quoted: set[int] = set()   # each models.csv line's quote prints once, under its first count
     for bench in entry["benchmarks"]:
-        span = " (low to high)" if bench["low"] != bench["high"] else ""
-        lines += ["", f"{bench['benchmark']}: {_span(bench['low'], bench['high'], bench['benchmark_size'])} share a "
-                      f"source with the training data the paper names{span}."]
+        lines += ["", f"{bench['benchmark']}: {_span(bench['low'], bench['high'], bench['benchmark_size'])}."]
         if bench["cleaned"]:
             lines.append("  The paper says it removed overlaps with this benchmark.")
         for metric in bench["metrics"]:
@@ -383,10 +393,13 @@ def _model_text(entry: dict) -> list[str]:
         notes: dict[str, list[str]] = {}   # note -> the splits it applies to, in row order
         for row in bench["per_edge"]:
             edge = edges[(row["edge_id"], row["train_split"])]
-            low = "" if edge["counts_in_low"] else ", high only"
+            end = "" if edge["counts_in_low"] else f", {STATED_END} only"
             label = f", {SUCCESSOR_LABEL}" if edge["successor"] else ""
             lines.append(f"  line {edge['edge_id']:>3}  {row['train_split']:<{width}}  {row['affected']:>7,}  "
-                         f"{edge['status']}, {edge['coverage']}, {edge['exposure_type']}{low}{label}")
+                         f"{edge['status']}, {edge['coverage']}, {edge['exposure_type']}{end}{label}")
+            if edge["edge_id"] not in quoted:
+                quoted.add(edge["edge_id"])
+                lines.append(f"            \"{edge['quote']}\" ({edge['url']})")
             if not row["affected"]:
                 continue   # a note qualifies a count; a zero needs none
             for note in ((edge["note"],) if edge["note"] else ()) + ((SUCCESSOR_NOTE,) if edge["successor"] else ()):
@@ -397,18 +410,18 @@ def _model_text(entry: dict) -> list[str]:
     if entry["not_in_graph"]:
         lines.append("")
         lines += [f"Not counted: {row['table_split']}. {row['note']}" for row in entry["not_in_graph"]]
-    lines += ["", "Each training edge's quote: crosstalk model --json, or the model view on the page."]
     return lines
 
 
 def model(argv: list[str]) -> int:
-    from crosstalk.export_page import LOW_HIGH_NOTE, ExportError, default_unions, model_names, read_model_view
+    from crosstalk.export_page import RANGE_NOTE, ExportError, default_unions, model_names, read_model_view
 
     parser = argparse.ArgumentParser(
         prog="crosstalk model",
         description="What a model's stated training data shares with the benchmarks it reports (query 06): per "
-                    "benchmark, the low and high count of clips that share a source with that data, and the count "
-                    "through each training split its paper names. Without a name, one line per model and benchmark.")
+                    "benchmark, the count of clips that share a source with that data through confirmed whole splits and "
+                    "through all stated splits, and the count through each training split its paper names. Without a "
+                    "name, one line per model and benchmark.")
     parser.add_argument("name", nargs="?", help="a model name as the model table writes it, for example Pengi")
     parser.add_argument("--json", action="store_true", help="print the model view as JSON, quotes included")
     parser.add_argument("--store", type=Path, default=DEFAULT_STORE, help=f"the store (default {DEFAULT_STORE})")
@@ -418,11 +431,13 @@ def model(argv: list[str]) -> int:
     args = parser.parse_args(argv)
     if _store_or_exit(args.store, "model") is None:
         return 1
+    run_id = new_run_id()
     name = None
     if args.name:
         names = model_names(args.store)
         match = [known for known in names if known.lower() == args.name.lower()]
         if not match:
+            log_event(run_id, "model", "unknown", store=str(args.store), models=len(names))
             print(f"crosstalk model: no model {args.name!r} reports a benchmark in this store. Models: "
                   f"{', '.join(names)}", file=sys.stderr)
             return 1
@@ -432,26 +447,29 @@ def model(argv: list[str]) -> int:
     except ExportError as error:
         print(f"crosstalk model: {error}", file=sys.stderr)
         return 1
-    log_event(new_run_id(), "model", "done", store=str(args.store), model=name, models=len(view["models"]))
+    log_event(run_id, "model", "shown", store=str(args.store), model=name, models=len(view["models"]))
     if args.json:
         print(json.dumps(view if name is None else {"model": view["models"][0], "strip": view["strip"]}, indent=2,
                          ensure_ascii=False))
         return 0
     if name is None:
-        width = max((len(entry["name"]) for entry in view["models"]), default=0)
+        width = max((len(_model_label(entry)) for entry in view["models"]), default=0)
         for entry in view["models"]:
             for bench in entry["benchmarks"]:
-                print(f"{entry['name']:<{width}}  {bench['benchmark']:<15}  "
+                print(f"{_model_label(entry):<{width}}  {bench['benchmark']:<15}  "
                       f"{_span(bench['low'], bench['high'], bench['benchmark_size'])}")
         if view["strip"]:
             print("\nPapers that say they removed overlaps:")
             for row in view["strip"]:
                 what = "applied the list" if row["edge"] == "APPLIED" else "removed overlaps with"
                 print(f"  {row['model']} {what} {row['target']}")
+        if any(entry["partial"] for entry in view["models"]):
+            from crosstalk.export_page import PARTIAL_NOTE
+            print(f"\n{PARTIAL_NOTE}")
         print("\nOne model's training splits and quotes: crosstalk model <name>.")
     else:
         print("\n".join(_model_text(view["models"][0])))
-    print(LOW_HIGH_NOTE[0].upper() + LOW_HIGH_NOTE[1:])
+    print(RANGE_NOTE)
     print(EXPOSURE_NOTE)
     return 0
 

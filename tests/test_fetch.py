@@ -66,6 +66,10 @@ def web(tmp_path):
     server.server_close()
 
 
+MIRROR = "https://github.com/Pratham-204/crosstalk/releases/download/data-mirror-v1/"
+MIRRORED = {"audioset_eval", "audioset_balanced", "audioset_unbalanced", "vggsound", "fsd50k_ground_truth"}
+
+
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -85,6 +89,13 @@ def test_every_source_pinned():
     for s in load_sources(REPO / "sources.json"):
         for url in (s.url, s.mirror_url):
             assert "/main/" not in url and "/master/" not in url and "resolve/main" not in url, s.name
+
+
+def test_the_mirror_holds_the_five_files_that_name_no_person_and_no_other():
+    sources = load_sources(REPO / "sources.json")
+    # FSD50K's clip info names uploaders, so it is one of the files that must have no copy.
+    assert {s.name for s in sources if s.mirror_url} == MIRRORED
+    assert all(s.mirror_url == MIRROR + Path(s.file).name for s in sources if s.mirror_url)
 
 
 def test_skips_file_with_right_hash(tmp_path, web):

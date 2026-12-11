@@ -180,6 +180,11 @@ def _port_open(port: int) -> bool:
 
 @pytest.mark.live
 def test_serve_hosts_three_surfaces_and_stops_cleanly(tmp_path):
+    conn = open_store(FIXTURE)  # the reference count comes from relate-db: the fixture grows as build steps land
+    try:
+        nodes = conn.execute("MATCH (n) RETURN count(n) AS n").fetchall()[0]["n"]
+    finally:
+        conn.close()
     http, bolt, mcp = _free_ports(3)
     password = secrets.token_urlsafe(18)
     env = {**os.environ, "RELATE_AUTH": f"crosstalk:{password}"}
@@ -201,7 +206,7 @@ def test_serve_hosts_three_surfaces_and_stops_cleanly(tmp_path):
                 data=json.dumps({"statement": "MATCH (n) RETURN count(n) AS n"}).encode(),
                 headers={"Content-Type": "application/json", "Authorization": f"Basic {token}"})
             with urllib.request.urlopen(request, timeout=30) as response:
-                assert json.loads(response.read())["data"]["values"] == [[59]]
+                assert json.loads(response.read())["data"]["values"] == [[nodes]]
             from neo4j import GraphDatabase
 
             with GraphDatabase.driver(f"bolt://127.0.0.1:{bolt}", auth=("crosstalk", password)) as driver:

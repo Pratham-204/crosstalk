@@ -40,5 +40,13 @@ jobs:
           print('fixture nodes:', conn.execute('MATCH (n) RETURN count(n) AS n').fetchall()[0]['n'])
           conn.close()
           "
+      - name: Python opens the shipped store read-only, which was built on Windows
+        run: |
+          python -c "
+          from crosstalk.store import open_store
+          conn = open_store('data/crosstalk.rl')
+          print('shipped nodes:', conn.execute('MATCH (n) RETURN count(n) AS n').fetchall()[0]['n'])
+          conn.close()
+          "
       - name: Tests
         run: pytest -q -m "not live"

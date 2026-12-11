@@ -9,6 +9,9 @@ references one line per number. The references are the files --expected and --un
 which are the rows collected from --raw or the default build/rows, they default to oracle/expected.json and
 oracle/model_unions.json, and the published numbers are checked too. A failed check exits 1 and keeps the store.
 
+A build that passes all of it then ships the store: it copies it over data/crosstalk.rl, the store a clone
+explores without building. Only the real rows can pass every group, so no other build changes that file.
+
 The core rule keeps every Freesound clip, every clip in a benchmark or validation split, and a YouTube training
 clip only when its video sits in two or more splits. `Split.size` counts every row before that rule.
 
@@ -30,9 +33,10 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import NamedTuple
 
-from crosstalk.check import GROUPS, print_results, run_checks
+from crosstalk.check import GROUPS, CheckResult, print_results, run_checks
 from crosstalk.load_models import ModelsError, load_models
 from crosstalk.log import log_event, new_run_id
+from crosstalk.package import HELD_MESSAGE, PackageError, package
 from crosstalk.rows import write_list_rows, write_rows
 from crosstalk.schema import LISTS, SPLITS, CanonicalRow, ListRow
 from crosstalk.store import relate_bin, relate_env
@@ -47,9 +51,9 @@ DEFAULT_EXPECTED = Path("oracle/expected.json")
 DEFAULT_UNIONS = Path("oracle/model_unions.json")
 FRESH_EXPECTED = Path("build/expected.json")
 FRESH_UNIONS = Path("build/model_unions.json")
+SHIPPED = Path("data/crosstalk.rl")
 UNION_PARTS = ("per_edge", "unions", "dropped")   # the rest of the file says who wrote it and from which folder
 NODE_FILES = ("Split", "Clip", "Recording", "Video", "Uploader", "ExclusionList")
-HELD_MESSAGE = "is in use by another process. If crosstalk serve is running on it, stop crosstalk serve first."
 
 
 class BuildError(RuntimeError):
@@ -301,8 +305,12 @@ def _recount_differs(name: str, fresh: Path, reference: Path, parts: tuple[str, 
 
 
 def _verify(store: Path, rows_dir: Path, raw: Path | None, models: Path | None, split_map: Path,
-            expected: Path | None, unions: Path | None, real: bool, run_id: str) -> list[str]:
-    """Recount, compare each recount with its reference, and check the new store. Returns what went wrong."""
+            expected: Path | None, unions: Path | None, real: bool, run_id: str
+            ) -> tuple[list[str], list[CheckResult]]:
+    """Recount, compare each recount with its reference, and check the new store.
+
+    Returns what went wrong and the check's lines, which are empty when these rows have no reference.
+    """
     problems = []
     if expected and raw:
         cells_recount.main(["--raw", str(raw), "--out", str(FRESH_EXPECTED)])
@@ -325,13 +333,14 @@ def _verify(store: Path, rows_dir: Path, raw: Path | None, models: Path | None, 
     if not groups:
         log_event(run_id, "build", "check_skipped", reason="no reference for these rows")
         print("no checks run: name --expected and --unions to check a store built from these rows")
-        return problems
-    failed = print_results(run_checks(store, expected, unions, groups, run_id), run_id, store)
+        return problems, []
+    results = run_checks(store, expected, unions, groups, run_id)
+    failed = print_results(results, run_id, store)
     log_event(run_id, "build", "checked", store=str(store), groups=sorted(groups), failed=failed)
     if failed:
         problems.append(f"{failed} check{'' if failed == 1 else 's'} failed on {store}. The store is kept, "
                         "so the failing numbers can be queried.")
-    return problems
+    return problems, results
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -356,6 +365,9 @@ def main(argv: list[str] | None = None) -> int:
             parser.error(f"{option} {reference} is not a file")
         if reference and reference.resolve() == fresh.resolve():
             parser.error(f"{option} {reference} is where the build writes its own recount; name another file")
+    if args.out.resolve() == SHIPPED.resolve():
+        parser.error(f"--out {args.out} is the shipped store, which only a build that passes every check replaces; "
+                     "name another file")
     models = args.models
     if models is None and DEFAULT_MODELS.exists():
         models = DEFAULT_MODELS
@@ -370,7 +382,15 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(f"built {args.out}: {sum(report.nodes.values())} nodes, {sum(report.edges.values())} relationships, "
           f"{report.nodes.get('Model', 0)} models, {report.store_bytes / 1e6:.1f} MB in {report.seconds} s")
-    problems = _verify(args.out, rows_dir, args.raw, models, args.split_map, expected, unions, real, run_id)
+    problems, results = _verify(args.out, rows_dir, args.raw, models, args.split_map, expected, unions, real, run_id)
+    if problems:
+        log_event(run_id, "package", "kept", shipped=str(SHIPPED), problems=len(problems))
+    else:
+        try:
+            if package(args.out, SHIPPED, results, run_id):
+                print(f"packaged {SHIPPED.as_posix()} ({SHIPPED.stat().st_size / 1e6:.1f} MB)")
+        except PackageError as error:
+            problems.append(str(error))
     for problem in problems:
         print(f"crosstalk build: {problem}", file=sys.stderr)
     return 1 if problems else 0

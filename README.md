@@ -8,6 +8,9 @@ model may have heard, not how much any score moved.
 The demo page is live at https://pratham-204.github.io/crosstalk/. The same page is
 [site/index.html](site/index.html) in this repository, and it opens from disk with no server and nothing to install.
 
+The [query page](https://pratham-204.github.io/crosstalk/query.html) runs Relate itself in your browser. You type
+Cypher, and it answers from a proof subgraph of the store with nothing to install.
+
 ## Use case
 
 Audio benchmarks are cut from the same public pools. ESC-50, UrbanSound8K, FSD50K, Clotho and WavCaps take clips from
@@ -41,12 +44,16 @@ benchmark overlap, not as a contamination risk. A paper's own statement about ov
 A single file. The whole graph is `data/crosstalk.rl` (79.7 MB), committed to this repository and always opened
 read-only.
 
+The query page adds Relate's WebAssembly build. It holds a proof subgraph of that file in memory, in the browser.
+
 ### Why this mode
 
 - One file can be inspected, hashed and shipped in git. A judge explores it without building anything.
 - The CLI, the MCP server, Bolt and the HTTP Query API all open that same file read-only, so every surface gives the
   same answer. `crosstalk query` works beside a running `crosstalk serve`.
 - The graph is small enough to sit in memory. Opening the store and running a first query peaks at about 1.6 GB.
+- The WebAssembly build runs in the visitor's browser, so anyone can run Cypher on the proof subgraph from a link,
+  with no install and no server of ours.
 
 What Crosstalk uses from Relate:
 
@@ -57,6 +64,7 @@ What Crosstalk uses from Relate:
 | The `relate-db` Python package | `crosstalk audit`, `crosstalk explain`, the two manifest commands and the build's checks open the store in process. |
 | `relate serve` | `crosstalk serve` exposes the HTTP Query API, Bolt and MCP on 127.0.0.1. |
 | `relate query` | `crosstalk query` runs one statement read-only. |
+| relate-wasm, the WebAssembly build | The [query page](site/query.html) loads relate-wasm 1.6.0 and the proof subgraph, and runs the Cypher you type. It only reads, and it sends your statements nowhere. |
 
 ### What the graph models
 
@@ -160,6 +168,26 @@ With `crosstalk serve` running:
   Tested on 11 December 2026 with Claude Code 2.1.341 and the model Claude Fable 5.2: opened in a fresh clone, it
   answered the five questions in that guide through this server, and all five answers matched.
 
+### The query page
+
+The hosted [query page](https://pratham-204.github.io/crosstalk/query.html) needs no setup. A browser does not let a
+page opened from disk load Relate or the data, so your own copy of [site/query.html](site/query.html) needs a web
+server:
+
+```bash
+python -m http.server 8080 --bind 127.0.0.1 --directory site
+```
+
+Then open http://127.0.0.1:8080/query.html.
+
+The page holds a proof subgraph of 17,435 nodes and 28,133 relationships, not the full store. It has every ESC-50 and
+UrbanSound8K clip that shares a Freesound recording with FSD50K train or WavCaps Freesound, those recordings, and the
+training clips cut from them. It has every AudioCaps test clip, its YouTube video, and the AudioSet training clip on
+that video. It has all 18 splits and all 10 models. A count of those benchmark clips that share a source with one of
+those training splits equals the full store's count. Any other count is true only on the subgraph. Its 8 ready-made
+queries come from the files in [queries/](queries), and each says whether its answer equals the full store's. The
+first visit downloads about 3.8 MB, most of it Relate.
+
 ### Rebuild it
 
 ```bash
@@ -214,8 +242,9 @@ python -m pytest -q -m "not live"
   returned the same counts.
 - **Telemetry is off.** The tools set `DO_NOT_TRACK=1` and `RELATE_TELEMETRY=0` on every relate call. Set
   `DO_NOT_TRACK=1` yourself if you run `.relate/bin/relate` directly.
-- **No in-browser Relate.** A live query box built on relate-wasm was planned as a one-hour trial. It was not
-  attempted, so the demo page is static and shows the Cypher file behind each figure.
+- **The query page runs relate-wasm 1.6.0.** [site/vendor/relate-wasm](site/vendor/relate-wasm) holds the three
+  files the page loads, byte for byte as the npm package `@relate/relate-wasm` ships them, so the page asks no other
+  site for anything. The store and every figure on the main page come from Relate 1.5.0.
 
 ## Where the data lives
 
@@ -229,16 +258,23 @@ python -m pytest -q -m "not live"
 | `oracle/` | The separate recount: `expected.json` and `model_unions.json` are its answers. |
 | `queries/` | The Cypher file behind every figure. |
 | `fixtures/tiny.rl` | A 24-clip store the tests run on. |
-| `site/` | The demo page and the data exported for it. |
+| `site/` | The demo page, the query page and the data exported for them. |
+| `site/subgraph/` | The proof subgraph the query page loads, written by `crosstalk/export_subgraph.py` from the shipped store. |
+| `site/vendor/relate-wasm/` | Relate's WebAssembly build, version 1.6.0, with its licence and notices. |
 
 The store holds IDs and split membership only. It holds no audio, captions, descriptions or tags, and no uploader
-names. An uploader appears as a hashed key.
+names. An uploader appears as a hashed key. The proof subgraph holds no uploader key and no Clotho clip.
 
 ## Licence
 
 The code is under the Apache License 2.0, in [LICENSE](LICENSE). The datasets are not: each keeps its own terms,
 and some allow academic use only. [DATA_LICENSES.md](DATA_LICENSES.md) lists them.
 
-One file carries a notice of its own. [site/path.html](site/path.html) is the graph view of one path, drawn by
-Relate's `relate.viz`. The stylesheet bundled inside it has a notice from Neo4j Sweden AB under the GNU General
-Public License, version 3 or later. The notice stays in the file as Relate wrote it.
+Two parts of `site/` carry terms of their own:
+
+- [site/vendor/relate-wasm](site/vendor/relate-wasm) is Relate's WebAssembly build, under the Apache License 2.0. Its
+  `LICENSE` and `THIRDPARTY-NOTICES.md` are in that folder, and its `VERSION` file names the package and the SHA-256
+  of each file.
+- [site/path.html](site/path.html) is the graph view of one path, drawn by Relate's `relate.viz`. The stylesheet
+  bundled inside it has a notice from Neo4j Sweden AB under the GNU General Public License, version 3 or later. The
+  notice stays in the file as Relate wrote it.

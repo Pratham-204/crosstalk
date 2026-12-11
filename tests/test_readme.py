@@ -16,6 +16,10 @@ from crosstalk.store import REPO_ROOT
 README = REPO_ROOT / "README.md"
 DATA_LICENSES = REPO_ROOT / "DATA_LICENSES.md"
 FIXTURE = REPO_ROOT / "fixtures" / "tiny.rl"
+QUERY_PAGE = REPO_ROOT / "site" / "query.html"
+QUERY_PAGE_URL = "https://pratham-204.github.io/crosstalk/query.html"
+SUBGRAPH_MANIFEST = REPO_ROOT / "site" / "subgraph" / "manifest.json"
+RELATE_WASM = REPO_ROOT / "site" / "vendor" / "relate-wasm"
 # The organizers' README template, in its order (relate.devpost.com, README TEMPLATE).
 TEMPLATE_HEADINGS = ["Use case", "How it uses Relate", "Mode", "Why this mode", "What the graph models",
                      "Setup and run", "Where the data lives"]
@@ -155,6 +159,31 @@ def test_readme_says_what_tier_2_is_and_quotes_the_checked_counts():
     for _, clips, recordings, _ in check.TIER2:
         assert f"{clips:,}" in text and f"{recordings:,} recordings" in text
     assert f"{len(check.PUBLISHED)} published numbers" in text
+
+
+def test_readme_describes_the_query_page_as_shipped():
+    """The query page runs Relate in the browser on a proof subgraph. The README links it, and the subgraph's size,
+    its ready-made queries and the build's version are the ones the shipped files state."""
+    text = " ".join(_text(README).split())
+    manifest = json.loads(_text(SUBGRAPH_MANIFEST))
+    stated = re.search(r"^version: (\S+)$", _text(RELATE_WASM / "VERSION"), flags=re.M)
+    assert stated, "site/vendor/relate-wasm/VERSION names no version"
+    assert QUERY_PAGE_URL in text and "(site/query.html)" in text
+    assert f"{manifest['node_count']:,} nodes and {manifest['relationship_count']:,} relationships" in text
+    assert f"{manifest['ready_made_queries']} ready-made queries" in text
+    assert f"relate-wasm {stated.group(1)}" in text
+    assert "No in-browser Relate" not in text and "not attempted" not in text   # what the README said before the page
+    assert "site/vendor/relate-wasm" in _section(_text(README), "Licence")   # the build keeps Relate's own terms
+
+
+def test_the_query_page_command_is_the_one_the_page_gives():
+    """The page does not run from a file on disk, and its banner says how to serve it. The README gives that same
+    command, and the folder the command serves holds the page."""
+    line = next((line for line in _commands(_section(_text(README), "Setup and run")) if "http.server" in line), None)
+    assert line, "Setup and run has no http.server line for the query page"
+    assert f"<code>{line}</code>" in " ".join(_text(QUERY_PAGE).split())
+    words = shlex.split(line)
+    assert (REPO_ROOT / words[words.index("--directory") + 1] / QUERY_PAGE.name).is_file()
 
 
 def test_data_licenses_names_every_pinned_dataset():

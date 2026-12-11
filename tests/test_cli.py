@@ -1,4 +1,5 @@
 import base64
+import csv
 import json
 import os
 import secrets
@@ -230,3 +231,132 @@ def test_serve_hosts_three_surfaces_and_stops_cleanly(tmp_path):
     assert events == ["start", "stop"], log
     assert code is not None
     assert not list(FIXTURE.parent.glob("*.auth-token"))
+
+
+# audit and explain, on the fixture store (the counts match tests/test_queries.py)
+
+FORBIDDEN = ("same clip", "cheat", "inflat", "leak")
+
+
+def _run(capsys, *argv: str) -> tuple[int, str, str]:
+    code = cli.main(list(argv))
+    captured = capsys.readouterr()
+    for word in FORBIDDEN:
+        assert word not in captured.out.lower(), word
+    return code, captured.out, captured.err
+
+
+def test_usage_lists_audit_and_explain(capsys):
+    cli.main(["--help"])
+    out = capsys.readouterr().out
+    assert "  audit" in out and "  explain" in out
+
+
+def test_audit_counts_each_affected_clip_once(capsys):
+    code, out, _ = _run(capsys, "audit", "--eval", "esc50", "--train", "fsd50k_train,wavcaps_fs",
+                        "--store", str(FIXTURE))
+    assert code == 0
+    lines = out.splitlines()
+    assert lines[0] == "esc50: 3 of 5 clips (60.0%) share a source with a clip of fsd50k_train or wavcaps_fs."
+    assert lines[1].split() == ["fsd50k_train", "2", "clips"] and lines[2].split() == ["wavcaps_fs", "3", "clips"]
+    assert "exposure, not effect" in out and "same video" not in out
+
+
+def test_audit_json_and_manifest_csv(capsys, tmp_path):
+    out_csv = tmp_path / "m" / "manifest.csv"
+    code, out, _ = _run(capsys, "audit", "--eval", "esc50", "--train", "fsd50k_train", "--train", "wavcaps_fs",
+                        "--out", str(out_csv), "--json", "--store", str(FIXTURE))
+    assert code == 0
+    result = json.loads(out)
+    assert (result["affected"], result["of"]) == (3, 5)
+    assert result["by_train_split"] == {"fsd50k_train": 2, "wavcaps_fs": 3}
+    with open(out_csv, encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    assert rows == result["manifest"] and len(rows) == 5
+    assert {(row["eval_uid"], row["source_id"], row["train_split"]) for row in rows} == {
+        ("esc50:1-1001-A-0.wav", "1001", "fsd50k_train"), ("esc50:2-1001-B-0.wav", "1001", "fsd50k_train"),
+        ("esc50:1-1001-A-0.wav", "1001", "wavcaps_fs"), ("esc50:2-1001-B-0.wav", "1001", "wavcaps_fs"),
+        ("esc50:3-1003-A-5.wav", "1003", "wavcaps_fs"),
+    }
+
+
+def test_audit_a_clip_list(capsys, tmp_path):
+    clips = tmp_path / "clips.txt"
+    clips.write_text("# my eval subset\nesc50:3-1003-A-5.wav\n5-1099-A-9.wav\nesc50:not-there.wav\n3-1003-A-5.wav\n",
+                     encoding="utf-8")
+    code, out, _ = _run(capsys, "audit", "--eval", "esc50", "--train", "fsd50k_train,wavcaps_fs",
+                        "--clips", str(clips), "--json", "--store", str(FIXTURE))
+    assert code == 0
+    result = json.loads(out)
+    assert (result["affected"], result["of"]) == (1, 3)   # bare ids get the split prefix; repeats count once
+    assert result["not_in_store"] == ["esc50:not-there.wav"]
+    code, out, _ = _run(capsys, "audit", "--eval", "esc50", "--train", "fsd50k_train,wavcaps_fs",
+                        "--clips", str(clips), "--store", str(FIXTURE))
+    assert out.startswith("esc50: 1 of 3 listed clips (33.3%)") and "1 listed clips are not in esc50" in out
+
+
+def test_audit_youtube_says_video_level(capsys):
+    code, out, _ = _run(capsys, "audit", "--eval", "audioset_eval", "--train", "wavcaps_as,vggsound_train",
+                        "--store", str(FIXTURE))
+    assert code == 0
+    assert out.startswith("audioset_eval: 2 of 3 clips (66.7%)")
+    assert "same video" in out and "1 clip\n" in out
+
+
+def test_audit_nothing_affected(capsys):
+    code, out, _ = _run(capsys, "audit", "--eval", "esc50", "--train", "clotho_dev", "--store", str(FIXTURE))
+    assert code == 0 and out.startswith("esc50: 0 of 5 clips (0.0%)") and "--out" not in out
+
+
+def test_audit_refuses_bad_arguments(capsys, tmp_path):
+    for argv in (["--eval", "esc5O", "--train", "fsd50k_train"], ["--eval", "esc50", "--train", "nope"],
+                 ["--eval", "esc50", "--train", "fsd50k_train,esc50"]):
+        with pytest.raises(SystemExit):
+            cli.main(["audit", *argv, "--store", str(FIXTURE)])
+    empty = tmp_path / "empty.txt"
+    empty.write_text("# nothing\n", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        cli.main(["audit", "--eval", "esc50", "--train", "fsd50k_train", "--clips", str(empty), "--store", str(FIXTURE)])
+    assert cli.main(["audit", "--eval", "esc50", "--train", "fsd50k_train", "--store", "missing.rl"]) == 1
+
+
+def test_explain_a_shared_recording(capsys):
+    code, out, _ = _run(capsys, "explain", "esc50:1-1001-A-0.wav", "--store", str(FIXTURE))
+    assert code == 0
+    assert out.splitlines()[:6] == [
+        "esc50:1-1001-A-0.wav (esc50, benchmark) is cut from Freesound recording 1001.",
+        "It shares a source recording with:",
+        "  fsd50k_train (training): fsd50k_train:1001",
+        "    papers that say they trained on fsd50k_train: M1 (confirmed)",
+        "  wavcaps_fs (training): wavcaps_fs:1001",
+        "    papers that say they trained on wavcaps_fs: M1 (confirmed), M2 (confirmed)",
+    ]
+    assert "exposure, not effect" in out
+
+
+def test_explain_a_shared_video(capsys):
+    code, out, _ = _run(capsys, "explain", "audioset_eval:fixtureVidA_30", "--store", str(FIXTURE))
+    assert code == 0
+    assert out.splitlines()[:3] == [
+        "audioset_eval:fixtureVidA_30 (audioset_eval, benchmark) is cut from YouTube video fixtureVidA.",
+        "It comes from the same YouTube video as:",
+        "  wavcaps_as (training): wavcaps_as:YfixtureVidA.wav",
+    ]
+
+
+def test_explain_no_path_and_json(capsys):
+    code, out, _ = _run(capsys, "explain", "esc50:5-1099-A-9.wav", "--store", str(FIXTURE))
+    assert code == 0 and out.splitlines()[-1] == "No clip of another split shares that source."
+    code, out, _ = _run(capsys, "explain", "esc50:1-1001-A-0.wav", "--json", "--store", str(FIXTURE))
+    rows = json.loads(out)
+    assert {row["train_split"] for row in rows} == {"fsd50k_train", "wavcaps_fs"}
+
+
+def test_explain_unknown_and_malformed_uids(capsys):
+    code, _, err = _run(capsys, "explain", "esc50:no-such-clip.wav", "--store", str(FIXTURE))
+    assert code == 1 and "is not in this store." in err and "YouTube" not in err
+    code, _, err = _run(capsys, "explain", "audioset_unbalanced:abc_0", "--store", str(FIXTURE))
+    assert code == 1 and "two or more splits" in err
+    for bad in ("1-1001-A-0.wav", "esc5O:1-1001-A-0.wav"):
+        with pytest.raises(SystemExit):
+            cli.main(["explain", bad, "--store", str(FIXTURE)])

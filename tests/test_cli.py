@@ -323,11 +323,13 @@ def test_audit_refuses_bad_arguments(capsys, tmp_path):
 def test_explain_a_shared_recording(capsys):
     code, out, _ = _run(capsys, "explain", "esc50:1-1001-A-0.wav", "--store", str(FIXTURE))
     assert code == 0
-    assert out.splitlines()[:4] == [
+    assert out.splitlines()[:6] == [
         "esc50:1-1001-A-0.wav (esc50, benchmark) is cut from Freesound recording 1001.",
         "It shares a source recording with:",
         "  fsd50k_train (training): fsd50k_train:1001",
+        "    papers that say they trained on fsd50k_train: M1 (confirmed)",
         "  wavcaps_fs (training): wavcaps_fs:1001",
+        "    papers that say they trained on wavcaps_fs: M1 (confirmed), M2 (confirmed)",
     ]
     assert "exposure, not effect" in out
 

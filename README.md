@@ -82,6 +82,9 @@ MATCH (:Split {name: 'fsd50k_train'})<-[:IN_SPLIT]-(:Clip)-[:CUT_FROM]->(r:Recor
 RETURN count(DISTINCT e) AS affected
 ```
 
+Every count comes from a shared recording or video, which the demo page calls tier 1 and 1b only. Tier 2, a shared
+uploader and sound class, was planned and is not built, so no count reads `UPLOADED_BY`.
+
 [schema.md](schema.md) has every property and the row formats.
 
 ## Setup and run

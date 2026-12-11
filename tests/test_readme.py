@@ -146,6 +146,13 @@ def test_readme_says_exposure_not_effect():
     assert "exposure, not effect" in _text(README)
 
 
+def test_readme_says_the_counts_are_tier_1_and_1b_only():
+    """Tier 2, the uploader signal, was cut. The README says so, as the demo page does."""
+    text = " ".join(_text(README).split())
+    assert "tier 1 and 1b only" in text
+    assert "tier 2" in text.lower()
+
+
 def test_data_licenses_names_every_pinned_dataset():
     text = _text(DATA_LICENSES)
     datasets = {entry["dataset"] for entry in json.loads(_text(REPO_ROOT / "sources.json"))}

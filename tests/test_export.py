@@ -377,6 +377,8 @@ def test_every_element_app_js_looks_up_exists():
 
 def test_page_wording():
     for path in SITE.iterdir():
+        if path.is_dir():   # vendor/ holds a .wasm binary and subgraph/ is data; tests/test_query_page.py reads both
+            continue
         text = path.read_text(encoding="utf-8").lower()
         for word in FORBIDDEN:
             assert word not in text, (path.name, word)

@@ -701,7 +701,7 @@ window.CROSSTALK = {
    "withheld": null
   }
  },
- "commit": "08eab7847dab5d49b4bdf9d9675e590810011229",
+ "commit": "7959c527d3e9dac64f5d3ea56d340d5e8ce15710",
  "coverage": {
   "dcase": [
    {
@@ -1049,6 +1049,10 @@ window.CROSSTALK = {
   "splits": {
    "command": ".relate/bin/relate query --database data/crosstalk.rl --read-only < queries/checks/split-sizes.cypher",
    "query_file": "queries/checks/split-sizes.cypher"
+  },
+  "tier2": {
+   "command": "crosstalk check --store data/crosstalk.rl --only tier2",
+   "query_file": "queries/04-uploader-hop.cypher"
   },
   "worked": {
    "command": "crosstalk explain <uid> --store data/crosstalk.rl",
@@ -5012,6 +5016,30 @@ window.CROSSTALK = {
    "url": "https://ar5iv.labs.arxiv.org/html/2303.17395"
   }
  ],
+ "tier2": {
+  "rows": [
+   {
+    "eval_items_affected": 283,
+    "eval_items_no_uploader": 1,
+    "eval_recordings": 189,
+    "eval_split": "esc50",
+    "train": [
+     "fsd50k_train",
+     "fsd50k_val"
+    ]
+   },
+   {
+    "eval_items_affected": 1356,
+    "eval_items_no_uploader": 1259,
+    "eval_recordings": 196,
+    "eval_split": "us8k",
+    "train": [
+     "fsd50k_train",
+     "fsd50k_val"
+    ]
+   }
+  ]
+ },
  "worked": [
   {
    "models": [

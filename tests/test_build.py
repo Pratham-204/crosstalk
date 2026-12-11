@@ -330,7 +330,8 @@ def test_a_build_from_the_default_rows_folder_uses_the_committed_references(tmp_
     assert "PASS matrix fsd50k_train x esc50 sound_id relate=2 recount=2" in out
     assert "PASS models M1 x esc50 high relate=3 unions=3" in out
     assert "FAIL published wavcaps_as x audiocaps_test video relate=0 published=173" in out
-    assert "63 passed, 15 failed" in out                    # every published line fails on fixture rows
+    assert "FAIL tier2 fsd50k_train+fsd50k_val x esc50 relate=1 recon=283" in out
+    assert "63 passed, 19 failed" in out                    # the 15 published and 4 tier 2 lines fail on fixture rows
 
 
 def test_a_build_from_named_rows_leaves_the_committed_references_alone(tmp_path, capsys):

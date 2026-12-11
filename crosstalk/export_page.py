@@ -26,7 +26,11 @@ The export also writes:
 - per matrix cell, the first clips query 07 lists, so a click on the cell shows them. Clotho columns list none:
   Clotho clip ids are file names its uploaders wrote;
 - site/path.html, the lead worked path drawn by relate.viz render_html, with its ids made stable so two exports of
-  one store and one commit are identical.
+  one store and one commit are identical;
+- tier 2, the uploader hop: query 04 for each benchmark in check.py's TIER2 against FSD50K dev, with the clips the
+  hop cannot check because no dataset names their recording's uploader. It needs query 04 and a class map
+  (`--class-map`, default class_map.csv). A store under fixtures/ gets no tier 2 unless a class map is named,
+  because class_map.csv describes the real datasets' classes.
 """
 import argparse
 import hashlib
@@ -36,7 +40,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from crosstalk.check import PUBLISHED, cell_key
+from crosstalk import tier2
+from crosstalk.check import PUBLISHED, TIER2, TIER2_TRAIN, cell_key
 from crosstalk.log import log_event, new_run_id
 from crosstalk.schema import SPLITS
 from crosstalk.store import REPO_ROOT, open_store, relate_version, run_file
@@ -202,6 +207,8 @@ def figures(store: Path) -> dict[str, dict]:
                        "command": f"crosstalk audit --eval <benchmark> --train <split> --store {db}"},
         "published": {"query_file": "crosstalk/check.py",
                       "command": f"crosstalk check --store {db} --only published-freesound,published"},
+        "tier2": {"query_file": "queries/04-uploader-hop.cypher",
+                  "command": f"crosstalk check --store {db} --only tier2"},
         "path_view": {"query_file": "crosstalk/export_page.py", "statement": PATH_QUERY,
                       "command": f"python -m crosstalk.export_page --store {db}"},
     }
@@ -274,6 +281,28 @@ def _default_worked(conn) -> list[str]:
 def default_unions(store: Path) -> Path:
     """The model recount's answer file that belongs with a store: the fixture's for a store under fixtures/."""
     return FIXTURE_UNIONS if FIXTURES.resolve() in Path(store).resolve().parents else REAL_UNIONS
+
+
+def default_class_map(store: Path) -> Path | None:
+    """The class map that belongs with a store: class_map.csv, which describes the real datasets' classes, for a
+    store outside fixtures/. A fixture export has no tier 2 unless a class map is named."""
+    return None if FIXTURES.resolve() in Path(store).resolve().parents else tier2.CLASS_MAP
+
+
+def _tier2(conn, class_map: Path | None, run_id: str) -> dict | None:
+    """Query 04 for each benchmark of check.py's TIER2 against FSD50K dev, or None without the query or a map."""
+    if class_map is None or not class_map.is_file() or not tier2.QUERY.is_file():
+        log_event(run_id, "export", "tier2_skipped", class_map=class_map.name if class_map else None,
+                  query=tier2.QUERY.is_file())
+        return None
+    mapping, train = tier2.load_class_map(class_map), list(TIER2_TRAIN)
+    rows = []
+    for eval_split, *_ in TIER2:
+        counts = tier2.uploader_hop(conn, mapping, train, eval_split, run_id, "export")
+        rows.append({"eval_split": eval_split, "train": train, "eval_items_affected": counts["eval_items_affected"],
+                     "eval_recordings": counts["eval_recordings"],
+                     "eval_items_no_uploader": tier2.no_uploader(conn, train, eval_split, run_id, "export")})
+    return {"rows": rows}
 
 
 def _dropped(unions: Path | None, union_rows: list[dict]) -> list[dict]:
@@ -367,12 +396,17 @@ def _worked_models(paths: list[dict], view: dict) -> list[dict]:
     return found
 
 
-def collect(store: Path, worked: list[str] | None = None, unions: Path | None = None) -> dict:
-    """Everything the page shows, as one JSON-ready dict. `unions` defaults to the store's answer file."""
+def collect(store: Path, worked: list[str] | None = None, unions: Path | None = None,
+            class_map: Path | None = None, run_id: str = "export") -> dict:
+    """Everything the page shows, as one JSON-ready dict. `unions` defaults to the store's answer file, and
+    `class_map` to the store's class map; the data has a `tier2` key only when query 04 and a class map exist."""
     store = Path(store)
     if not store.exists():
         raise ExportError(f"{store} does not exist")
     unions = default_unions(store) if unions is None else unions
+    if class_map is not None and not Path(class_map).is_file():
+        raise ExportError(f"{class_map} does not exist; name the class map for tier 2 with --class-map")
+    class_map = default_class_map(store) if class_map is None else Path(class_map)
     conn = open_store(store)
     try:
         (sizes,) = run_file(conn, QUERIES / "checks" / "split-sizes.cypher")
@@ -395,11 +429,13 @@ def collect(store: Path, worked: list[str] | None = None, unions: Path | None = 
         clips = _cell_clips(conn, all_cells)
         # check.py reads the published numbers from all four cell queries; benchmark pairs carry FSD50K eval's
         published = _published(conn, all_cells + [row for rows in benchmark + folds for row in rows], view)
+        hop = _tier2(conn, class_map, run_id)
     finally:
         conn.close()
     size_of = {row["split"]: row["size"] for row in sizes}
     resolved = store.resolve()
     return {
+        **({"tier2": hop} if hop else {}),
         "generated_by": "crosstalk/export_page.py",
         "store": {"file": store.name, "sha256": _sha256(store), "nodes": counts, "relationships": edges,
                   "fixture": FIXTURES.resolve() in resolved.parents},
@@ -455,10 +491,13 @@ def main(argv: list[str] | None = None) -> int:
                         help="the model recount's answer file, for the training data the graph does not hold "
                              "(default: fixtures/tiny/model_unions.json for a store under fixtures/, else "
                              "oracle/model_unions.json)")
+    parser.add_argument("--class-map", type=Path,
+                        help="the class map for tier 2 (default: class_map.csv; a store under fixtures/ gets no "
+                             "tier 2 unless this names one, such as fixtures/tiny/class_map.csv)")
     args = parser.parse_args(argv)
     run_id = new_run_id()
     try:
-        data = collect(args.store, args.worked, args.unions)
+        data = collect(args.store, args.worked, args.unions, args.class_map, run_id)
     except ExportError as error:
         print(f"crosstalk export_page: {error}", file=sys.stderr)
         return 1
@@ -469,7 +508,7 @@ def main(argv: list[str] | None = None) -> int:
     log_event(run_id, "export", "page_data", store=data["store"]["file"], sha256=data["store"]["sha256"],
               out=str(args.out), cells=len(data["matrix"]["freesound"]) + len(data["matrix"]["youtube"]),
               worked=[path["uid"] for path in data["worked"]], models=len(data["models"]),
-              fixture=data["store"]["fixture"])
+              tier2_rows=len(data["tier2"]["rows"]) if "tier2" in data else None, fixture=data["store"]["fixture"])
     return 0
 
 

@@ -131,9 +131,14 @@
 
     <section id="tier2" aria-labelledby="tier2-title" hidden>
       <h2 id="tier2-title">Tier 2: a shared uploader and class</h2>
-      <p class="section-intro">Benchmark clips with no shared recording whose uploader also uploaded a training clip
-        of the same class.</p>
+      <p class="section-intro">Benchmark clips with no shared recording in the training splits, whose uploader also
+        uploaded a training clip of the same class. This is a risk signal, not a shared recording: the two clips are
+        different recordings by one uploader. Classes are matched through <code>class_map.csv</code>.</p>
+      <p class="note">Each count is a floor. A clip is checked only when a dataset names the uploader of its
+        recording. UrbanSound8K names no uploaders, so its slices are checked through the uploaders other datasets
+        name, and the last column counts the clips that could not be checked.</p>
       <div class="table-scroll"><table id="tier2-table" class="list"></table></div>
+      <p class="provenance" data-figure="tier2"></p>
     </section>
 
     <section id="explore" aria-labelledby="explore-title">

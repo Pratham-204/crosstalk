@@ -9,10 +9,15 @@ file name and SHA-256 only, never a local path, and carries no timestamp, so two
 
 Worked paths lead the page. Without --worked, the export picks, for each family, the first clip (by uid) of the
 benchmark that shares a source with the training split named in WORKED_DEFAULTS.
+
+Every figure names the query file behind it and a command that reruns it, and the page says which relate and which
+commit exported it. Each matrix cell carries its relation, from the two splits' roles, and two labels: inherited for
+the three cells that hold by construction, inferred for the WavCaps AudioSet-SL cells whose level uses a start second.
 """
 import argparse
 import hashlib
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -23,9 +28,37 @@ from crosstalk.store import REPO_ROOT, open_store, relate_version, run_file
 QUERIES = REPO_ROOT / "queries"
 FIXTURES = REPO_ROOT / "fixtures"
 # (benchmark, training split): ESC-50 in FSD50K train is Pengi's and CLAP 2022's pair (LAION-CLAP published it);
-# AudioSet eval in WavCaps AudioSet-SL is the overlap the recon found no published count for.
-WORKED_DEFAULTS = [("esc50", "fsd50k_train"), ("audioset_eval", "wavcaps_as")]
+# AudioCaps test in VGGSound train is a YouTube overlap that no dataset's construction explains (owner's choice, Dec 11).
+# Worked paths stay away from Clotho, whose clip ids are file names written by uploaders.
+WORKED_DEFAULTS = [("esc50", "fsd50k_train"), ("audiocaps_test", "vggsound_train")]
 CELL_KEYS = ("train_split", "eval_split", "level", "eval_items_affected", "eval_split_size", "shared_sources")
+
+# Cells that hold by construction: AudioCaps is cut from AudioSet unbalanced (975 of 975 test clips, 495 of 495 val),
+# and WavCaps AudioSet-SL is AudioSet's strong-label set, evaluation segments included (schema.md).
+INHERITED = {
+    ("audioset_unbalanced", "audiocaps_test"): "AudioCaps is cut from AudioSet's unbalanced train set, so every clip "
+                                               "comes from a video that set holds.",
+    ("audioset_unbalanced", "audiocaps_val"): "AudioCaps is cut from AudioSet's unbalanced train set, so every clip "
+                                              "comes from a video that set holds.",
+    ("wavcaps_as", "audioset_eval"): "WavCaps AudioSet-SL captions AudioSet's strong-label set, which includes "
+                                     "evaluation segments.",
+}
+# WavCaps AudioSet-SL names a video but no start; the adapter borrows the start from AudioSet's tables, so a count at
+# a level that compares starts is inferred (crosstalk/adapters/youtube/wavcaps_as.py).
+INFERRED_SPLITS = {"wavcaps_as"}
+INFERRED_LEVELS = {"start", "window"}
+INFERRED_NOTE = ("WavCaps AudioSet-SL gives a video but no start second; the start is taken from AudioSet's tables, "
+                 "so this count is inferred.")
+RELATIONS = {("training", "benchmark"): "contamination risk", ("validation", "benchmark"): "validation overlap",
+             ("benchmark", "benchmark"): "benchmark overlap"}
+
+
+def relation(train_split: str, eval_split: str) -> str:
+    """The relation a cell shows, from the two splits' roles. A fold row is a benchmark against its own folds."""
+    if train_split not in SPLITS:
+        return "fold overlap"
+    roles = (SPLITS[train_split].role, SPLITS[eval_split].role)
+    return RELATIONS.get(roles, "validation overlap" if "validation" in roles else "benchmark overlap")
 
 
 class ExportError(RuntimeError):
@@ -45,8 +78,55 @@ def _sha256(path: Path) -> str:
 
 
 def _cells(rows: list[dict]) -> list[dict]:
-    cells = [{key: row[key] for key in CELL_KEYS} for row in rows]
+    cells = []
+    for row in rows:
+        cell = {key: row[key] for key in CELL_KEYS}
+        pair = (cell["train_split"], cell["eval_split"])
+        inferred = cell["train_split"] in INFERRED_SPLITS and cell["level"] in INFERRED_LEVELS
+        cells.append({**cell, "relation": relation(*pair), "inherited": INHERITED.get(pair),
+                      "inferred": INFERRED_NOTE if inferred else None})
     return sorted(cells, key=lambda cell: (cell["level"], cell["train_split"], cell["eval_split"]))
+
+
+def _commit() -> str | None:
+    """The commit the export ran at, or None outside a git checkout."""
+    try:
+        result = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True,
+                                timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return result.stdout.strip() or None if result.returncode == 0 else None
+
+
+def _store_arg(store: Path) -> str:
+    """How a command names the store: its path inside the repo, else its file name. Never a local path."""
+    try:
+        return store.resolve().relative_to(REPO_ROOT.resolve()).as_posix()
+    except ValueError:
+        return store.name
+
+
+def figures(store: Path) -> dict[str, dict]:
+    """Each figure's query file and a command that reruns it on this store."""
+    db = _store_arg(store)
+
+    def relate(query: str) -> str:
+        return f".relate/bin/relate query --database {db} --read-only < {query}"
+
+    return {
+        "worked": {"query_file": "queries/03-proof-path.cypher", "command": f"crosstalk explain <uid> --store {db}"},
+        "matrix_freesound": {"query_file": "queries/01-matrix-freesound.cypher",
+                             "command": relate("queries/01-matrix-freesound.cypher")},
+        "matrix_youtube": {"query_file": "queries/02-matrix-youtube.cypher",
+                           "command": relate("queries/02-matrix-youtube.cypher")},
+        "benchmark_pairs": {"query_file": "queries/08-benchmark-overlap.cypher",
+                            "command": relate("queries/08-benchmark-overlap.cypher")},
+        "folds": {"query_file": "queries/09-fold-overlap.cypher", "command": relate("queries/09-fold-overlap.cypher")},
+        "coverage": {"query_file": "queries/05-exclusion-coverage.cypher",
+                     "command": relate("queries/05-exclusion-coverage.cypher")},
+        "splits": {"query_file": "queries/checks/split-sizes.cypher",
+                   "command": relate("queries/checks/split-sizes.cypher")},
+    }
 
 
 def _default_worked(conn) -> list[str]:
@@ -90,6 +170,8 @@ def collect(store: Path, worked: list[str] | None = None) -> dict:
         "store": {"file": store.name, "sha256": _sha256(store), "nodes": counts, "relationships": edges,
                   "fixture": FIXTURES.resolve() in resolved.parents},
         "relate_version": relate_version(),
+        "commit": _commit(),
+        "figures": figures(store),
         "splits": {name: {"dataset": info.dataset, "family": info.family, "role": info.role,
                           "matrix_row": info.matrix_row, "matrix_col": info.matrix_col, "size": size_of.get(name, 0)}
                    for name, info in SPLITS.items()},

@@ -83,6 +83,15 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .matrix tbody th { font-family: var(--mono); font-size: 0.82rem; font-weight: 500; white-space: nowrap; }
 .list td:first-child, .list td:nth-child(2) { font-family: var(--mono); font-size: 0.85rem; }
 
+/* Provenance and labels */
+.provenance { color: var(--muted); font-size: 0.85em; margin: 4px 0 14px; overflow-wrap: anywhere; }
+.provenance code { font-size: 0.95em; }
+.matrix td .rel { display: block; color: var(--muted); font-size: 0.72em; white-space: nowrap; }
+.mark { display: inline-block; font-size: 0.7rem; padding: 0 5px; border-radius: 999px; border: 1px solid var(--accent); color: var(--accent); background: var(--surface); }
+.matrix td .mark { margin-top: 2px; }
+.legend { padding-left: 18px; margin: 4px 0 8px; }
+.legend li { margin: 2px 0; }
+
 ul.plain { padding-left: 18px; max-width: 52em; }
 ul.plain li { margin: 6px 0; }
 

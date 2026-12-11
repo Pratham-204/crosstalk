@@ -109,9 +109,15 @@
         var size = cell ? cell.eval_split_size : data.splits[c].size;
         if (!cell) { tr.appendChild(el("td", { className: "zero", title: "0 of " + fmt(size), text: "0" })); return; }
         var share = size ? cell.eval_items_affected / size : 0;
-        var td = el("td", { title: fmt(cell.shared_sources) + " shared " + (state.family === "freesound" ? "recordings" : "videos") }, [
+        var title = fmt(cell.shared_sources) + " shared " + (state.family === "freesound" ? "recordings" : "videos") +
+          ". " + cell.relation + "." + (cell.inherited ? " Inherited: " + cell.inherited : "") +
+          (cell.inferred ? " Inferred: " + cell.inferred : "");
+        var td = el("td", { title: title }, [
           el("span", { className: "pct", text: pct(cell.eval_items_affected, size) }),
-          el("span", { className: "frac", text: fmt(cell.eval_items_affected) + " / " + fmt(size) })
+          el("span", { className: "frac", text: fmt(cell.eval_items_affected) + " / " + fmt(size) }),
+          el("span", { className: "rel", text: cell.relation }),
+          cell.inherited ? el("span", { className: "mark", text: "inherited" }) : null,
+          cell.inferred ? el("span", { className: "mark", text: "inferred" }) : null
         ]);
         td.style.background = "rgba(var(--heat), " + (0.08 + 0.6 * Math.sqrt(share)).toFixed(3) + ")";
         tr.appendChild(td);
@@ -127,6 +133,8 @@
       state.family = button.getAttribute("data-family");
       Array.prototype.forEach.call(switchButtons, function (b) { b.setAttribute("aria-selected", String(b === button)); });
       document.getElementById("level-control").hidden = state.family !== "youtube";
+      document.querySelector('[data-figure="matrix_freesound"]').hidden = state.family !== "freesound";
+      document.querySelector('[data-figure="matrix_youtube"]').hidden = state.family !== "youtube";
       drawMatrix();
     });
   });
@@ -155,11 +163,11 @@
   var pairRows = data.benchmark_pairs.filter(function (p) { return p.level === "sound_id" || p.level === "video"; })
     .concat(data.folds)
     .map(function (p) {
-      return [p.eval_split, p.train_split, LEVEL_WORDS[p.level] || p.level,
+      return [p.eval_split, p.train_split, p.relation, LEVEL_WORDS[p.level] || p.level,
               fmt(p.eval_items_affected) + " of " + fmt(p.eval_split_size), pct(p.eval_items_affected, p.eval_split_size)];
     });
   listTable("benchmark-table", "Benchmark clips that share a source with another benchmark",
-            [{ label: "benchmark" }, { label: "shares a source with" }, { label: "match" },
+            [{ label: "benchmark" }, { label: "shares a source with" }, { label: "relation" }, { label: "match" },
              { label: "clips", num: true }, { label: "share", num: true }], pairRows);
 
   // Coverage -------------------------------------------------------------------------------------------------------
@@ -175,9 +183,20 @@
              { label: "recordings", num: true }],
             data.coverage.dcase.map(function (r) { return [r.eval_split, r.list_name, fmt(r.eval_items), fmt(r.sources)]; }));
 
+  // Provenance: every figure names its query file and a command that reruns it ----------------------------------
+  Array.prototype.forEach.call(document.querySelectorAll("[data-figure]"), function (node) {
+    var figure = (data.figures || {})[node.getAttribute("data-figure")];
+    if (!figure) { node.hidden = true; return; }
+    node.appendChild(document.createTextNode("Query: "));
+    node.appendChild(el("code", { text: figure.query_file }));
+    node.appendChild(document.createTextNode(". Rerun: "));
+    node.appendChild(el("code", { text: figure.command }));
+  });
+
   // Footer and banner ----------------------------------------------------------------------------------------------
   document.getElementById("fixture-banner").hidden = !data.store.fixture;
   document.getElementById("store-meta").textContent = "Data: " + data.store.file + " (" + fmt(data.store.nodes) +
     " nodes, " + fmt(data.store.relationships) + " relationships, SHA-256 " + data.store.sha256.slice(0, 12) +
-    "…), read with relate " + data.relate_version + ".";
+    "…). Exported from Relate " + data.relate_version + " at commit " + (data.commit ? data.commit.slice(0, 12) : "unknown") +
+    " with python -m crosstalk.export_page.";
 })();

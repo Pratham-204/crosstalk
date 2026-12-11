@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 
 from crosstalk import export_page
-from crosstalk.export_page import collect, read_data_js
+from crosstalk.build import build_store, collect_rows
+from crosstalk.export_page import collect, read_data_js, relation
 from crosstalk.schema import SPLITS
 from crosstalk.store import REPO_ROOT
 
@@ -60,7 +61,9 @@ def test_splits_carry_the_contract_flags_and_sizes(data):
 
 
 def test_default_worked_paths_one_per_family(data):
-    assert [path["uid"] for path in data["worked"]] == ["esc50:1-1001-A-0.wav", "audioset_eval:fixtureVidA_30"]
+    assert export_page.WORKED_DEFAULTS == [("esc50", "fsd50k_train"), ("audiocaps_test", "vggsound_train")]
+    assert all("clotho" not in pair for pair in export_page.WORKED_DEFAULTS for pair in pair)
+    assert [path["uid"] for path in data["worked"]][0] == "esc50:1-1001-A-0.wav"
     first = data["worked"][0]["paths"]
     assert {(r["source_kind"], r["source_id"]) for r in first} == {("recording", "1001")}
     assert {r["train_split"] for r in first} == {"fsd50k_train", "wavcaps_fs"}
@@ -96,6 +99,54 @@ def test_two_exports_of_one_store_are_identical(tmp_path):
 def test_missing_store_exits_1(tmp_path, capsys):
     assert export_page.main(["--store", str(tmp_path / "none.rl"), "--out", str(tmp_path / "x.js")]) == 1
     assert "does not exist" in capsys.readouterr().err
+
+
+def test_relations_come_from_the_split_roles():
+    assert relation("fsd50k_train", "esc50") == "contamination risk"
+    assert relation("fsd50k_val", "esc50") == "validation overlap"
+    assert relation("audioset_unbalanced", "audiocaps_val") == "validation overlap"
+    assert relation("esc50", "fsd50k_eval") == "benchmark overlap"
+    assert relation("esc50 (other folds)", "esc50") == "fold overlap"
+
+
+def test_labels_inherited_and_inferred(data):
+    youtube = data["matrix"]["youtube"]
+    inherited = {(c["train_split"], c["eval_split"]) for c in youtube + data["matrix"]["freesound"] if c["inherited"]}
+    assert inherited <= set(export_page.INHERITED) and ("wavcaps_as", "audioset_eval") in inherited
+    assert set(export_page.INHERITED) == {("audioset_unbalanced", "audiocaps_test"),
+                                          ("audioset_unbalanced", "audiocaps_val"), ("wavcaps_as", "audioset_eval")}
+    for c in youtube:
+        assert bool(c["inferred"]) == (c["train_split"] == "wavcaps_as" and c["level"] in ("start", "window"))
+    assert not any(c["inferred"] for c in data["matrix"]["freesound"])
+    assert {c["relation"] for c in data["folds"]} == {"fold overlap"}
+    assert all(c["relation"] for c in data["benchmark_pairs"])
+
+
+def test_every_figure_names_its_query(data):
+    html = (SITE / "index.html").read_text(encoding="utf-8")
+    on_page = set(re.findall(r'data-figure="([\w]+)"', html))
+    assert on_page == set(data["figures"])
+    for name, figure in data["figures"].items():
+        assert (REPO_ROOT / figure["query_file"]).is_file(), name
+        assert figure["command"] and str(REPO_ROOT) not in figure["command"], name
+    assert "fixtures/tiny.rl" in data["figures"]["matrix_freesound"]["command"]
+    assert re.fullmatch(r"[0-9a-f]{40}", data["commit"])
+    script = (SITE / "app.js").read_text(encoding="utf-8")
+    assert "query_file" in script and "Exported from Relate" in script
+
+
+def test_no_names_in_site_data(tmp_path):
+    """A3's raw samples name two uploaders; a store built from them and exported names neither."""
+    rows_dir, store, out = tmp_path / "rows", tmp_path / "names.rl", tmp_path / "site" / "data.js"
+    collect_rows(REPO_ROOT / "tests" / "data" / "freesound", rows_dir, "names",
+                 datasets={"esc50", "us8k", "fsd50k", "clotho", "wavcaps_fs"})
+    report = build_store(rows_dir, store, "names", work_dir=tmp_path / "import")
+    assert report.nodes["Uploader"] == 2, "the samples must name uploaders, or this proves nothing"
+    assert export_page.main(["--store", str(store), "--out", str(out), "--worked", "esc50:1-100032-A-0.wav"]) == 0
+    files = [out] + [path for path in (tmp_path / "build" / "logs").rglob("*") if path.is_file()]
+    for path in files:
+        text = path.read_text(encoding="utf-8").lower()
+        assert "alice" not in text and "bob_sound" not in text, path
 
 
 # The committed page

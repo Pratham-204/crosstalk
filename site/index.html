@@ -34,6 +34,7 @@
       <p class="section-intro">A benchmark clip, the recording or video it is cut from, and every clip of another split
         cut from the same source. Run the same path yourself with <code>crosstalk explain &lt;uid&gt;</code>.</p>
       <div id="worked-paths" class="paths"></div>
+      <p class="provenance" data-figure="worked"></p>
     </section>
 
     <section id="matrix" aria-labelledby="matrix-title">
@@ -56,6 +57,15 @@
       </div>
       <div class="table-scroll"><table id="matrix-table" class="matrix"></table></div>
       <p id="matrix-empty" class="muted" hidden>No overlap at this level.</p>
+      <ul class="legend muted">
+        <li><strong>contamination risk</strong>: a training split against a benchmark. <strong>validation
+          overlap</strong>: a validation split on either side. <strong>benchmark overlap</strong>: two benchmarks.</li>
+        <li><span class="mark">inherited</span> holds by construction: one dataset is cut from the other.</li>
+        <li><span class="mark">inferred</span> WavCaps AudioSet-SL gives no start second, so counts that compare starts
+          borrow it from AudioSet's tables.</li>
+      </ul>
+      <p class="provenance" data-figure="matrix_freesound"></p>
+      <p class="provenance" data-figure="matrix_youtube" hidden></p>
     </section>
 
     <section id="benchmarks" aria-labelledby="benchmarks-title">
@@ -64,6 +74,8 @@
         that share a recording. Some of these are by design: VGGSound built its test set to intersect AudioSet's
         evaluation set.</p>
       <div class="table-scroll"><table id="benchmark-table" class="list"></table></div>
+      <p class="provenance" data-figure="benchmark_pairs"></p>
+      <p class="provenance" data-figure="folds"></p>
     </section>
 
     <section id="coverage" aria-labelledby="coverage-title">
@@ -73,6 +85,7 @@
         clips a list already covers.</p>
       <div class="table-scroll"><table id="coverage-table" class="list"></table></div>
       <div class="table-scroll"><table id="dcase-table" class="list"></table></div>
+      <p class="provenance" data-figure="coverage"></p>
     </section>
 
     <section id="about" aria-labelledby="about-title">
@@ -88,6 +101,7 @@
         <li>Uploaders appear only as pseudonymous keys. No uploader name is in the store or on this page.</li>
       </ul>
       <p id="store-meta" class="muted"></p>
+      <p class="provenance" data-figure="splits"></p>
     </section>
   </main>
 

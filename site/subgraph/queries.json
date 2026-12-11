@@ -1,0 +1,66 @@
+[
+ {
+  "id": "esc50-in-fsd50k-train",
+  "title": "ESC-50 clips that share a recording with FSD50K train",
+  "source": ".github/workflows/ci.yml, the statement CI runs on the newest Relate release",
+  "note": "399 of ESC-50's 2,000 clips on the full store. This is exposure, not effect.",
+  "scope": "equals the full store",
+  "cypher": "// .github/workflows/ci.yml, the statement CI runs on the newest Relate release\nMATCH (:Split {name: 'fsd50k_train'})<-[:IN_SPLIT]-(:Clip)-[:CUT_FROM]->(:Recording)<-[:CUT_FROM]-(e:Clip)-[:IN_SPLIT]->(:Split {name: 'esc50'}) RETURN count(DISTINCT e) AS affected"
+ },
+ {
+  "id": "worked-path",
+  "title": "One worked path: the clip esc50:1-101336-A-30.wav",
+  "source": "queries/03-proof-path.cypher, uid = 'esc50:1-101336-A-30.wav'",
+  "note": "One row per training-side clip on the same recording and per paper that says it trained on that split.",
+  "scope": "equals the full store",
+  "cypher": "// queries/03-proof-path.cypher, uid = 'esc50:1-101336-A-30.wav'\nMATCH (e:Clip {uid: 'esc50:1-101336-A-30.wav'})-[:IN_SPLIT]->(se:Split)\nOPTIONAL MATCH (e)-[:CUT_FROM|FROM_VIDEO]->(src)\nOPTIONAL MATCH (src)<-[:CUT_FROM|FROM_VIDEO]-(t:Clip)-[:IN_SPLIT]->(st:Split)\n  WHERE st.name <> se.name\nOPTIONAL MATCH (m:Model)-[tr:TRAINED_ON]->(st)\nRETURN e.uid AS eval_uid, se.name AS eval_split,\n       CASE WHEN src:Recording THEN 'recording' WHEN src:Video THEN 'video' END AS source_kind,\n       coalesce(toString(src.fsid), src.ytid) AS source_id,\n       t.uid AS train_uid, st.name AS train_split, st.role AS train_role,\n       m.name AS model, tr.status AS model_status\nORDER BY train_split, train_uid, model"
+ },
+ {
+  "id": "esc50-reported-numbers",
+  "title": "The numbers papers report on ESC-50",
+  "source": "queries/06-model-exposure.cypher, statement 4, narrowed to ESC-50",
+  "note": "Each number is the paper's own, with the paper's label on it when it has one.",
+  "scope": "equals the full store",
+  "cypher": "// queries/06-model-exposure.cypher, statement 4, narrowed to ESC-50\nMATCH (m:Model)-[x:REPORTS]->(b:Split)\nWHERE b.name = 'esc50'\nRETURN m.name AS model, b.name AS benchmark, x.metric AS metric, x.value AS value, x.setting AS setting,\n       x.caveat AS caveat, x.quote AS report_quote, x.url AS report_url\nORDER BY model, benchmark, metric, setting, value"
+ },
+ {
+  "id": "splits",
+  "title": "The 18 splits and their sizes",
+  "source": "queries/checks/split-sizes.cypher",
+  "note": "A size counts the split's rows in its source files, not the clips this page holds.",
+  "scope": "equals the full store",
+  "cypher": "// queries/checks/split-sizes.cypher\nMATCH (s:Split)\nRETURN s.name AS split, s.size AS size\nORDER BY split"
+ },
+ {
+  "id": "freesound-matrix",
+  "title": "Freesound overlap matrix",
+  "source": "queries/01-matrix-freesound.cypher",
+  "note": "Four cells: ESC-50 and UrbanSound8K against FSD50K train and WavCaps Freesound. Each equals the full store's cell. The full store has more rows, for splits this page does not hold.",
+  "scope": "part of the full store's rows",
+  "cypher": "// queries/01-matrix-freesound.cypher\nMATCH (st:Split)<-[:IN_SPLIT]-(t:Clip)-[:CUT_FROM]->(r:Recording)<-[:CUT_FROM]-(e:Clip)-[:IN_SPLIT]->(se:Split)\nWHERE st.family = 'freesound' AND st.matrix_row = true AND se.matrix_col = true AND st.name <> se.name\nRETURN st.name AS train_split, se.name AS eval_split, 'sound_id' AS level,\n       count(DISTINCT e) AS eval_items_affected, se.size AS eval_split_size, count(DISTINCT r) AS shared_sources\nORDER BY train_split, eval_split"
+ },
+ {
+  "id": "audit-esc50",
+  "title": "Audit manifest: ESC-50 against FSD50K train",
+  "source": "queries/07-audit-manifest.cypher, eval = 'esc50', train = ['fsd50k_train'], clip_ids = null",
+  "note": "One row per affected clip and the recording it shares. The table shows the first 200 rows.",
+  "scope": "equals the full store",
+  "cypher": "// queries/07-audit-manifest.cypher, eval = 'esc50', train = ['fsd50k_train'], clip_ids = null\nMATCH (se:Split {name: 'esc50'})<-[:IN_SPLIT]-(e:Clip)-[:CUT_FROM]->(r:Recording)<-[:CUT_FROM]-(t:Clip)-[:IN_SPLIT]->(st:Split)\nWHERE st.name IN ['fsd50k_train'] AND st.name <> se.name AND (null IS NULL OR e.uid IN null)\nRETURN DISTINCT e.uid AS eval_uid, 'recording' AS source_kind, toString(r.fsid) AS source_id, st.name AS train_split\nUNION ALL\nMATCH (se:Split {name: 'esc50'})<-[:IN_SPLIT]-(e:Clip)-[:FROM_VIDEO]->(v:Video)<-[:FROM_VIDEO]-(t:Clip)-[:IN_SPLIT]->(st:Split)\nWHERE st.name IN ['fsd50k_train'] AND st.name <> se.name AND (null IS NULL OR e.uid IN null)\nRETURN DISTINCT e.uid AS eval_uid, 'video' AS source_kind, v.ytid AS source_id, st.name AS train_split"
+ },
+ {
+  "id": "youtube-matrix-video",
+  "title": "YouTube overlap matrix, same video",
+  "source": "queries/02-matrix-youtube.cypher, statement 1",
+  "note": "One cell: AudioCaps test against AudioSet unbalanced train, 975 of 975. AudioCaps is cut from that set, so the cell holds by construction. The full store has more rows.",
+  "scope": "part of the full store's rows",
+  "cypher": "// queries/02-matrix-youtube.cypher, statement 1\nMATCH (st:Split)<-[:IN_SPLIT]-(t:Clip)-[:FROM_VIDEO]->(v:Video)<-[:FROM_VIDEO]-(e:Clip)-[:IN_SPLIT]->(se:Split)\nWHERE st.family = 'youtube' AND st.matrix_row = true AND se.matrix_col = true AND st.name <> se.name\nRETURN st.name AS train_split, se.name AS eval_split, 'video' AS level,\n       count(DISTINCT e) AS eval_items_affected, se.size AS eval_split_size, count(DISTINCT v) AS shared_sources\nORDER BY train_split, eval_split"
+ },
+ {
+  "id": "removed-overlaps",
+  "title": "Papers that say they removed overlaps",
+  "source": "queries/06-model-exposure.cypher, statement 3, for every model",
+  "note": "target is an exclusion list for APPLIED and a benchmark split for CLEANED_AGAINST.",
+  "scope": "equals the full store",
+  "cypher": "// queries/06-model-exposure.cypher, statement 3, for every model\nMATCH (m:Model)-[x:APPLIED|CLEANED_AGAINST]->(target)\nRETURN m.name AS model, type(x) AS edge, target.name AS target, x.quote AS quote, x.url AS url\nORDER BY model, edge, target"
+ }
+]

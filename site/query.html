@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crosstalk: run a query</title>
+  <meta name="description" content="Run Cypher in your browser on a proof subgraph of the Crosstalk store, with Relate's WebAssembly build.">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="query.css">
+</head>
+<body>
+  <p id="from-disk" class="banner" hidden>This page needs a web server and does not run from a file on disk: open
+    https://pratham-204.github.io/crosstalk/query.html, or run
+    <code>python -m http.server 8080 --bind 127.0.0.1 --directory site</code> in the repository and open
+    http://127.0.0.1:8080/query.html.</p>
+
+  <header class="wrap hero">
+    <h1>Crosstalk: run a query</h1>
+    <p class="lede">Run Cypher in your browser. Relate's WebAssembly build loads a small part of the Crosstalk store
+      into this page and answers here. The page sends your statements nowhere.</p>
+    <p class="note">Every count here is <strong>exposure, not effect</strong>: it says which test clips a model may have
+      heard in training, not how much any score moved.</p>
+    <nav aria-label="Sections">
+      <a href="index.html">Main page</a>
+      <a href="#data">What the data is</a>
+      <a href="#ready">Ready-made queries</a>
+      <a href="#query">Query</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section id="data" aria-labelledby="data-title">
+      <h2 id="data-title">What the data is</h2>
+      <p class="what">The data is a proof subgraph, not the full store: <strong>17,435 nodes and 28,133
+        relationships</strong>. It holds every ESC-50 and UrbanSound8K clip that shares a Freesound recording with
+        FSD50K train or WavCaps Freesound, those recordings, and the training clips cut from them. It holds every
+        AudioCaps test clip, its YouTube video, and the AudioSet train clip on that video. It holds all 18 splits and
+        all 10 models, with what each paper says it trained on, what it reports and what it removed. The four exclusion
+        lists are here by name, without their items. It holds no uploader and no uploader key. It holds no Clotho clip,
+        because Clotho clip ids are file names written by uploaders and this project publishes none of them, so no
+        query here counts Clotho clips. A count of ESC-50, UrbanSound8K or AudioCaps test clips that share a source with
+        one of those training splits equals the full store's count, and so do the model and paper rows. Any other count
+        is true only on this subgraph: the number of clips in a split, for example, or anything on FSD50K eval, VGGSound
+        or AudioSet eval. This page runs relate-wasm 1.6.0. The store and every figure on the main page come from
+        Relate 1.5.0.</p>
+    </section>
+
+    <section id="ready" aria-labelledby="ready-title">
+      <h2 id="ready-title">Ready-made queries</h2>
+      <p class="section-intro">Statements from the repository's own query files, with their parameters filled in.
+        Each says which file it comes from and whether its answer equals the full store's. Choose one to load it into
+        the box and run it.</p>
+      <ul id="ready-list" class="plain ready"></ul>
+    </section>
+
+    <section id="query" aria-labelledby="query-title">
+      <h2 id="query-title">Query</h2>
+      <p id="status" class="status" role="status" aria-live="polite">Loading Relate and the subgraph.</p>
+      <div id="query-ui" hidden>
+        <label for="cypher" class="box-label">Cypher, one statement. The page only reads the graph.</label>
+        <textarea id="cypher" rows="12" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        <div class="controls">
+          <button id="run" type="button" class="run">Run</button>
+          <span class="muted">or press Ctrl+Enter</span>
+          <span id="result-meta" class="result-meta" aria-live="polite"></span>
+        </div>
+        <p id="result-note" class="muted" hidden></p>
+        <pre id="result-error" class="query-error" role="alert" hidden></pre>
+        <div class="table-scroll"><table id="result-table" class="result"></table></div>
+      </div>
+    </section>
+  </main>
+
+  <noscript><p class="wrap">This page runs Relate in your browser with JavaScript and WebAssembly. Without them it
+    cannot run a query.</p></noscript>
+  <script src="query.js"></script>
+</body>
+</html>

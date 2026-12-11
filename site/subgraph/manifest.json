@@ -1,0 +1,38 @@
+{
+ "generated_by": "crosstalk/export_subgraph.py",
+ "store": {
+  "file": "crosstalk.rl",
+  "sha256": "8fb5943266d5d7dd1c9927c02caa82480e8b57a7e1cc40d775c7deb7d37d8ff4"
+ },
+ "benchmark_splits": [
+  "audiocaps_test",
+  "esc50",
+  "us8k"
+ ],
+ "training_splits": [
+  "audioset_balanced",
+  "audioset_unbalanced",
+  "fsd50k_train",
+  "wavcaps_fs"
+ ],
+ "nodes": {
+  "Split": 18,
+  "Model": 10,
+  "ExclusionList": 4,
+  "Recording": 2426,
+  "Video": 975,
+  "Clip": 14002
+ },
+ "relationships": {
+  "IN_SPLIT": 14002,
+  "CUT_FROM": 12052,
+  "FROM_VIDEO": 1950,
+  "TRAINED_ON": 55,
+  "REPORTS": 67,
+  "APPLIED": 3,
+  "CLEANED_AGAINST": 4
+ },
+ "node_count": 17435,
+ "relationship_count": 28133,
+ "ready_made_queries": 8
+}

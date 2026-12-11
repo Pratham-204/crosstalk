@@ -21,16 +21,35 @@ The store is `data/crosstalk.rl`, checked and shipped in the repository. Open it
 ### The graph
 
 ```
-(:Split {name, dataset, role, size})          role: training | validation | benchmark
+(:Split {name, dataset, family, role, size, matrix_row, matrix_col})   family: freesound | youtube
+                                                      role: training | validation | benchmark
 (:Clip {uid, dataset, split, clip_id, label, start_s, fold})     uid is "<split>:<clip_id>"
-(:Recording {fsid})  (:Video {ytid})  (:Uploader {key})  (:ExclusionList {name, owner})
+(:Recording {fsid})                                   fsid is an integer
+(:Video {ytid, id})  (:Uploader {key, id})            id is the import's key; match on ytid and key
+(:ExclusionList {name, owner})
 (:Model {name, paper_url, overlap_statement, overlap_statement_url})
 
 (:Clip)-[:IN_SPLIT]->(:Split)      (:Clip)-[:CUT_FROM]->(:Recording)      (:Clip)-[:FROM_VIDEO]->(:Video)
-(:Recording)-[:UPLOADED_BY]->(:Uploader)      (:ExclusionList)-[:LISTS]->(:Recording|Video)
+(:Recording)-[:UPLOADED_BY {source}]->(:Uploader)
+(:ExclusionList)-[:LISTS]->(:Recording)      (:ExclusionList)-[:LISTS]->(:Video)
 (:Model)-[:TRAINED_ON {status, coverage, exposure_type, quote, url, edge_id}]->(:Split)
 (:Model)-[:REPORTS {metric, value, caveat, quote, url}]->(:Split)
-(:Model)-[:APPLIED]->(:ExclusionList)      (:Model)-[:CLEANED_AGAINST]->(:Split)
+(:Model)-[:APPLIED {quote, url}]->(:ExclusionList)
+(:Model)-[:CLEANED_AGAINST {quote, url}]->(:Split)
+```
+
+This block is the whole graph. `get_schema` samples nodes, so its answer can leave out a relationship type or a
+property that exists (on the shipped store it can miss `CUT_FROM`, `Clip.fold`, `Clip.label` and `LISTS` to
+`Recording`). When the two disagree, trust this block.
+
+`fsid` is an integer. Match it as one: `{fsid: 100038}` finds the recording, while `{fsid: '100038'}` returns no rows
+and no error, which reads as "no overlap". Convert a Freesound id you were given as text with `toInteger()` first.
+
+```cypher
+// 2 rows: esc50 and wavcaps_fs
+MATCH (:Recording {fsid: 100038})<-[:CUT_FROM]-(c:Clip)
+RETURN c.split AS split, count(c) AS clips
+ORDER BY split
 ```
 
 `schema.md` is the full contract. The answers the project publishes come from the query files in `queries/`; prefer
@@ -42,12 +61,15 @@ them to a hand-written statement, and name the file you used:
 | YouTube overlap matrix, at video, start and window level | `queries/02-matrix-youtube.cypher` | none |
 | The path behind one clip | `queries/03-proof-path.cypher` | `$uid` |
 | What the exclusion lists cover | `queries/05-exclusion-coverage.cypher` | none |
-| A model's exposure, low and high | `queries/06-model-exposure.cypher` | `$model`, or null for all |
+| A model's exposure, through confirmed whole splits and through all stated splits | `queries/06-model-exposure.cypher` | `$model`, or null for all |
 | Every affected clip of one split | `queries/07-audit-manifest.cypher` | `$train`, `$eval`, `$clip_ids` |
 | Benchmarks against each other | `queries/08-benchmark-overlap.cypher` | none |
 | Folds of one benchmark | `queries/09-fold-overlap.cypher` | none |
 
-Write Cypher with joins only, and never compare a split with itself.
+Write Cypher with joins only: no `EXISTS`, `COUNT {}`, `COLLECT {}` or `CALL {}` subqueries. Never compare a split
+with itself.
+
+`docs/agents.md` lists five questions with the answers the shipped store gives; ask one first to check the connection.
 
 ### How to say it
 
@@ -56,8 +78,9 @@ score moved. Use these words:
 
 - a clip "shares a source recording with" a training clip (Freesound);
 - a clip "comes from the same YouTube video as" a training clip (YouTube; the seconds of audio may differ);
-- a model's count is a "contamination risk", given as a low and a high: low counts the splits a paper names in full
-  and confirms, high every split it says it trained on.
+- a model's count is a "contamination risk", given as a range with two named ends: "confirmed whole splits" counts
+  the splits a paper names in full and confirms, "all stated splits" every split it says it trained on. A YouTube row
+  can be an upper bound or no bound, so neither end is an exact count.
 
 Never write "same clip", "cheated", "inflated" or "leakage", and never call two clips by one uploader leakage. Quote a
 paper's own words from the `quote` properties instead of paraphrasing a training claim. When a model trained on its

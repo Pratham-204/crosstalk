@@ -19,6 +19,10 @@ bash scripts/install-relate.sh        # or, in PowerShell: scripts/install-relat
                               "args": ["serve", "--store", "data/crosstalk.rl", "--mcp", "stdio"]}}}
 ```
 
+The host runs `crosstalk`, so start it from a shell where the virtual environment's `crosstalk` is on PATH (activate
+the venv first). The command stays `crosstalk` rather than a path to relate, because the wrapper opens the store
+read-only and turns telemetry off.
+
 Open the repository in Claude Code and approve the `crosstalk` server when asked. `CLAUDE.md` loads `AGENTS.md`,
 which tells the agent which query file answers which question and which words to use.
 
@@ -87,11 +91,23 @@ RETURN m.name AS model, type(x) AS edge, target.name AS target
 ORDER BY model, target
 ```
 
-For a model's full exposure, low and high per benchmark, an agent should run `queries/06-model-exposure.cypher` with
-`$model` set, or a person `crosstalk model Pengi`.
+Which splits hold clips cut from Freesound recording 100038? `fsid` is an integer: the same id written as `'100038'`
+returns no rows and no error.
+
+```cypher
+// 2 rows: esc50 and wavcaps_fs
+MATCH (:Recording {fsid: 100038})<-[:CUT_FROM]-(c:Clip)
+RETURN c.split AS split, count(c) AS clips
+ORDER BY split
+```
+
+For a model's full exposure per benchmark, an agent should run `queries/06-model-exposure.cypher` with `$model` set,
+or a person `crosstalk model Pengi`. For Pengi on ESC-50 that gives 486 of 2,000 clips through confirmed whole splits
+and 1,800 through all stated splits.
 
 ## What an answer should say
 
 A count is exposure, not effect. Say a clip "shares a source recording with" or "comes from the same YouTube video
-as" a training clip, call a model's count a contamination risk, and give its low and high. `AGENTS.md` has the full
+as" a training clip, call a model's count a contamination risk, and give both ends of its range: "confirmed whole splits" and "all
+stated splits". `AGENTS.md` has the full
 list of words to use and to avoid.

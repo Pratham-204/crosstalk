@@ -384,3 +384,29 @@ def test_audit_and_explain_find_the_default_store_from_elsewhere(tmp_path, monke
     assert capsys.readouterr().out.startswith("esc50: 2 of 5 clips (40.0%) share a source with a clip of fsd50k_train.")
     assert cli.main(["explain", "esc50:1-1001-A-0.wav"]) == 0
     assert "It shares a source recording with:" in capsys.readouterr().out
+
+
+@pytest.mark.live
+def test_agents_md_queries_run_through_bolt(served, store):
+    """The fsid example in AGENTS.md returns what it says, matched as an integer."""
+    _shipped_only(store)
+    blocks = _cypher_blocks(REPO_ROOT / "AGENTS.md")
+    assert blocks
+    for stated, statement in blocks:
+        _check_stated(stated, bolt_rows(served, statement, {}))
+
+
+def test_agent_files_name_the_range_ends():
+    """Design s10 item 4: a model's range has two named ends, never "low" and "high" in prose."""
+    for path in (REPO_ROOT / "AGENTS.md", *DOCS):
+        text = path.read_text(encoding="utf-8")
+        assert not re.search(r"\b(low|high)\b", text, flags=re.I), path.name
+    for path in (REPO_ROOT / "AGENTS.md", REPO_ROOT / "docs" / "agents.md"):
+        text = " ".join(path.read_text(encoding="utf-8").split())
+        assert "confirmed whole splits" in text and "all stated splits" in text, path.name
+
+
+def test_agents_md_says_fsid_is_an_integer():
+    text = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    assert "fsid is an integer" in text and "trust this block" in text
+    assert any(re.search(r"\{fsid: \d+\}", statement) for _, statement in _cypher_blocks(REPO_ROOT / "AGENTS.md"))

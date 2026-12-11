@@ -1,0 +1,20 @@
+package: @relate/relate-wasm
+version: 1.6.0
+license: Apache-2.0
+source: https://registry.npmjs.org/@relate/relate-wasm/-/relate-wasm-1.6.0.tgz
+integrity: sha512-pmGhfJ10eF9eFI8zBDYm80diFOCn3FDmzLXYEMHfz2UZnVrsVxN+gpl3kn9H7Fx7REV0dOSmkA3FkMR72BqyXQ==
+
+The three files site/query.html loads, byte for byte as the package ships them. The package has ten more files
+(type definitions, envelope.js, trap.js, a second copy of opfs.js, its README); the page loads none of them, so
+they are not here.
+
+sha256 34042ab1c6f0932ab43e2ea35934869a0e7601f980c292d936b4031311d396df relate.js
+sha256 6f8fbec6a0d2cbd472ca7d035263055931bed21b054c5f26ba77e65c8048e23f relate_bg.wasm
+sha256 493a1c8d8a761ead191addd9701a2dd15276db250cda2323ad3659c1c9c7474e snippets/relate-wasm-790feba5c64d2149/js/opfs.js
+
+The npm package ships no LICENSE or NOTICE file; its package.json says Apache-2.0. LICENSE and
+THIRDPARTY-NOTICES.md here are from https://github.com/relatedb/relate at tag v1.6.0
+(commit 2b535825d8217c709bbf6ce0a199e62317afa9b7). That repository has no file named NOTICE.
+
+The store and every figure on the main page come from Relate 1.5.0 (relate-db 1.5.0). Only the query page runs
+this build.

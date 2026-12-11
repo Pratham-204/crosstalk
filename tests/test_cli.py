@@ -36,7 +36,7 @@ def _crosstalk(*args: str, **kwargs) -> subprocess.CompletedProcess:
 def test_usage_lists_every_command(capsys):
     assert cli.main(["--help"]) == 0
     out = capsys.readouterr().out
-    for command in ("fetch", "build", "check", "serve", "query"):
+    for command in ("fetch", "build", "check", "serve", "query", "audit", "explain", "model"):
         assert f"  {command}" in out
 
 
@@ -360,3 +360,46 @@ def test_explain_unknown_and_malformed_uids(capsys):
     for bad in ("1-1001-A-0.wav", "esc5O:1-1001-A-0.wav"):
         with pytest.raises(SystemExit):
             cli.main(["explain", bad, "--store", str(FIXTURE)])
+
+
+# model
+
+def test_model_one_model(capsys):
+    code, out, _ = _run(capsys, "model", "m1", "--store", str(FIXTURE))   # names match without regard to case
+    assert code == 0
+    lines = out.splitlines()
+    assert lines[0] == "M1"
+    assert "esc50: 2 to 3 of 5 clips (40.0% to 60.0%) share a source with the training data the paper names (low to high)." in lines
+    assert "us8k: 1 of 1 clips (100.0%) share a source with the training data the paper names." in lines
+    assert any(line.split()[:4] == ["line", "3", "wavcaps_fs", "3"] and line.endswith("high only") for line in lines)
+    assert "  reported accuracy 90.0, the paper's own label: \"Fixture caveat: zero-shot\"" in lines
+    assert any(line.startswith("Not counted: freesound_unstated. The model also trained on its own Freesound crawl")
+               for line in lines)
+    assert "exposure, not effect" in out
+
+
+def test_model_notes_and_successor_label(capsys):
+    code, out, _ = _run(capsys, "model", "M2", "--store", str(FIXTURE))
+    assert code == 0
+    assert "clotho_eval                0  confirmed, full, audio and captions, in the training data, per the successor paper" in out
+    assert "  audioset_unbalanced: Counted on today's AudioSet lists." in out   # beside the nonzero count only
+    assert "audioset_balanced, audioset_unbalanced:" not in out
+
+
+def test_model_all_and_json(capsys):
+    code, out, _ = _run(capsys, "model", "--store", str(FIXTURE))
+    assert code == 0
+    assert out.splitlines()[:4] == ["M1  esc50            2 to 3 of 5 clips (40.0% to 60.0%)",
+                                    "M1  us8k             1 of 1 clips (100.0%)",
+                                    "M2  audiocaps_test   1 of 1 clips (100.0%)",
+                                    "M2  esc50            1 of 5 clips (20.0%)"]
+    assert "  M3 removed overlaps with esc50" in out
+    code, out, _ = _run(capsys, "model", "M1", "--json", "--store", str(FIXTURE))
+    view = json.loads(out)
+    assert view["model"]["name"] == "M1" and view["model"]["edges"][0]["quote"].startswith("Fixture quote")
+
+
+def test_model_unknown_name_and_missing_store(capsys):
+    code, _, err = _run(capsys, "model", "Nobody", "--store", str(FIXTURE))
+    assert code == 1 and "Models: M1, M2" in err
+    assert cli.main(["model", "--store", "missing.rl"]) == 1

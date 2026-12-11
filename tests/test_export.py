@@ -1,3 +1,5 @@
+import json
+import os
 import re
 import shutil
 import subprocess
@@ -8,8 +10,9 @@ import pytest
 from crosstalk import export_page
 from crosstalk.build import build_store, collect_rows
 from crosstalk.export_page import collect, read_data_js, relation
+from crosstalk.check import PUBLISHED
 from crosstalk.schema import SPLITS
-from crosstalk.store import REPO_ROOT
+from crosstalk.store import REPO_ROOT, open_store, run_file
 
 FIXTURE = REPO_ROOT / "fixtures" / "tiny.rl"
 SITE = REPO_ROOT / "site"
@@ -82,7 +85,7 @@ def test_store_named_without_a_local_path(data, tmp_path):
     assert re.fullmatch(r"[0-9a-f]{64}", data["store"]["sha256"])
     copy = tmp_path / "copy.rl"
     shutil.copy(FIXTURE, copy)
-    assert collect(copy)["store"]["fixture"] is False
+    assert collect(copy, unions=export_page.FIXTURE_UNIONS)["store"]["fixture"] is False
     out = tmp_path / "data.js"
     export_page.write_data_js(data, out)
     text = out.read_text(encoding="utf-8")
@@ -90,10 +93,11 @@ def test_store_named_without_a_local_path(data, tmp_path):
 
 
 def test_two_exports_of_one_store_are_identical(tmp_path):
-    assert export_page.main(["--store", str(FIXTURE), "--out", str(tmp_path / "a.js")]) == 0
-    assert export_page.main(["--store", str(FIXTURE), "--out", str(tmp_path / "b.js")]) == 0
-    assert (tmp_path / "a.js").read_bytes() == (tmp_path / "b.js").read_bytes()
-    assert read_data_js(tmp_path / "a.js") == collect(FIXTURE)
+    assert export_page.main(["--store", str(FIXTURE), "--out", str(tmp_path / "a" / "data.js")]) == 0
+    assert export_page.main(["--store", str(FIXTURE), "--out", str(tmp_path / "b" / "data.js")]) == 0
+    for name in ("data.js", "path.html"):
+        assert (tmp_path / "a" / name).read_bytes() == (tmp_path / "b" / name).read_bytes(), name
+    assert read_data_js(tmp_path / "a" / "data.js") == collect(FIXTURE)
 
 
 def test_missing_store_exits_1(tmp_path, capsys):
@@ -149,6 +153,117 @@ def test_no_names_in_site_data(tmp_path):
         assert "alice" not in text and "bob_sound" not in text, path
 
 
+# B9: the model view, the worked path's model fields, the strip, the cell clips and the drawn path
+
+def _view(data, name):
+    (entry,) = [m for m in data["models"] if m["name"] == name]
+    return entry
+
+
+def test_model_view_per_model(data):
+    assert [m["name"] for m in data["models"]] == ["M1", "M2"]   # M3 reports nothing, so it is in the strip only
+    m1 = _view(data, "M1")
+    esc50 = {b["benchmark"]: b for b in m1["benchmarks"]}["esc50"]
+    assert (esc50["low"], esc50["high"], esc50["benchmark_size"], esc50["cleaned"]) == (2, 3, 5, False)
+    assert {(r["edge_id"], r["train_split"]): r["affected"] for r in esc50["per_edge"]} == {
+        (2, "fsd50k_train"): 2, (2, "fsd50k_val"): 0, (3, "wavcaps_fs"): 3, (4, "clotho_dev"): 0}
+    assert [(x["metric"], x["caveat"]) for x in esc50["metrics"]] == [("accuracy", "Fixture caveat: zero-shot"), ("mAP", None)]
+    edges = {(e["edge_id"], e["train_split"]): e for e in m1["edges"]}
+    assert edges[(2, "fsd50k_train")]["counts_in_low"] and not edges[(3, "wavcaps_fs")]["counts_in_low"]
+    assert edges[(2, "fsd50k_train")]["quote"].startswith("Fixture quote")
+    assert m1["not_in_graph"] == [{"table_split": "freesound_unstated", "reason": "private crawl",
+                                   "note": export_page.NOT_IN_GRAPH_NOTES["private crawl"]}]
+    assert {(r["model"], r["edge"], r["target"]) for r in data["strip"]} == {
+        ("M2", "APPLIED", "ub8k_esc50_vggsound"), ("M3", "APPLIED", "all_ac"), ("M3", "CLEANED_AGAINST", "esc50")}
+
+
+def test_model_view_notes(data):
+    edges = {(e["edge_id"], e["train_split"]): e for e in _view(data, "M2")["edges"]}
+    assert edges[(11, "clotho_eval")]["successor"] and not edges[(10, "wavcaps_fs")]["successor"]
+    assert edges[(12, "audioset_unbalanced")]["note"] == export_page.DOWNLOAD_NOTES["audioset"]
+    assert edges[(10, "wavcaps_fs")]["note"] is None
+    assert export_page._edge({"train_split": "wavcaps_as", "status": "confirmed", "coverage": "full", "edge_id": 1,
+                              "exposure_type": "audio only", "quote": "q", "url": "u"})["note"] is None
+    assert set(export_page.DOWNLOAD_NOTES) == {"audioset", "audiocaps", "vggsound"}
+
+
+def test_worked_path_model_fields(data):
+    on_path = data["worked"][0]["models"]
+    assert on_path == [{"model": "M1", "benchmark": "esc50", "reports": True, "low": 2, "high": 3, "benchmark_size": 5},
+                       {"model": "M2", "benchmark": "esc50", "reports": True, "low": 1, "high": 1, "benchmark_size": 5}]
+
+
+def test_unions_file_must_match_the_store(tmp_path):
+    wrong = json.loads(export_page.FIXTURE_UNIONS.read_text(encoding="utf-8"))
+    wrong["unions"][0]["high"] += 1
+    path = tmp_path / "wrong.json"
+    path.write_text(json.dumps(wrong), encoding="utf-8")
+    with pytest.raises(export_page.ExportError, match="does not match"):
+        collect(FIXTURE, unions=path)
+    assert export_page.default_unions(FIXTURE) == export_page.FIXTURE_UNIONS
+    assert export_page.default_unions(tmp_path / "x.rl") == export_page.REAL_UNIONS
+
+
+def test_published_strip(data):
+    assert [row["key"] for row in data["published"]] == [key for _, key, _, _ in PUBLISHED]
+    by_key = {row["key"]: row for row in data["published"]}
+    assert by_key["fsd50k_train x esc50 sound_id"]["relate"] == 2     # the fixture's own count, not the paper's
+    assert by_key["fsd50k_train x esc50 sound_id"]["published"] == 399 and not by_key["fsd50k_train x esc50 sound_id"]["matches"]
+    assert by_key["pengi fsd50k_train x esc50"]["relate"] == 0   # the fixture has no Pengi
+
+
+def test_cell_clips_list_query_07_and_withhold_clotho(data):
+    clips = data["cell_clips"]
+    assert clips["wavcaps_fs|esc50"] == {"clips": ["esc50:1-1001-A-0.wav", "esc50:2-1001-B-0.wav", "esc50:3-1003-A-5.wav"],
+                                         "total": 3, "withheld": None}
+    assert clips["fsd50k_train|clotho_eval"]["clips"] == [] and clips["fsd50k_train|clotho_eval"]["withheld"]
+    cells = data["matrix"]["freesound"] + data["matrix"]["youtube"]
+    for cell in cells:
+        entry = clips[f"{cell['train_split']}|{cell['eval_split']}"]
+        if entry["total"] is not None and cell["level"] in ("sound_id", "video"):
+            assert entry["total"] == cell["eval_items_affected"], cell
+    assert all(len(entry["clips"]) <= export_page.CLIP_SAMPLE for entry in clips.values())
+
+
+def test_rows_are_relate_output(data):
+    """The exported rows are what the named query files return, run directly with run_file."""
+    conn = open_store(FIXTURE)
+    try:
+        direct = {name: [dict(row) for rows in run_file(conn, REPO_ROOT / "queries" / name) for row in rows]
+                  for name in ("01-matrix-freesound.cypher", "02-matrix-youtube.cypher", "09-fold-overlap.cypher",
+                               "08-benchmark-overlap.cypher")}
+        coverage = [[dict(row) for row in rows] for rows in run_file(conn, REPO_ROOT / "queries" / "05-exclusion-coverage.cypher")]
+        model = [[dict(row) for row in rows] for rows in run_file(conn, REPO_ROOT / "queries" / "06-model-exposure.cypher",
+                                                                  {"model": None})]
+    finally:
+        conn.close()
+
+    def keyed(rows):
+        return sorted(tuple(row[key] for key in export_page.CELL_KEYS) for row in rows)
+
+    assert keyed(data["matrix"]["freesound"]) == keyed(direct["01-matrix-freesound.cypher"])
+    assert keyed(data["matrix"]["youtube"]) == keyed(direct["02-matrix-youtube.cypher"])
+    assert keyed(data["folds"]) == keyed(direct["09-fold-overlap.cypher"])
+    assert keyed(data["benchmark_pairs"]) == keyed(direct["08-benchmark-overlap.cypher"])
+    assert sorted(map(json.dumps, data["coverage"]["wavcaps"])) == sorted(json.dumps(r) for r in coverage[0])
+    assert data["coverage"]["dcase"] == sorted(coverage[1], key=lambda r: r["eval_split"])
+    unions = sorted((b["low"], b["high"], m["name"], b["benchmark"]) for m in data["models"] for b in m["benchmarks"])
+    assert unions == sorted((r["low"], r["high"], r["model"], r["benchmark"]) for r in model[1])
+    per_edge = sorted((m["name"], b["benchmark"], r["edge_id"], r["train_split"], r["affected"])
+                      for m in data["models"] for b in m["benchmarks"] for r in b["per_edge"])
+    assert per_edge == sorted((r["model"], r["benchmark"], r["edge_id"], r["train_split"], r["affected"]) for r in model[0])
+    assert data["strip"] == model[2]
+
+
+def test_path_view_is_drawn_by_relate_viz(tmp_path):
+    out = tmp_path / "site" / "data.js"
+    assert export_page.main(["--store", str(FIXTURE), "--out", str(out)]) == 0
+    html = (out.parent / "path.html").read_text(encoding="utf-8")
+    assert "neo4j-viz-data-" in html and "esc50:1-1001-A-0.wav" in html and '"fsid": 1001' in html
+    assert not re.search(r'(?:src|href)="https?://', html)   # self-contained: no file from the network
+    assert read_data_js(out)["path_view"] == {"uid": "esc50:1-1001-A-0.wav", "file": "path.html"}
+
+
 # The committed page
 
 def test_committed_data_js_has_every_section():
@@ -185,3 +300,48 @@ def test_app_js_parses():
         pytest.skip("node is not installed")
     result = subprocess.run([node, "--check", str(SITE / "app.js")], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_page_has_no_fetch():
+    """The page reads data.js from disk: no request from the page's own code, and the drawn path loads nothing."""
+    for name in ("index.html", "app.js", "data.js", "style.css"):
+        text = (SITE / name).read_text(encoding="utf-8")
+        for call in ("fetch(", "XMLHttpRequest", "WebSocket", "EventSource", "import(", "sendBeacon"):
+            assert call not in text, (name, call)
+    path = (SITE / "path.html").read_text(encoding="utf-8")
+    assert not re.search(r'(?:src|href)="https?://', path) and not re.search(r"<link[^>]*modulepreload", path)
+    # neo4j-viz's bundle carries Vite's modulepreload helper, which fetches only <link rel=modulepreload> hrefs.
+    assert path.count("fetch(") <= 1
+
+
+def _browser() -> str | None:
+    candidates = [shutil.which(name) for name in ("msedge", "google-chrome", "chromium", "chromium-browser", "chrome")]
+    candidates += [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+                   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]
+    return next((c for c in candidates if c and os.path.exists(c)), None)
+
+
+def _rendered(site: Path) -> str:
+    browser = _browser()
+    if browser is None:
+        pytest.skip("no Chromium-based browser to render the page")
+    result = subprocess.run([browser, "--headless=new", "--disable-gpu", "--no-sandbox", "--dump-dom",
+                             (site / "index.html").as_uri()], capture_output=True, text=True, encoding="utf-8",
+                            errors="replace", timeout=120)
+    return result.stdout
+
+
+def test_tier2_group_only_with_data(tmp_path, data):
+    html = (SITE / "index.html").read_text(encoding="utf-8")
+    assert re.search(r'<section id="tier2"[^>]*hidden', html)
+    assert "tier 1 and 1b only" in (SITE / "app.js").read_text(encoding="utf-8")
+    site = tmp_path / "site"
+    shutil.copytree(SITE, site)
+    export_page.write_data_js(data, site / "data.js")
+    without = _rendered(site)
+    assert "tier 1 and 1b only" in without and re.search(r'<section id="tier2"[^>]*hidden', without)
+    rows = [{"eval_split": "esc50", "train": ["fsd50k_train"], "eval_items_affected": 1, "eval_recordings": 1}]
+    export_page.write_data_js({**data, "tier2": {"rows": rows}}, site / "data.js")
+    with_tier2 = _rendered(site)
+    assert "tier 1 and 1b only" not in with_tier2 and not re.search(r'<section id="tier2"[^>]*hidden', with_tier2)
+    assert "fsd50k_train" in with_tier2.split('id="tier2"', 1)[1]

@@ -19,22 +19,58 @@
       shares a recording with, and to the papers that say they trained on it.</p>
     <p class="note">Every count here is <strong>exposure, not effect</strong>: it says which test clips a model may have
       heard in training, not how much any score moved.</p>
+    <p id="tiers" class="note"></p>
     <nav aria-label="Sections">
+      <a href="#published">Published numbers</a>
       <a href="#worked">Worked paths</a>
+      <a href="#models">Models</a>
       <a href="#matrix">Overlap matrix</a>
       <a href="#benchmarks">Benchmark pairs</a>
       <a href="#coverage">Exclusion lists</a>
+      <a href="#explore">Explore it</a>
+      <a href="#rebuild">Rebuild it</a>
       <a href="#about">Sources and prior art</a>
     </nav>
   </header>
 
   <main class="wrap">
+    <section id="published" aria-labelledby="published-title">
+      <h2 id="published-title">Published numbers, counted again in Relate</h2>
+      <p class="section-intro">Each number a paper printed, beside the count the store gives for the same pair. Every
+        rebuild prints the same comparison as PASS or FAIL lines.</p>
+      <div class="table-scroll"><table id="published-table" class="list"></table></div>
+      <p class="provenance" data-figure="published"></p>
+    </section>
+
     <section id="worked" aria-labelledby="worked-title">
       <h2 id="worked-title">Worked paths: one clip, one hop</h2>
       <p class="section-intro">A benchmark clip, the recording or video it is cut from, and every clip of another split
         cut from the same source. Run the same path yourself with <code>crosstalk explain &lt;uid&gt;</code>.</p>
       <div id="worked-paths" class="paths"></div>
       <p class="provenance" data-figure="worked"></p>
+      <figure id="path-figure" class="path-figure" hidden>
+        <iframe id="path-frame" title="The first worked path as a graph" loading="lazy"></iframe>
+        <figcaption id="path-caption" class="muted"></figcaption>
+      </figure>
+      <p class="provenance" data-figure="path_view"></p>
+    </section>
+
+    <section id="models" aria-labelledby="models-title">
+      <h2 id="models-title">Models: what a paper's training data shares with the benchmarks it reports</h2>
+      <p class="section-intro">For each model and each benchmark its paper reports a number on: how many benchmark clips
+        share a source with a clip of the training splits the paper names. <strong>Low</strong> counts the splits a
+        paper names in full and confirms; <strong>high</strong> counts every split it says it trained on, including
+        partial, unclear and subset claims. Each count is a contamination risk: exposure, not effect. Run it yourself with
+        <code>crosstalk model &lt;name&gt;</code>.</p>
+      <div class="table-scroll"><table id="models-table" class="list models"></table></div>
+      <div class="controls">
+        <label for="model-select">Model</label>
+        <select id="model-select"></select>
+      </div>
+      <div id="model-detail" class="model-detail" aria-live="polite"></div>
+      <h3 class="strip-title">Papers that say they removed overlaps</h3>
+      <ul id="strip-list" class="plain strip"></ul>
+      <p class="provenance" data-figure="models"></p>
     </section>
 
     <section id="matrix" aria-labelledby="matrix-title">
@@ -56,6 +92,7 @@
         </label>
       </div>
       <div class="table-scroll"><table id="matrix-table" class="matrix"></table></div>
+      <div id="cell-clips" class="cell-clips" aria-live="polite" hidden></div>
       <p id="matrix-empty" class="muted" hidden>No overlap at this level.</p>
       <ul class="legend muted">
         <li><strong>contamination risk</strong>: a training split against a benchmark. <strong>validation
@@ -66,6 +103,7 @@
       </ul>
       <p class="provenance" data-figure="matrix_freesound"></p>
       <p class="provenance" data-figure="matrix_youtube" hidden></p>
+      <p class="provenance" data-figure="cell_clips"></p>
     </section>
 
     <section id="benchmarks" aria-labelledby="benchmarks-title">
@@ -86,6 +124,42 @@
       <div class="table-scroll"><table id="coverage-table" class="list"></table></div>
       <div class="table-scroll"><table id="dcase-table" class="list"></table></div>
       <p class="provenance" data-figure="coverage"></p>
+    </section>
+
+    <section id="tier2" aria-labelledby="tier2-title" hidden>
+      <h2 id="tier2-title">Tier 2: a shared uploader and class</h2>
+      <p class="section-intro">Benchmark clips with no shared recording whose uploader also uploaded a training clip
+        of the same class.</p>
+      <div class="table-scroll"><table id="tier2-table" class="list"></table></div>
+    </section>
+
+    <section id="explore" aria-labelledby="explore-title">
+      <h2 id="explore-title">Explore it</h2>
+      <p class="section-intro">The store ships in the repository as <code>data/crosstalk.rl</code>. Everything below
+        opens it read-only.</p>
+      <ul class="plain">
+        <li><code>crosstalk serve --store data/crosstalk.rl</code> serves it on 127.0.0.1: the HTTP Query API on port
+          7474 (Neo4j Browser), Bolt on 7687 (Neo4j drivers, cypher-shell) and MCP on 8000 (agents).</li>
+        <li><code>crosstalk model Pengi --store data/crosstalk.rl</code>: one model's training splits, counts and
+          quotes.</li>
+        <li><code>crosstalk audit --eval esc50 --train fsd50k_train --out manifest.csv --store data/crosstalk.rl</code>:
+          every affected clip and the source it shares.</li>
+        <li><code>crosstalk explain esc50:1-101336-A-30.wav --store data/crosstalk.rl</code>: the path behind one
+          clip.</li>
+        <li><code>crosstalk query "MATCH (s:Split) RETURN s.name, s.size" --store data/crosstalk.rl</code>: any Cypher
+          statement.</li>
+      </ul>
+    </section>
+
+    <section id="rebuild" aria-labelledby="rebuild-title">
+      <h2 id="rebuild-title">Rebuild it</h2>
+      <p class="section-intro">From the pinned metadata to a checked store. The build compares every count with an
+        independent recount and the published numbers, and ships nothing if a line fails.</p>
+      <pre><code>pip install -e .
+bash scripts/install-relate.sh        # or: powershell scripts/install-relate.ps1
+crosstalk fetch                       # the pinned files into data/raw/, each SHA-256 checked
+crosstalk build --raw data/raw        # adapters, store, recounts, check lines
+python -m crosstalk.export_page --store data/crosstalk.rl   # this page's data</code></pre>
     </section>
 
     <section id="about" aria-labelledby="about-title">

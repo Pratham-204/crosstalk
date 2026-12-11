@@ -13,14 +13,29 @@ benchmark that shares a source with the training split named in WORKED_DEFAULTS.
 Every figure names the query file behind it and a command that reruns it, and the page says which relate and which
 commit exported it. Each matrix cell carries its relation, from the two splits' roles, and two labels: inherited for
 the three cells that hold by construction, inferred for the WavCaps AudioSet-SL cells whose level uses a start second.
+
+The model view is query 06 as the page and `crosstalk model` show it: per model, the benchmarks it reports with the
+low and high count, every training edge with its quote and the count through it, the reported numbers with the
+paper's own caveats, and the training data the graph cannot hold. That last part is not in the store: it is the
+`dropped` list of the model recount's answer file (oracle/model_unions.json for the real store,
+fixtures/tiny/model_unions.json for the fixture), used only after the file's unions match query 06's on this store.
+
+The export also writes:
+- the published-number strip: each number crosstalk/check.py compares with a paper, beside Relate's own count;
+- per matrix cell, the first clips query 07 lists, so a click on the cell shows them. Clotho columns list none:
+  Clotho clip ids are file names its uploaders wrote;
+- site/path.html, the lead worked path drawn by relate.viz render_html, with its ids made stable so two exports of
+  one store and one commit are identical.
 """
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
 
+from crosstalk.check import PUBLISHED, cell_key
 from crosstalk.log import log_event, new_run_id
 from crosstalk.schema import SPLITS
 from crosstalk.store import REPO_ROOT, open_store, relate_version, run_file
@@ -59,6 +74,45 @@ def relation(train_split: str, eval_split: str) -> str:
         return "fold overlap"
     roles = (SPLITS[train_split].role, SPLITS[eval_split].role)
     return RELATIONS.get(roles, "validation overlap" if "validation" in roles else "benchmark overlap")
+
+MODEL_QUERY = QUERIES / "06-model-exposure.cypher"
+REAL_UNIONS = REPO_ROOT / "oracle" / "model_unions.json"
+FIXTURE_UNIONS = FIXTURES / "tiny" / "model_unions.json"
+UNION_KEYS = ("model", "benchmark", "low", "high", "benchmark_size", "cleaned")
+# schema.md, "Download shrinkage keeps coverage full": each YouTube row carries the note for its dataset. WavCaps
+# AudioSet-SL ships its audio, so its rows get none.
+DOWNLOAD_NOTES = {
+    "audioset": "Counted on today's AudioSet lists. Papers that downloaded AudioSet got fewer videos than the lists "
+                "hold (CAV-MAE: 1,772,023 AudioSet-2M training samples), so if the lists have not changed since, "
+                "this count is an upper bound.",
+    "audiocaps": "Counted on today's AudioCaps lists. LTU downloaded 46,462 train and val clips, fewer than the lists "
+                 "hold, so if the lists have not changed since, this count is an upper bound.",
+    "vggsound": "Counted on today's VGGSound list. The papers used 183,727 training clips, 3 fewer than its 183,730 "
+                "train rows, so if the list has not changed since, this count is an upper bound.",
+}
+# schema.md: a TRAINED_ON edge to a benchmark split comes from a successor paper's account.
+SUCCESSOR_LABEL = "in the training data, per the successor paper"
+SUCCESSOR_NOTE = "The model's own paper does not list this split; the quote is the successor paper's sentence."
+NOT_IN_GRAPH_NOTES = {
+    "private crawl": "The model also trained on its own Freesound crawl. A private crawl cannot be matched by ID, so "
+                     "no count includes it.",
+    "not in the graph": "The model also trained on data the graph does not hold, so no count includes it.",
+}
+CLIP_SAMPLE = 10
+WITHHELD_SPLITS = {"clotho_dev", "clotho_val", "clotho_eval"}
+WITHHELD_NOTE = ("Clotho clip ids are file names its uploaders wrote, so the page lists none. crosstalk audit lists "
+                 "them on your machine.")
+PATH_FILE = "path.html"
+# The lead worked path as a graph: the clip and its split, its source, every clip of another split cut from that
+# source with that split, and the models that say they trained on it. One statement for relate.viz to draw.
+PATH_QUERY = """MATCH p = (e:Clip {uid: $uid})-[:IN_SPLIT]->(:Split)
+OPTIONAL MATCH q = (e)-[:CUT_FROM|FROM_VIDEO]->(:Recording|Video)<-[:CUT_FROM|FROM_VIDEO]-(t:Clip)-[:IN_SPLIT]->(s:Split)
+WHERE t <> e
+OPTIONAL MATCH r = (:Model)-[:TRAINED_ON]->(s)
+RETURN p, q, r"""
+PATH_CAPTIONS = {"Clip": "uid", "Split": "name", "Model": "name", "Recording": "fsid", "Video": "ytid"}
+LOW_HIGH_NOTE = ("low counts the splits a paper names in full and confirms; high counts every split it says it "
+                 "trained on, including partial, unclear and subset claims.")
 
 
 class ExportError(RuntimeError):
@@ -126,7 +180,69 @@ def figures(store: Path) -> dict[str, dict]:
                      "command": relate("queries/05-exclusion-coverage.cypher")},
         "splits": {"query_file": "queries/checks/split-sizes.cypher",
                    "command": relate("queries/checks/split-sizes.cypher")},
+        "models": {"query_file": "queries/06-model-exposure.cypher",
+                   "command": f"crosstalk model <name> --store {db}"},
+        "cell_clips": {"query_file": "queries/07-audit-manifest.cypher",
+                       "command": f"crosstalk audit --eval <benchmark> --train <split> --store {db}"},
+        "published": {"query_file": "crosstalk/check.py",
+                      "command": f"crosstalk check --store {db} --only published-freesound,published"},
+        "path_view": {"query_file": "crosstalk/export_page.py", "statement": PATH_QUERY,
+                      "command": f"python -m crosstalk.export_page --store {db}"},
     }
+
+
+def _cell_clips(conn, cells: list[dict]) -> dict[str, dict]:
+    """Per (training split, benchmark) pair with a cell: the first CLIP_SAMPLE affected uids and their count."""
+    pairs: dict[str, set[str]] = {}
+    for cell in cells:
+        if cell["eval_items_affected"]:
+            pairs.setdefault(cell["eval_split"], set()).add(cell["train_split"])
+    found: dict[str, dict] = {}
+    for eval_split in sorted(pairs):
+        if eval_split in WITHHELD_SPLITS:
+            for train in pairs[eval_split]:
+                found[f"{train}|{eval_split}"] = {"clips": [], "total": None, "withheld": WITHHELD_NOTE}
+            continue
+        (rows,) = run_file(conn, QUERIES / "07-audit-manifest.cypher",
+                           {"train": sorted(pairs[eval_split]), "eval": eval_split, "clip_ids": None})
+        by_train: dict[str, set[str]] = {}
+        for row in rows:
+            by_train.setdefault(row["train_split"], set()).add(row["eval_uid"])
+        for train in sorted(pairs[eval_split]):
+            uids = sorted(by_train.get(train, set()))
+            found[f"{train}|{eval_split}"] = {"clips": uids[:CLIP_SAMPLE], "total": len(uids), "withheld": None}
+    return found
+
+
+def _published(conn, cells: list[dict], view: dict) -> list[dict]:
+    """The numbers crosstalk/check.py compares with papers, each beside the count this store gives."""
+    values = {cell_key(c["train_split"], c["eval_split"], c["level"]): c["eval_items_affected"] for c in cells}
+    for entry in view["models"]:
+        for bench in entry["benchmarks"]:
+            for row in bench["per_edge"]:
+                values[f"{entry['name'].lower()} {row['train_split']} x {bench['benchmark']}"] = row["affected"]
+    if any(key.startswith("wavcaps_list ") for _, key, _, _ in PUBLISHED):
+        (agreement,) = run_file(conn, QUERIES / "checks" / "wavcaps-list-agreement.cypher")
+        for name, value in (dict(agreement[0]) if agreement else {}).items():
+            values[f"wavcaps_list {name}"] = int(value)
+    return [{"key": key, "published": number, "relate": values.get(key, 0), "citation": citation,
+             "matches": values.get(key, 0) == number} for _, key, number, citation in PUBLISHED]
+
+
+def render_path(store: Path, uid: str) -> str:
+    """The worked path through `uid` as standalone HTML from relate.viz render_html, with stable ids."""
+    from relate.viz import render_html, to_visualization_graph
+
+    conn = open_store(store)
+    try:
+        rows = conn.execute(PATH_QUERY, {"uid": uid}).fetchall()
+        graph = to_visualization_graph(rows, node_caption=PATH_CAPTIONS)
+    finally:
+        conn.close()
+    html = render_html(graph, height="460px").data
+    digest = hashlib.sha256(uid.encode("utf-8")).hexdigest()[:12]
+    html = re.sub(r"neo4j-viz-data-[0-9a-f]+-[0-9a-f]+", f"neo4j-viz-data-{digest}", html)
+    return re.sub(r"neo4j-viz-[0-9a-f]{12}\b", f"neo4j-viz-{digest}", html)
 
 
 def _default_worked(conn) -> list[str]:
@@ -139,11 +255,107 @@ def _default_worked(conn) -> list[str]:
     return chosen
 
 
-def collect(store: Path, worked: list[str] | None = None) -> dict:
-    """Everything the page shows, as one JSON-ready dict."""
+def default_unions(store: Path) -> Path:
+    """The model recount's answer file that belongs with a store: the fixture's for a store under fixtures/."""
+    return FIXTURE_UNIONS if FIXTURES.resolve() in Path(store).resolve().parents else REAL_UNIONS
+
+
+def _dropped(unions: Path | None, union_rows: list[dict]) -> list[dict]:
+    """The answer file's dropped rows, once its unions match query 06's for the same models."""
+    if unions is None:
+        return []
+    if not unions.exists():
+        raise ExportError(f"{unions} does not exist; name the model recount's answer file with --unions")
+    recount = json.loads(unions.read_text(encoding="utf-8"))
+    names = {row["model"] for row in union_rows}
+    theirs = sorted((tuple(row[key] for key in UNION_KEYS) for row in recount["unions"] if row["model"] in names))
+    ours = sorted(tuple(row[key] for key in UNION_KEYS) for row in union_rows)
+    if theirs != ours:
+        raise ExportError(f"{unions.name} does not match this store's query 06 counts, so its list of training data "
+                          "outside the graph may not belong to this store")
+    return [row for row in recount["dropped"] if row["model"] in names]
+
+
+def _edge(row: dict) -> dict:
+    info = SPLITS[row["train_split"]]
+    return {"edge_id": row["edge_id"], "train_split": row["train_split"], "status": row["status"],
+            "coverage": row["coverage"], "exposure_type": row["exposure_type"], "quote": row["quote"],
+            "url": row["url"], "counts_in_low": row["status"] == "confirmed" and row["coverage"] == "full",
+            "note": DOWNLOAD_NOTES.get(info.dataset) if info.family == "youtube" else None,
+            "successor": info.role == "benchmark"}
+
+
+def model_view(conn, model: str | None = None, unions: Path | None = None) -> dict:
+    """Query 06, one model or all, shaped per model. `unions` adds the training data the graph does not hold."""
+    edge_rows, union_rows, strip_rows, report_rows = ([dict(row) for row in rows]
+                                                      for rows in run_file(conn, MODEL_QUERY, {"model": model}))
+    models: dict[str, dict] = {}
+    for row in union_rows:
+        entry = models.setdefault(row["model"], {
+            "name": row["model"], "overlap_statement": row["overlap_statement"], "overlap_url": row["overlap_url"],
+            "edges": [], "benchmarks": [], "not_in_graph": []})
+        entry["benchmarks"].append({"benchmark": row["benchmark"], "low": row["low"], "high": row["high"],
+                                    "benchmark_size": row["benchmark_size"], "cleaned": row["cleaned"],
+                                    "per_edge": [], "metrics": []})
+    benchmark_of = {(name, b["benchmark"]): b for name, entry in models.items() for b in entry["benchmarks"]}
+    for row in edge_rows:
+        entry = models[row["model"]]
+        if not any((e["edge_id"], e["train_split"]) == (row["edge_id"], row["train_split"]) for e in entry["edges"]):
+            entry["edges"].append(_edge(row))
+        benchmark_of[(row["model"], row["benchmark"])]["per_edge"].append(
+            {"edge_id": row["edge_id"], "train_split": row["train_split"], "affected": row["affected"]})
+    for row in report_rows:
+        benchmark_of[(row["model"], row["benchmark"])]["metrics"].append(
+            {"metric": row["metric"], "value": row["value"], "caveat": row["caveat"], "quote": row["report_quote"],
+             "url": row["report_url"]})
+    for row in _dropped(unions, union_rows):
+        models[row["model"]]["not_in_graph"].append(
+            {"table_split": row["table_split"], "reason": row["reason"],
+             "note": NOT_IN_GRAPH_NOTES.get(row["reason"], NOT_IN_GRAPH_NOTES["not in the graph"])})
+    for entry in models.values():
+        entry["edges"].sort(key=lambda e: (e["edge_id"], e["train_split"]))
+    return {"models": [models[name] for name in sorted(models)], "strip": strip_rows}
+
+
+def read_model_view(store: Path, model: str | None = None, unions: Path | None = None) -> dict:
+    """model_view on a store path, opened read-only and closed again."""
+    conn = open_store(store)
+    try:
+        return model_view(conn, model, unions)
+    finally:
+        conn.close()
+
+
+def model_names(store: Path) -> list[str]:
+    """Every model with a REPORTS edge: the models the view has a count for."""
+    conn = open_store(store)
+    try:
+        rows = conn.execute("MATCH (m:Model)-[:REPORTS]->(:Split) RETURN DISTINCT m.name AS name").fetchall()
+    finally:
+        conn.close()
+    return sorted(row["name"] for row in rows)
+
+
+def _worked_models(paths: list[dict], view: dict) -> list[dict]:
+    """For each model on a worked path: does it report the path's benchmark, and with what low and high."""
+    benchmarks = {(entry["name"], b["benchmark"]): b for entry in view["models"] for b in entry["benchmarks"]}
+    found = []
+    for row in paths:
+        if not row["model"] or any(m["model"] == row["model"] for m in found):
+            continue
+        reported = benchmarks.get((row["model"], row["eval_split"]))
+        found.append({"model": row["model"], "benchmark": row["eval_split"], "reports": reported is not None,
+                      "low": reported["low"] if reported else None, "high": reported["high"] if reported else None,
+                      "benchmark_size": reported["benchmark_size"] if reported else None})
+    return found
+
+
+def collect(store: Path, worked: list[str] | None = None, unions: Path | None = None) -> dict:
+    """Everything the page shows, as one JSON-ready dict. `unions` defaults to the store's answer file."""
     store = Path(store)
     if not store.exists():
         raise ExportError(f"{store} does not exist")
+    unions = default_unions(store) if unions is None else unions
     conn = open_store(store)
     try:
         (sizes,) = run_file(conn, QUERIES / "checks" / "split-sizes.cypher")
@@ -161,6 +373,10 @@ def collect(store: Path, worked: list[str] | None = None) -> dict:
             if not rows:
                 raise ExportError(f"worked path {clip_uid}: no such clip in {store.name}")
             paths.append({"uid": clip_uid, "paths": _plain(rows)})
+        view = model_view(conn, None, unions)
+        all_cells = [row for rows in freesound + youtube for row in rows]
+        clips = _cell_clips(conn, all_cells)
+        published = _published(conn, all_cells, view)
     finally:
         conn.close()
     size_of = {row["split"]: row["size"] for row in sizes}
@@ -185,7 +401,13 @@ def collect(store: Path, worked: list[str] | None = None) -> dict:
             "wavcaps": sorted(_plain(lists), key=lambda row: (row["train_split"], row["eval_split"], row["list_name"])),
             "dcase": sorted(_plain(dcase), key=lambda row: row["eval_split"]),
         },
-        "worked": paths,
+        "worked": [{**path, "models": _worked_models(path["paths"], view)} for path in paths],
+        "models": view["models"],
+        "cell_clips": clips,
+        "published": published,
+        "path_view": {"uid": paths[0]["uid"], "file": PATH_FILE} if paths else None,
+        "strip": view["strip"],
+        "notes": {"low_high": LOW_HIGH_NOTE, "successor_label": SUCCESSOR_LABEL, "successor": SUCCESSOR_NOTE},
     }
 
 
@@ -210,17 +432,25 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=REPO_ROOT / "site" / "data.js")
     parser.add_argument("--worked", action="append", metavar="UID",
                         help="a clip uid for a worked path (repeatable); default: one per family, see WORKED_DEFAULTS")
+    parser.add_argument("--unions", type=Path,
+                        help="the model recount's answer file, for the training data the graph does not hold "
+                             "(default: fixtures/tiny/model_unions.json for a store under fixtures/, else "
+                             "oracle/model_unions.json)")
     args = parser.parse_args(argv)
     run_id = new_run_id()
     try:
-        data = collect(args.store, args.worked)
+        data = collect(args.store, args.worked, args.unions)
     except ExportError as error:
         print(f"crosstalk export_page: {error}", file=sys.stderr)
         return 1
     write_data_js(data, args.out)
+    if data["path_view"]:
+        (args.out.parent / PATH_FILE).write_text(render_path(args.store, data["path_view"]["uid"]), encoding="utf-8",
+                                                 newline="\n")
     log_event(run_id, "export", "page_data", store=data["store"]["file"], sha256=data["store"]["sha256"],
               out=str(args.out), cells=len(data["matrix"]["freesound"]) + len(data["matrix"]["youtube"]),
-              worked=[path["uid"] for path in data["worked"]], fixture=data["store"]["fixture"])
+              worked=[path["uid"] for path in data["worked"]], models=len(data["models"]),
+              fixture=data["store"]["fixture"])
     return 0
 
 

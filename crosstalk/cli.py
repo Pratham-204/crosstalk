@@ -5,6 +5,7 @@
     crosstalk check --only published     print one PASS or FAIL line per number
     crosstalk serve                      HTTP Query API, Bolt and MCP on the store, read-only, loopback only
     crosstalk query "MATCH (n) RETURN count(n)"   one Cypher statement on the store, read-only
+    crosstalk model Pengi                what one model's stated training data shares with the benchmarks it reports
 
 fetch, build and check hand their arguments to their own modules, so `crosstalk build --help` is the build's help.
 serve and query run the repo-local relate (.relate/bin) with telemetry off and always open the store read-only:
@@ -346,6 +347,105 @@ def explain(argv: list[str]) -> int:
     return 0
 
 
+# model reads query 06 through export_page, so the page and the terminal say the same thing.
+
+def _span(low: int, high: int, size: int) -> str:
+    if low == high:
+        return f"{low:,} of {size:,} clips ({_percent(low, size)})"
+    return f"{low:,} to {high:,} of {size:,} clips ({_percent(low, size)} to {_percent(high, size)})"
+
+
+def _model_text(entry: dict) -> list[str]:
+    from crosstalk.export_page import SUCCESSOR_LABEL, SUCCESSOR_NOTE
+
+    edges = {(e["edge_id"], e["train_split"]): e for e in entry["edges"]}
+    lines = [entry["name"], f"  On overlap, the paper: \"{entry['overlap_statement']}\" ({entry['overlap_url']})"]
+    for bench in entry["benchmarks"]:
+        span = " (low to high)" if bench["low"] != bench["high"] else ""
+        lines += ["", f"{bench['benchmark']}: {_span(bench['low'], bench['high'], bench['benchmark_size'])} share a "
+                      f"source with the training data the paper names{span}."]
+        if bench["cleaned"]:
+            lines.append("  The paper says it removed overlaps with this benchmark.")
+        for metric in bench["metrics"]:
+            caveat = f", the paper's own label: \"{metric['caveat']}\"" if metric["caveat"] else ""
+            lines.append(f"  reported {metric['metric']} {metric['value']}{caveat}")
+        width = max(len(row["train_split"]) for row in bench["per_edge"]) if bench["per_edge"] else 0
+        notes: dict[str, list[str]] = {}   # note -> the splits it applies to, in row order
+        for row in bench["per_edge"]:
+            edge = edges[(row["edge_id"], row["train_split"])]
+            low = "" if edge["counts_in_low"] else ", high only"
+            label = f", {SUCCESSOR_LABEL}" if edge["successor"] else ""
+            lines.append(f"  line {edge['edge_id']:>3}  {row['train_split']:<{width}}  {row['affected']:>7,}  "
+                         f"{edge['status']}, {edge['coverage']}, {edge['exposure_type']}{low}{label}")
+            if not row["affected"]:
+                continue   # a note qualifies a count; a zero needs none
+            for note in ((edge["note"],) if edge["note"] else ()) + ((SUCCESSOR_NOTE,) if edge["successor"] else ()):
+                splits = notes.setdefault(note, [])
+                if row["train_split"] not in splits:
+                    splits.append(row["train_split"])
+        lines += [f"  {', '.join(splits)}: {note}" for note, splits in notes.items()]
+    if entry["not_in_graph"]:
+        lines.append("")
+        lines += [f"Not counted: {row['table_split']}. {row['note']}" for row in entry["not_in_graph"]]
+    lines += ["", "Each training edge's quote: crosstalk model --json, or the model view on the page."]
+    return lines
+
+
+def model(argv: list[str]) -> int:
+    from crosstalk.export_page import LOW_HIGH_NOTE, ExportError, default_unions, model_names, read_model_view
+
+    parser = argparse.ArgumentParser(
+        prog="crosstalk model",
+        description="What a model's stated training data shares with the benchmarks it reports (query 06): per "
+                    "benchmark, the low and high count of clips that share a source with that data, and the count "
+                    "through each training split its paper names. Without a name, one line per model and benchmark.")
+    parser.add_argument("name", nargs="?", help="a model name as the model table writes it, for example Pengi")
+    parser.add_argument("--json", action="store_true", help="print the model view as JSON, quotes included")
+    parser.add_argument("--store", type=Path, default=DEFAULT_STORE, help=f"the store (default {DEFAULT_STORE})")
+    parser.add_argument("--unions", type=Path,
+                        help="the model recount's answer file, for the training data the graph does not hold "
+                             "(default: oracle/model_unions.json, or the fixture's for a store under fixtures/)")
+    args = parser.parse_args(argv)
+    if _store_or_exit(args.store, "model") is None:
+        return 1
+    name = None
+    if args.name:
+        names = model_names(args.store)
+        match = [known for known in names if known.lower() == args.name.lower()]
+        if not match:
+            print(f"crosstalk model: no model {args.name!r} reports a benchmark in this store. Models: "
+                  f"{', '.join(names)}", file=sys.stderr)
+            return 1
+        name = match[0]
+    try:
+        view = read_model_view(args.store, name, args.unions or default_unions(args.store))
+    except ExportError as error:
+        print(f"crosstalk model: {error}", file=sys.stderr)
+        return 1
+    log_event(new_run_id(), "model", "done", store=str(args.store), model=name, models=len(view["models"]))
+    if args.json:
+        print(json.dumps(view if name is None else {"model": view["models"][0], "strip": view["strip"]}, indent=2,
+                         ensure_ascii=False))
+        return 0
+    if name is None:
+        width = max((len(entry["name"]) for entry in view["models"]), default=0)
+        for entry in view["models"]:
+            for bench in entry["benchmarks"]:
+                print(f"{entry['name']:<{width}}  {bench['benchmark']:<15}  "
+                      f"{_span(bench['low'], bench['high'], bench['benchmark_size'])}")
+        if view["strip"]:
+            print("\nPapers that say they removed overlaps:")
+            for row in view["strip"]:
+                what = "applied the list" if row["edge"] == "APPLIED" else "removed overlaps with"
+                print(f"  {row['model']} {what} {row['target']}")
+        print("\nOne model's training splits and quotes: crosstalk model <name>.")
+    else:
+        print("\n".join(_model_text(view["models"][0])))
+    print(LOW_HIGH_NOTE[0].upper() + LOW_HIGH_NOTE[1:])
+    print(EXPOSURE_NOTE)
+    return 0
+
+
 COMMANDS: dict[str, tuple[Callable[[list[str]], int], str]] = {
     "fetch": (_forward("crosstalk.fetch"), "download the pinned metadata into data/raw/ and check each SHA-256"),
     "build": (_forward("crosstalk.build"), "run the adapters and build the store"),
@@ -354,6 +454,7 @@ COMMANDS: dict[str, tuple[Callable[[list[str]], int], str]] = {
     "query": (query, "run one Cypher statement on the store, read-only"),
     "audit": (audit, "count and list the clips of a split that share a source with training splits"),
     "explain": (explain, "show the path behind one clip: its source, the other splits and the models"),
+    "model": (model, "what a model's stated training data shares with the benchmarks it reports"),
 }
 
 

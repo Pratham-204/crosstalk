@@ -50,3 +50,53 @@ jobs:
           "
       - name: Tests
         run: pytest -q -m "not live"
+
+  # The tools pin relate 1.5.0. This job only reports whether the newest release still reads the shipped store,
+  # so it never fails the run. Its summary names the release and each step's outcome.
+  latest-relate:
+    name: latest-relate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the newest relate release into .relate/bin
+        id: install
+        env:
+          RELATE_VERSION: latest
+        run: |
+          bash scripts/install-relate.sh
+          echo "version=$(.relate/bin/relate --version | head -n 1)" >> "$GITHUB_OUTPUT"
+      - name: Install the pinned relate 1.5.0 beside it, for the comparison
+        id: pinned
+        env:
+          RELATE_VERSION: "1.5.0"
+          RELATE_DIR: .relate/pinned
+        run: bash scripts/install-relate.sh
+      - name: The newest relate opens the shipped store read-only
+        id: open
+        run: .relate/bin/relate query --database data/crosstalk.rl --read-only --format jsonl 'MATCH (n) RETURN count(n) AS nodes'
+      - name: It returns the same counts as relate 1.5.0
+        id: same
+        run: |
+          # --format jsonl, because the default output differs between a terminal, a pipe and an agent's shell.
+          answer() { "$1" query --database data/crosstalk.rl --read-only --format jsonl "$2" || echo "(the query failed)"; }
+          check() {
+            newest="$(answer .relate/bin/relate "$2")"
+            pinned="$(answer .relate/pinned/relate "$2")"
+            echo "$1: newest $newest, relate 1.5.0 $pinned"
+            case "$pinned" in "{"*) ;; *) echo "relate 1.5.0 gave no row, so there is nothing to compare."; exit 1 ;; esac
+            if [ "$newest" != "$pinned" ]; then echo "The two releases disagree."; exit 1; fi
+          }
+          check "nodes" 'MATCH (n) RETURN count(n) AS nodes'
+          check "ESC-50 clips that share a recording with fsd50k_train" "MATCH (:Split {name: 'fsd50k_train'})<-[:IN_SPLIT]-(:Clip)-[:CUT_FROM]->(:Recording)<-[:CUT_FROM]-(e:Clip)-[:IN_SPLIT]->(:Split {name: 'esc50'}) RETURN count(DISTINCT e) AS affected"
+      - name: Record the result
+        if: always()
+        run: |
+          {
+            echo "### The newest relate release against data/crosstalk.rl"
+            echo "- release: ${{ steps.install.outputs.version || 'not installed' }}"
+            echo "- install: ${{ steps.install.outcome }}"
+            echo "- opens the store read-only: ${{ steps.open.outcome }}"
+            echo "- same counts as relate 1.5.0: ${{ steps.same.outcome }}"
+          } | tee -a "$GITHUB_STEP_SUMMARY"

@@ -98,7 +98,7 @@
   // Beside a worked path's count: what the paper reports and its caveat, what it says it trained on (with the
   // exposure type) for the splits on this path, and its own statement on overlap.
   // A paper can report several numbers on one benchmark; the setting, when the data has it, tells them apart.
-  function reportedText(x) { return x.metric + " " + x.value + (x.setting ? " (" + x.setting + ")" : ""); }
+  function reportedText(x) { return x.metric + " " + x.value + (x.setting ? " on " + x.setting : ""); }
   function modelFields(m, benchmark, splits) {
     var fields = el("dl", { className: "model-fields" });
     if (!m) return fields;

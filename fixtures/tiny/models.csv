@@ -4,7 +4,7 @@ M1,https://example.org/fixture/m1,trained_on,WavCaps,wavcaps_fs,,,Fixture quote:
 M1,https://example.org/fixture/m1,trained_on,Clotho,clotho_dev,,,Fixture quote: M1 uses Clotho and the split is not clear.,https://example.org/fixture/m1,unclear,,audio and captions,
 M1,https://example.org/fixture/m1,trained_on,FreeSound,freesound_unstated,,,Fixture quote: M1 uses a private Freesound crawl.,https://example.org/fixture/m1,partial,,audio and captions,
 M1,https://example.org/fixture/m1,reports,ESC-50,esc50,accuracy,90.0,Fixture quote: M1 ESC-50 accuracy.,https://example.org/fixture/m1,,,,Fixture caveat: zero-shot
-M1,https://example.org/fixture/m1,reports,ESC-50,esc50,mAP,55.0,Fixture quote: M1 ESC-50 mAP.,https://example.org/fixture/m1,,,,
+M1,https://example.org/fixture/m1,reports,ESC-50 linear probe,esc50,mAP,55.0,Fixture quote: M1 ESC-50 mAP.,https://example.org/fixture/m1,,,,
 M1,https://example.org/fixture/m1,reports,UrbanSound8K,us8k,accuracy,80.0,Fixture quote: M1 UrbanSound8K accuracy.,https://example.org/fixture/m1,,,,
 M1,https://example.org/fixture/m1,overlap_statement,,,,,No statement on overlap in the paper,https://example.org/fixture/m1,,,,
 M2,https://example.org/fixture/m2,trained_on,WavCaps,wavcaps_fs,,,Fixture quote: M2 trains on WavCaps FreeSound.,https://example.org/fixture/m2,confirmed,,audio and captions,

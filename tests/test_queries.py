@@ -221,7 +221,7 @@ UNION_KEYS = ("model", "benchmark", "low", "high", "benchmark_size", "cleaned")
 EDGE_COLUMNS = {*EDGE_KEYS, "benchmark_size", "quote", "url"}
 UNION_COLUMNS = {*UNION_KEYS, "overlap_statement", "overlap_url"}
 STRIP_COLUMNS = {"model", "edge", "target", "quote", "url"}
-REPORT_COLUMNS = {"model", "benchmark", "metric", "value", "caveat", "report_quote", "report_url"}
+REPORT_COLUMNS = {"model", "benchmark", "metric", "value", "setting", "caveat", "report_quote", "report_url"}
 
 
 def model_view(model: str | None = None, store: Path = STORE) -> list[list[dict]]:
@@ -262,12 +262,14 @@ def test_06_one_row_per_benchmark():
     per_edge, unions, _, reports = model_view()
     assert [(row["model"], row["benchmark"]) for row in unions].count(("M1", "esc50")) == 1
     assert sum(1 for row in per_edge if (row["model"], row["benchmark"]) == ("M1", "esc50")) == 4
-    m1_esc50 = sorted((row["metric"], row["value"], row["caveat"], row["report_quote"]) for row in reports
+    m1_esc50 = sorted((row["metric"], row["value"], row["caveat"], row["report_quote"], row["setting"])
+                      for row in reports
                       if (row["model"], row["benchmark"]) == ("M1", "esc50"))
-    wanted = sorted((row["metric"], float(row["value"]), row["caveat"] or None, row["quote"])
+    wanted = sorted((row["metric"], float(row["value"]), row["caveat"] or None, row["quote"], row["dataset"])
                     for row in fixture_claims("reports") if (row["model"], row["split"]) == ("M1", "esc50"))
     assert m1_esc50 == wanted and [metric for metric, *_ in m1_esc50] == ["accuracy", "mAP"]
     assert m1_esc50[0][2].startswith("Fixture caveat") and m1_esc50[1][2] is None
+    assert [setting for *_, setting in m1_esc50] == ["ESC-50", "ESC-50 linear probe"]
     assert len(reports) == 5 and all(set(row) == REPORT_COLUMNS for row in reports)
     assert {row["report_url"] for row in reports} == {"https://example.org/fixture/m1", "https://example.org/fixture/m2"}
 

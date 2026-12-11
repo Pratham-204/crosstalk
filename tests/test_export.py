@@ -214,15 +214,16 @@ def test_reported_setting_shown(data, tmp_path):
     for model in shown["models"]:
         for bench in model["benchmarks"]:
             for metric in bench["metrics"]:
-                if (model["name"], bench["benchmark"], metric["metric"]) == ("M1", "esc50", "accuracy"):
-                    metric["setting"] = "Fixture setting"
+                if (model["name"], bench["benchmark"]) == ("M1", "us8k"):
+                    metric["setting"] = None   # a number with no setting
     site = tmp_path / "site"
     shutil.copytree(SITE, site)
     export_page.write_data_js(shown, site / "data.js")
     dom = _rendered(site)
-    assert "accuracy 90 (Fixture setting)" in dom.split('id="worked-paths"', 1)[1].split("</section>", 1)[0]
-    assert "Reported accuracy 90 (Fixture setting)" in dom.split('id="model-detail"', 1)[1]
-    assert "mAP 55 (" not in dom   # no setting, no brackets
+    assert "accuracy 90 on ESC-50" in dom.split('id="worked-paths"', 1)[1].split("</section>", 1)[0]
+    detail = dom.split('id="model-detail"', 1)[1]
+    assert "Reported accuracy 90 on ESC-50" in detail and "Reported mAP 55 on ESC-50 linear probe" in detail
+    assert "Reported accuracy 80" in detail and "accuracy 80 on" not in dom   # no setting, nothing after the number
 
 
 def test_range_names(data, tmp_path, capsys):

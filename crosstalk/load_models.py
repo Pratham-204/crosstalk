@@ -44,7 +44,8 @@ RETURN count(*) AS created""",
     "REPORTS": """
 UNWIND $rows AS r
 MATCH (m:Model {name: r.model}) MATCH (s:Split {name: r.target})
-CREATE (m)-[:REPORTS {metric: r.metric, value: r.value, caveat: r.caveat, quote: r.quote, url: r.url}]->(s)
+CREATE (m)-[:REPORTS {metric: r.metric, value: r.value, setting: r.setting, caveat: r.caveat, quote: r.quote,
+                      url: r.url}]->(s)
 RETURN count(*) AS created""",
     "APPLIED": """
 UNWIND $rows AS r
@@ -171,7 +172,7 @@ def _plan(models_csv: Path, split_map: dict[str, list[_Target]], store_splits: s
                     except ValueError:
                         raise ModelsError(f"value {row['value']!r} is not a number") from None
                     edges["REPORTS"].append({**base, "target": row["split"], "metric": row["metric"], "value": value,
-                                             "caveat": row["caveat"] or None})
+                                             "setting": row["dataset"] or None, "caveat": row["caveat"] or None})
                 else:   # applied, cleaned_against
                     _require(row, "split")
                     if row["status"] != "confirmed":

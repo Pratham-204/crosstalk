@@ -156,11 +156,14 @@ def test_edge_properties(loaded):
                     "quote": "Fixture quote: M1 trains on the FSD50K dev set.",
                     "url": "https://example.org/fixture/m1", "edge_id": 2}
     reports = query(loaded, "MATCH (:Model {name: 'M1'})-[e:REPORTS]->(s:Split) RETURN s.name AS split, "
-                            "e.metric AS metric, e.value AS value, e.caveat AS caveat, e.quote AS quote, e.url AS url "
+                            "e.metric AS metric, e.value AS value, e.setting AS setting, e.caveat AS caveat, e.quote AS quote, "
+                            "e.url AS url "
                             "ORDER BY split, metric")
     assert [(r["split"], r["metric"], r["value"], r["caveat"]) for r in reports] == [
         ("esc50", "accuracy", 90.0, "Fixture caveat: zero-shot"), ("esc50", "mAP", 55.0, None),
         ("us8k", "accuracy", 80.0, None)]
+    # the setting is the table's dataset column: it tells two numbers on one benchmark apart
+    assert [r["setting"] for r in reports] == ["ESC-50", "ESC-50 linear probe", "UrbanSound8K"]
     assert all(r["quote"] and r["url"] for r in reports)
     applied = query(loaded, "MATCH (m:Model)-[e:APPLIED]->(l:ExclusionList) RETURN m.name AS model, l.name AS list, "
                             "e.quote AS quote, e.url AS url ORDER BY model")

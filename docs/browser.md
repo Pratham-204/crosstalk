@@ -91,8 +91,8 @@ The numbers each paper reports on ESC-50:
 ```cypher
 // 9 rows
 MATCH (m:Model)-[r:REPORTS]->(:Split {name: 'esc50'})
-RETURN m.name AS model, r.metric AS metric, r.value AS value
-ORDER BY model, metric
+RETURN m.name AS model, r.metric AS metric, r.value AS value, r.setting AS setting
+ORDER BY model, metric, setting
 ```
 
 The query files in `queries/` hold the project's published answers. Each statement in a file ends with `;`; paste

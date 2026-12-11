@@ -701,7 +701,7 @@ window.CROSSTALK = {
    "withheld": null
   }
  },
- "commit": "9a2f2e11e394e8c6bba414c0a319472788076fbc",
+ "commit": "18a029c227aa949ee9648bed160e27fa441c6f1c",
  "coverage": {
   "dcase": [
    {
@@ -1738,7 +1738,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "CIDEr",
        "quote": "Pengi | AudioCaps | 0.691 | 0.419 | 0.371 | 0.253 | 0.232 | 0.482 | 0.752 | 0.182 | 0.467",
-       "setting": null,
+       "setting": "AudioCaps test captioning",
        "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
        "value": 0.752
       },
@@ -1746,7 +1746,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "R@1",
        "quote": "AudioCaps Ret. (A2T) | - | 0.1819 | 0.1771",
-       "setting": null,
+       "setting": "AudioCaps audio-to-text retrieval (prompt \"generate audio caption\")",
        "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
        "value": 0.1819
       },
@@ -1754,7 +1754,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "R@1",
        "quote": "AudioCaps Ret. (T2A) | - | 0.1771 | 0.1407",
-       "setting": null,
+       "setting": "AudioCaps text-to-audio retrieval (prompt \"generate audio caption\")",
        "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
        "value": 0.1771
       },
@@ -1762,25 +1762,25 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "SPICE",
        "quote": "Pengi | AudioCaps | 0.691 | 0.419 | 0.371 | 0.253 | 0.232 | 0.482 | 0.752 | 0.182 | 0.467",
-       "setting": null,
+       "setting": "AudioCaps test captioning",
        "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
        "value": 0.182
       },
       {
        "caveat": null,
        "metric": "SPIDEr",
-       "quote": "Pengi | AudioCaps | 0.691 | 0.419 | 0.371 | 0.253 | 0.232 | 0.482 | 0.752 | 0.182 | 0.467",
-       "setting": null,
+       "quote": "Pengi | 0.4667 | 0.2709 | 0.6453 | 0.9195 | 0.4676 | 0.7185 | 0.338",
+       "setting": "AudioCaps test captioning",
        "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.467
+       "value": 0.4667
       },
       {
        "caveat": null,
        "metric": "SPIDEr",
-       "quote": "Pengi | 0.4667 | 0.2709 | 0.6453 | 0.9195 | 0.4676 | 0.7185 | 0.338",
-       "setting": null,
+       "quote": "Pengi | AudioCaps | 0.691 | 0.419 | 0.371 | 0.253 | 0.232 | 0.482 | 0.752 | 0.182 | 0.467",
+       "setting": "AudioCaps test captioning",
        "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.4667
+       "value": 0.467
       }
      ],
      "per_edge": [
@@ -1832,7 +1832,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "mAP",
        "quote": "AudioSet | - | 0.1216 | 0.1230 | 0.1635",
-       "setting": null,
+       "setting": "AudioSet (prompt \"generate metadata\", Table 11)",
        "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
        "value": 0.123
       }
@@ -1886,7 +1886,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "CIDEr",
        "quote": "Pengi | Clotho | 0.57 | 0.369 | 0.242 | 0.15 | 0.172 | 0.375 | 0.416 | 0.126 | 0.271",
-       "setting": null,
+       "setting": "Clotho eval captioning",
        "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
        "value": 0.416
       },
@@ -1894,7 +1894,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "R@1",
        "quote": "Clotho Ret. (A2T) | - | 0.1148",
-       "setting": null,
+       "setting": "Clotho audio-to-text retrieval (prompt \"generate audio caption\")",
        "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
        "value": 0.1148
       },
@@ -1902,7 +1902,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "R@1",
        "quote": "Clotho Ret. (T2A) | - | 0.0938",
-       "setting": null,
+       "setting": "Clotho text-to-audio retrieval (prompt \"generate audio caption\")",
        "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
        "value": 0.0938
       },
@@ -1910,25 +1910,25 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "SPICE",
        "quote": "Pengi | Clotho | 0.57 | 0.369 | 0.242 | 0.15 | 0.172 | 0.375 | 0.416 | 0.126 | 0.271",
-       "setting": null,
+       "setting": "Clotho eval captioning",
        "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
        "value": 0.126
       },
       {
        "caveat": null,
        "metric": "SPIDEr",
-       "quote": "Pengi | Clotho | 0.57 | 0.369 | 0.242 | 0.15 | 0.172 | 0.375 | 0.416 | 0.126 | 0.271",
-       "setting": null,
+       "quote": "Pengi | 0.4667 | 0.2709 | 0.6453 | 0.9195 | 0.4676 | 0.7185 | 0.338",
+       "setting": "Clotho eval captioning",
        "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.271
+       "value": 0.2709
       },
       {
        "caveat": null,
        "metric": "SPIDEr",
-       "quote": "Pengi | 0.4667 | 0.2709 | 0.6453 | 0.9195 | 0.4676 | 0.7185 | 0.338",
-       "setting": null,
+       "quote": "Pengi | Clotho | 0.57 | 0.369 | 0.242 | 0.15 | 0.172 | 0.375 | 0.416 | 0.126 | 0.271",
+       "setting": "Clotho eval captioning",
        "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.2709
+       "value": 0.271
       }
      ],
      "per_edge": [
@@ -1979,24 +1979,8 @@ window.CROSSTALK = {
       {
        "caveat": null,
        "metric": "accuracy",
-       "quote": "Pengi ( \\text{L}_{3} ) | 0.9485 | 0.6235",
-       "setting": null,
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.9485
-      },
-      {
-       "caveat": null,
-       "metric": "accuracy",
-       "quote": "Pengi ( \\text{L}_{1} ) | 0.8915 | 0.5608",
-       "setting": null,
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.8915
-      },
-      {
-       "caveat": null,
-       "metric": "accuracy",
        "quote": "Pengi | 0.4667 | 0.2709 | 0.6453 | 0.9195 | 0.4676 | 0.7185 | 0.338",
-       "setting": null,
+       "setting": "ESC-50 (zero-shot, all clips)",
        "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
        "value": 0.9195
       },
@@ -2004,9 +1988,25 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "accuracy",
        "quote": "Pengi | 0.92 | 0.468 | 0.719 | 0.338 | Table 8",
-       "setting": null,
+       "setting": "ESC-50 (zero-shot, all clips)",
        "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
        "value": 0.92
+      },
+      {
+       "caveat": null,
+       "metric": "accuracy",
+       "quote": "Pengi ( \\text{L}_{1} ) | 0.8915 | 0.5608",
+       "setting": "ESC-50 linear probe, one layer",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.8915
+      },
+      {
+       "caveat": null,
+       "metric": "accuracy",
+       "quote": "Pengi ( \\text{L}_{3} ) | 0.9485 | 0.6235",
+       "setting": "ESC-50 linear probe, three layers",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.9485
       }
      ],
      "per_edge": [
@@ -2055,26 +2055,10 @@ window.CROSSTALK = {
      "low": 137,
      "metrics": [
       {
-       "caveat": null,
-       "metric": "mAP",
-       "quote": "Pengi ( \\text{L}_{3} ) | 0.9485 | 0.6235",
-       "setting": null,
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.6235
-      },
-      {
-       "caveat": null,
-       "metric": "mAP",
-       "quote": "Pengi ( \\text{L}_{1} ) | 0.8915 | 0.5608",
-       "setting": null,
-       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
-       "value": 0.5608
-      },
-      {
        "caveat": "For FSD50k, the audio files in the training split have been used for training Pengi. Hence, we do not consider this a pure zero-shot setup but nonetheless, report numbers for insights.",
        "metric": "mAP",
        "quote": "Pengi | 0.4667 | 0.2709 | 0.6453 | 0.9195 | 0.4676 | 0.7185 | 0.338",
-       "setting": null,
+       "setting": "FSD50K eval (zero-shot)",
        "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
        "value": 0.4676
       },
@@ -2082,9 +2066,25 @@ window.CROSSTALK = {
        "caveat": "For FSD50k, the audio files in the training split have been used for training Pengi. Hence, we do not consider this a pure zero-shot setup but nonetheless, report numbers for insights.",
        "metric": "mAP",
        "quote": "Pengi | 0.92 | 0.468 | 0.719 | 0.338 | Table 8",
-       "setting": null,
+       "setting": "FSD50K eval (zero-shot)",
        "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
        "value": 0.468
+      },
+      {
+       "caveat": null,
+       "metric": "mAP",
+       "quote": "Pengi ( \\text{L}_{1} ) | 0.8915 | 0.5608",
+       "setting": "FSD50K linear probe, one layer",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.5608
+      },
+      {
+       "caveat": null,
+       "metric": "mAP",
+       "quote": "Pengi ( \\text{L}_{3} ) | 0.9485 | 0.6235",
+       "setting": "FSD50K linear probe, three layers",
+       "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
+       "value": 0.6235
       }
      ],
      "per_edge": [
@@ -2136,7 +2136,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "accuracy",
        "quote": "Pengi | 0.4667 | 0.2709 | 0.6453 | 0.9195 | 0.4676 | 0.7185 | 0.338",
-       "setting": null,
+       "setting": "UrbanSound8K (zero-shot)",
        "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
        "value": 0.7185
       },
@@ -2144,7 +2144,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "accuracy",
        "quote": "Pengi | 0.92 | 0.468 | 0.719 | 0.338 | Table 8",
-       "setting": null,
+       "setting": "UrbanSound8K (zero-shot)",
        "url": "https://ar5iv.labs.arxiv.org/html/2305.11834",
        "value": 0.719
       }
@@ -2304,7 +2304,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "mAP",
        "quote": "CLAP(ZS) 0.826 0.3024 0.7324 0.3 0.058",
-       "setting": null,
+       "setting": "AudioSet (zero-shot)",
        "url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
        "value": 0.058
       }
@@ -2368,7 +2368,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "accuracy",
        "quote": "CLAP (Best) 0.9670 0.5859 0.8796 0.5938 -",
-       "setting": null,
+       "setting": "ESC-50 (best supervised setup)",
        "url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
        "value": 0.967
       },
@@ -2376,7 +2376,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "accuracy",
        "quote": "CLAP(ZS) 0.826 0.3024 0.7324 0.3 0.058",
-       "setting": null,
+       "setting": "ESC-50 (zero-shot)",
        "url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
        "value": 0.826
       }
@@ -2440,7 +2440,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "mAP",
        "quote": "CLAP (Best) 0.9670 0.5859 0.8796 0.5938 -",
-       "setting": null,
+       "setting": "FSD50K (best supervised setup)",
        "url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
        "value": 0.5859
       },
@@ -2448,7 +2448,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "mAP",
        "quote": "CLAP(ZS) 0.826 0.3024 0.7324 0.3 0.058",
-       "setting": null,
+       "setting": "FSD50K eval (zero-shot)",
        "url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
        "value": 0.3024
       }
@@ -2512,7 +2512,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "accuracy",
        "quote": "CLAP (Best) 0.9670 0.5859 0.8796 0.5938 -",
-       "setting": null,
+       "setting": "UrbanSound8K (best supervised setup)",
        "url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
        "value": 0.8796
       },
@@ -2520,7 +2520,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "accuracy",
        "quote": "CLAP(ZS) 0.826 0.3024 0.7324 0.3 0.058",
-       "setting": null,
+       "setting": "UrbanSound8K (zero-shot)",
        "url": "https://ar5iv.labs.arxiv.org/html/2206.04769",
        "value": 0.7324
       }
@@ -2709,7 +2709,7 @@ window.CROSSTALK = {
        "caveat": "We evaluate LTU on the AudioCaps evaluation set consisting of 901 audio clips and 4,505 captions",
        "metric": "SPICE",
        "quote": "LTU | 83.1 ZS- | 45.9 ZS- | 55.6 ZS | 32.5 ZS | 69.9 ZS | 50.3 | 46.3 | 18.7 | 50.3 | 17.0 | 11.9 | 14.5",
-       "setting": null,
+       "setting": "AudioCaps test (901 clips)",
        "url": "https://arxiv.org/html/2305.10790",
        "value": 17.0
       }
@@ -2808,7 +2808,7 @@ window.CROSSTALK = {
        "caveat": "The training split of AudioSet is part of the LTU training data.",
        "metric": "mAP",
        "quote": "LTU | 83.1 ZS- | 45.9 ZS- | 55.6 ZS | 32.5 ZS | 69.9 ZS | 50.3 | 46.3 | 18.7 | 50.3 | 17.0 | 11.9 | 14.5",
-       "setting": null,
+       "setting": "AudioSet eval (17,249 clips)",
        "url": "https://arxiv.org/html/2305.10790",
        "value": 18.7
       }
@@ -2907,7 +2907,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "SPICE",
        "quote": "LTU | 83.1 ZS- | 45.9 ZS- | 55.6 ZS | 32.5 ZS | 69.9 ZS | 50.3 | 46.3 | 18.7 | 50.3 | 17.0 | 11.9 | 14.5",
-       "setting": null,
+       "setting": "Clotho eval (1,045 clips)",
        "url": "https://arxiv.org/html/2305.10790",
        "value": 11.9
       }
@@ -3006,7 +3006,7 @@ window.CROSSTALK = {
        "caveat": "ZS-: Weak zero-shot evaluation, the dataset is not used in training, but it is sourced from the same project as part of the training data.",
        "metric": "accuracy",
        "quote": "LTU | 83.1 ZS- | 45.9 ZS- | 55.6 ZS | 32.5 ZS | 69.9 ZS | 50.3 | 46.3 | 18.7 | 50.3 | 17.0 | 11.9 | 14.5",
-       "setting": null,
+       "setting": "ESC-50 (weak zero-shot, all 2,000 clips)",
        "url": "https://arxiv.org/html/2305.10790",
        "value": 83.1
       }
@@ -3105,7 +3105,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "mAP",
        "quote": "LTU | 83.1 ZS- | 45.9 ZS- | 55.6 ZS | 32.5 ZS | 69.9 ZS | 50.3 | 46.3 | 18.7 | 50.3 | 17.0 | 11.9 | 14.5",
-       "setting": null,
+       "setting": "FSD50K eval (10,231 clips)",
        "url": "https://arxiv.org/html/2305.10790",
        "value": 46.3
       }
@@ -3204,7 +3204,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "accuracy",
        "quote": "LTU | 83.1 ZS- | 45.9 ZS- | 55.6 ZS | 32.5 ZS | 69.9 ZS | 50.3 | 46.3 | 18.7 | 50.3 | 17.0 | 11.9 | 14.5",
-       "setting": null,
+       "setting": "VGGSound test (15,446 clips)",
        "url": "https://arxiv.org/html/2305.10790",
        "value": 50.3
       }
@@ -3512,7 +3512,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "FAD",
        "quote": "AudioLDM-L-Full | ✗ | ✓ | 739 M | 8886 | 23.31 | 8.13 | 1.59 | 1.96 | 65.91 | 65.97",
-       "setting": null,
+       "setting": "AudioCaps test, text-to-audio generation",
        "url": "https://ar5iv.labs.arxiv.org/html/2301.12503",
        "value": 1.96
       },
@@ -3520,7 +3520,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "FD",
        "quote": "AudioLDM-L-Full | ✗ | ✓ | 739 M | 8886 | 23.31 | 8.13 | 1.59 | 1.96 | 65.91 | 65.97",
-       "setting": null,
+       "setting": "AudioCaps test, text-to-audio generation",
        "url": "https://ar5iv.labs.arxiv.org/html/2301.12503",
        "value": 23.31
       },
@@ -3528,7 +3528,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "IS",
        "quote": "AudioLDM-L-Full | ✗ | ✓ | 739 M | 8886 | 23.31 | 8.13 | 1.59 | 1.96 | 65.91 | 65.97",
-       "setting": null,
+       "setting": "AudioCaps test, text-to-audio generation",
        "url": "https://ar5iv.labs.arxiv.org/html/2301.12503",
        "value": 8.13
       },
@@ -3536,7 +3536,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "KL",
        "quote": "AudioLDM-L-Full | ✗ | ✓ | 739 M | 8886 | 23.31 | 8.13 | 1.59 | 1.96 | 65.91 | 65.97",
-       "setting": null,
+       "setting": "AudioCaps test, text-to-audio generation",
        "url": "https://ar5iv.labs.arxiv.org/html/2301.12503",
        "value": 1.59
       },
@@ -3544,7 +3544,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "OVL (subjective)",
        "quote": "AudioLDM-L-Full | ✗ | ✓ | 739 M | 8886 | 23.31 | 8.13 | 1.59 | 1.96 | 65.91 | 65.97",
-       "setting": null,
+       "setting": "AudioCaps test, text-to-audio generation",
        "url": "https://ar5iv.labs.arxiv.org/html/2301.12503",
        "value": 65.91
       },
@@ -3552,7 +3552,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "REL (subjective)",
        "quote": "AudioLDM-L-Full | ✗ | ✓ | 739 M | 8886 | 23.31 | 8.13 | 1.59 | 1.96 | 65.91 | 65.97",
-       "setting": null,
+       "setting": "AudioCaps test, text-to-audio generation",
        "url": "https://ar5iv.labs.arxiv.org/html/2301.12503",
        "value": 65.97
       }
@@ -3661,23 +3661,15 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "mAP",
        "quote": "CAV-MAE | SSL | 36.8 | 18.7 | 40.5 | 45.8 | 25.6 | 50.5 | 59.2 | 46.6 | 65.4",
-       "setting": null,
+       "setting": "AudioSet eval after AudioSet-20K fine-tuning, audio only",
        "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
-       "value": 50.5
+       "value": 36.8
       },
       {
        "caveat": null,
        "metric": "mAP",
        "quote": "CAV-MAE | SSL | 36.8 | 18.7 | 40.5 | 45.8 | 25.6 | 50.5 | 59.2 | 46.6 | 65.4",
-       "setting": null,
-       "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
-       "value": 45.8
-      },
-      {
-       "caveat": null,
-       "metric": "mAP",
-       "quote": "CAV-MAE | SSL | 36.8 | 18.7 | 40.5 | 45.8 | 25.6 | 50.5 | 59.2 | 46.6 | 65.4",
-       "setting": null,
+       "setting": "AudioSet eval after AudioSet-20K fine-tuning, audio-visual",
        "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
        "value": 40.5
       },
@@ -3685,9 +3677,17 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "mAP",
        "quote": "CAV-MAE | SSL | 36.8 | 18.7 | 40.5 | 45.8 | 25.6 | 50.5 | 59.2 | 46.6 | 65.4",
-       "setting": null,
+       "setting": "AudioSet eval after AudioSet-2M fine-tuning, audio only",
        "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
-       "value": 36.8
+       "value": 45.8
+      },
+      {
+       "caveat": null,
+       "metric": "mAP",
+       "quote": "CAV-MAE | SSL | 36.8 | 18.7 | 40.5 | 45.8 | 25.6 | 50.5 | 59.2 | 46.6 | 65.4",
+       "setting": "AudioSet eval after AudioSet-2M fine-tuning, audio-visual",
+       "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
+       "value": 50.5
       }
      ],
      "per_edge": [
@@ -3723,8 +3723,16 @@ window.CROSSTALK = {
       {
        "caveat": null,
        "metric": "accuracy",
+       "quote": "CAV-MAE | SSL | 36.8 | 18.7 | 40.5 | 45.8 | 25.6 | 50.5 | 59.2 | 46.6 | 65.4",
+       "setting": "VGGSound test, audio only",
+       "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
+       "value": 59.2
+      },
+      {
+       "caveat": null,
+       "metric": "accuracy",
        "quote": "Dataset VGGSound AS-2M 65.5 VS 64.2 AS-2M+VS 65.9",
-       "setting": null,
+       "setting": "VGGSound test, audio-visual (AS-2M plus VGGSound pretraining)",
        "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
        "value": 65.9
       },
@@ -3732,17 +3740,9 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "accuracy",
        "quote": "CAV-MAE | SSL | 36.8 | 18.7 | 40.5 | 45.8 | 25.6 | 50.5 | 59.2 | 46.6 | 65.4",
-       "setting": null,
+       "setting": "VGGSound test, audio-visual (AS-2M pretraining)",
        "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
        "value": 65.4
-      },
-      {
-       "caveat": null,
-       "metric": "accuracy",
-       "quote": "CAV-MAE | SSL | 36.8 | 18.7 | 40.5 | 45.8 | 25.6 | 50.5 | 59.2 | 46.6 | 65.4",
-       "setting": null,
-       "url": "https://ar5iv.labs.arxiv.org/html/2210.07839",
-       "value": 59.2
       }
      ],
      "per_edge": [
@@ -3838,23 +3838,23 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "R@1",
        "quote": "HTSAT-22+GPT2 | 0.455 | 0.271 | 0.425 | 0.319 | 0.229 | 0.155 | 0.356 | 0.51 | 0.157 | 0.257",
-       "setting": null,
-       "url": "https://arxiv.org/html/2309.05767",
-       "value": 0.356
-      },
-      {
-       "caveat": null,
-       "metric": "R@1",
-       "quote": "HTSAT-22+GPT2 | 0.455 | 0.271 | 0.425 | 0.319 | 0.229 | 0.155 | 0.356 | 0.51 | 0.157 | 0.257",
-       "setting": null,
+       "setting": "AudioCaps audio-to-text retrieval",
        "url": "https://arxiv.org/html/2309.05767",
        "value": 0.425
       },
       {
        "caveat": null,
+       "metric": "R@1",
+       "quote": "HTSAT-22+GPT2 | 0.455 | 0.271 | 0.425 | 0.319 | 0.229 | 0.155 | 0.356 | 0.51 | 0.157 | 0.257",
+       "setting": "AudioCaps text-to-audio retrieval",
+       "url": "https://arxiv.org/html/2309.05767",
+       "value": 0.356
+      },
+      {
+       "caveat": null,
        "metric": "SPIDEr",
        "quote": "HTSAT-22+GPT2 | 0.455 | 0.271 | 0.425 | 0.319 | 0.229 | 0.155 | 0.356 | 0.51 | 0.157 | 0.257",
-       "setting": null,
+       "setting": "AudioCaps captioning",
        "url": "https://arxiv.org/html/2309.05767",
        "value": 0.455
       },
@@ -3862,17 +3862,17 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "mAP@10",
        "quote": "HTSAT-22+GPT2 | 0.455 | 0.271 | 0.425 | 0.319 | 0.229 | 0.155 | 0.356 | 0.51 | 0.157 | 0.257",
-       "setting": null,
+       "setting": "AudioCaps audio-to-text retrieval",
        "url": "https://arxiv.org/html/2309.05767",
-       "value": 0.51
+       "value": 0.319
       },
       {
        "caveat": null,
        "metric": "mAP@10",
        "quote": "HTSAT-22+GPT2 | 0.455 | 0.271 | 0.425 | 0.319 | 0.229 | 0.155 | 0.356 | 0.51 | 0.157 | 0.257",
-       "setting": null,
+       "setting": "AudioCaps text-to-audio retrieval",
        "url": "https://arxiv.org/html/2309.05767",
-       "value": 0.319
+       "value": 0.51
       }
      ],
      "per_edge": [
@@ -3939,7 +3939,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "mAP",
        "quote": "HTSAT-22+GPT2 | 0.939 | 0.485 | 0.823 | 0.466 | 0.102",
-       "setting": null,
+       "setting": "AudioSet (zero-shot)",
        "url": "https://arxiv.org/html/2309.05767",
        "value": 0.102
       }
@@ -4008,23 +4008,23 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "R@1",
        "quote": "HTSAT-22+GPT2 | 0.455 | 0.271 | 0.425 | 0.319 | 0.229 | 0.155 | 0.356 | 0.51 | 0.157 | 0.257",
-       "setting": null,
-       "url": "https://arxiv.org/html/2309.05767",
-       "value": 0.157
-      },
-      {
-       "caveat": null,
-       "metric": "R@1",
-       "quote": "HTSAT-22+GPT2 | 0.455 | 0.271 | 0.425 | 0.319 | 0.229 | 0.155 | 0.356 | 0.51 | 0.157 | 0.257",
-       "setting": null,
+       "setting": "Clotho audio-to-text retrieval",
        "url": "https://arxiv.org/html/2309.05767",
        "value": 0.229
       },
       {
        "caveat": null,
+       "metric": "R@1",
+       "quote": "HTSAT-22+GPT2 | 0.455 | 0.271 | 0.425 | 0.319 | 0.229 | 0.155 | 0.356 | 0.51 | 0.157 | 0.257",
+       "setting": "Clotho text-to-audio retrieval",
+       "url": "https://arxiv.org/html/2309.05767",
+       "value": 0.157
+      },
+      {
+       "caveat": null,
        "metric": "SPIDEr",
        "quote": "HTSAT-22+GPT2 | 0.455 | 0.271 | 0.425 | 0.319 | 0.229 | 0.155 | 0.356 | 0.51 | 0.157 | 0.257",
-       "setting": null,
+       "setting": "Clotho captioning",
        "url": "https://arxiv.org/html/2309.05767",
        "value": 0.271
       },
@@ -4032,17 +4032,17 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "mAP@10",
        "quote": "HTSAT-22+GPT2 | 0.455 | 0.271 | 0.425 | 0.319 | 0.229 | 0.155 | 0.356 | 0.51 | 0.157 | 0.257",
-       "setting": null,
+       "setting": "Clotho audio-to-text retrieval",
        "url": "https://arxiv.org/html/2309.05767",
-       "value": 0.257
+       "value": 0.155
       },
       {
        "caveat": null,
        "metric": "mAP@10",
        "quote": "HTSAT-22+GPT2 | 0.455 | 0.271 | 0.425 | 0.319 | 0.229 | 0.155 | 0.356 | 0.51 | 0.157 | 0.257",
-       "setting": null,
+       "setting": "Clotho text-to-audio retrieval",
        "url": "https://arxiv.org/html/2309.05767",
-       "value": 0.155
+       "value": 0.257
       }
      ],
      "per_edge": [
@@ -4109,7 +4109,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "accuracy",
        "quote": "HTSAT-22+GPT2 | 0.939 | 0.485 | 0.823 | 0.466 | 0.102",
-       "setting": null,
+       "setting": "ESC-50 (zero-shot)",
        "url": "https://arxiv.org/html/2309.05767",
        "value": 0.939
       }
@@ -4178,7 +4178,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "mAP",
        "quote": "HTSAT-22+GPT2 | 0.939 | 0.485 | 0.823 | 0.466 | 0.102",
-       "setting": null,
+       "setting": "FSD50K (zero-shot)",
        "url": "https://arxiv.org/html/2309.05767",
        "value": 0.485
       }
@@ -4247,7 +4247,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "accuracy",
        "quote": "HTSAT-22+GPT2 | 0.939 | 0.485 | 0.823 | 0.466 | 0.102",
-       "setting": null,
+       "setting": "UrbanSound8K (zero-shot)",
        "url": "https://arxiv.org/html/2309.05767",
        "value": 0.823
       }
@@ -4453,7 +4453,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "mAP",
        "quote": "GAMA (ours) 82.6 38.4 52.4 21.5 69.5 52.2 47.8 63.9 99.5 13.8 85.6 19.2 53.9",
-       "setting": null,
+       "setting": "AudioSet",
        "url": "https://arxiv.org/pdf/2406.11768",
        "value": 19.2
       }
@@ -4497,7 +4497,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "accuracy",
        "quote": "GAMA (ours) 82.6 38.4 52.4 21.5 69.5 52.2 47.8 63.9 99.5 13.8 85.6 19.2 53.9",
-       "setting": null,
+       "setting": "ESC-50 (weak zero-shot)",
        "url": "https://arxiv.org/pdf/2406.11768",
        "value": 82.6
       }
@@ -4541,7 +4541,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "mAP",
        "quote": "GAMA (ours) 82.6 38.4 52.4 21.5 69.5 52.2 47.8 63.9 99.5 13.8 85.6 19.2 53.9",
-       "setting": null,
+       "setting": "FSD50K",
        "url": "https://arxiv.org/pdf/2406.11768",
        "value": 47.8
       }
@@ -4585,7 +4585,7 @@ window.CROSSTALK = {
        "caveat": null,
        "metric": "accuracy",
        "quote": "GAMA (ours) 82.6 38.4 52.4 21.5 69.5 52.2 47.8 63.9 99.5 13.8 85.6 19.2 53.9",
-       "setting": null,
+       "setting": "VGGSound",
        "url": "https://arxiv.org/pdf/2406.11768",
        "value": 52.2
       }
@@ -4959,7 +4959,7 @@ window.CROSSTALK = {
   "fixture": false,
   "nodes": 1316360,
   "relationships": 1967817,
-  "sha256": "6683aa7112d87f73f841895209bdea320e28e148fe730638c366188b7f25f4f2"
+  "sha256": "8fb5943266d5d7dd1c9927c02caa82480e8b57a7e1cc40d775c7deb7d37d8ff4"
  },
  "strip": [
   {

@@ -374,7 +374,7 @@ def test_model_one_model(capsys):
     assert "us8k: 1 of 1 clips (100.0%) through confirmed whole splits and all stated splits alike." in lines
     assert any(line.split()[:4] == ["line", "3", "wavcaps_fs", "3"] and line.endswith("all stated splits only")
                for line in lines)
-    assert "  reported accuracy 90.0, the paper's own label: \"Fixture caveat: zero-shot\"" in lines
+    assert "  reported accuracy 90.0 on ESC-50, the paper's own label: \"Fixture caveat: zero-shot\"" in lines
     assert any(line.startswith("Not counted: freesound_unstated. The model also trained on its own Freesound crawl")
                for line in lines)
     assert "exposure, not effect" in out
@@ -419,16 +419,17 @@ def test_model_quotes_each_training_line_once(capsys):
 
 
 def test_model_names_each_reported_setting(capsys):
-    """Several numbers on one benchmark read apart by their setting, when query 06 returns one."""
+    """Several numbers on one benchmark read apart by their setting, the store's REPORTS.setting."""
     _, out, _ = _run(capsys, "model", "M1", "--json", "--store", str(FIXTURE))
     entry = json.loads(out)["model"]
-    assert all(metric["setting"] is None for b in entry["benchmarks"] for metric in b["metrics"])   # not in the store yet
     esc50 = {b["benchmark"]: b for b in entry["benchmarks"]}["esc50"]
-    esc50["metrics"][0]["setting"] = "ESC-50 linear probe, one layer"
+    assert [(metric["metric"], metric["setting"]) for metric in esc50["metrics"]] == [
+        ("accuracy", "ESC-50"), ("mAP", "ESC-50 linear probe")]
     lines = cli._model_text(entry)
-    assert ('  reported accuracy 90.0 (ESC-50 linear probe, one layer), the paper\'s own label: "Fixture caveat: zero-shot"'
-            in lines)
-    assert "  reported mAP 55.0" in lines
+    assert '  reported accuracy 90.0 on ESC-50, the paper\'s own label: "Fixture caveat: zero-shot"' in lines
+    assert "  reported mAP 55.0 on ESC-50 linear probe" in lines
+    esc50["metrics"][1]["setting"] = None   # a number with no setting stands alone
+    assert "  reported mAP 55.0" in cli._model_text(entry)
 
 
 def test_model_logs_shown_and_unknown(capsys):

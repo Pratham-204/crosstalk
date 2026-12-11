@@ -33,7 +33,7 @@ The store is `data/crosstalk.rl`, checked and shipped in the repository. Open it
 (:Recording)-[:UPLOADED_BY {source}]->(:Uploader)
 (:ExclusionList)-[:LISTS]->(:Recording)      (:ExclusionList)-[:LISTS]->(:Video)
 (:Model)-[:TRAINED_ON {status, coverage, exposure_type, quote, url, edge_id}]->(:Split)
-(:Model)-[:REPORTS {metric, value, caveat, quote, url}]->(:Split)
+(:Model)-[:REPORTS {metric, value, setting, caveat, quote, url}]->(:Split)
 (:Model)-[:APPLIED {quote, url}]->(:ExclusionList)
 (:Model)-[:CLEANED_AGAINST {quote, url}]->(:Split)
 ```

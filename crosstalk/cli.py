@@ -275,8 +275,10 @@ def audit(argv: list[str]) -> int:
     clip_ids = _read_clip_ids(args.clips, args.eval) if args.clips else None
     if clip_ids == []:
         parser.error(f"--clips: {args.clips} lists no clips")
-    if _store_or_exit(args.store, "audit") is None:
+    store = _store_or_exit(args.store, "audit")
+    if store is None:
         return 1
+    args.store = store
     run_id = new_run_id()
     log_event(run_id, "audit", "start", store=str(args.store), eval=args.eval, train=train,
               listed=None if clip_ids is None else len(clip_ids))   # a failed open or query still leaves a line
@@ -365,8 +367,10 @@ def explain(argv: list[str]) -> int:
     split = args.uid.split(":", 1)[0]
     if ":" not in args.uid or split not in SPLITS:
         parser.error(f"{args.uid!r} is not a uid: expected split:clip_id with a split from {', '.join(SPLITS)}")
-    if _store_or_exit(args.store, "explain") is None:
+    store = _store_or_exit(args.store, "explain")
+    if store is None:
         return 1
+    args.store = store
     run_id = new_run_id()
     log_event(run_id, "explain", "start", store=str(args.store), uid=args.uid)
     rows = run_explain(args.store, args.uid)

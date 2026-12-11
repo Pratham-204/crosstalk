@@ -369,3 +369,18 @@ def test_the_default_store_is_the_shipped_one(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)   # an MCP host may start the server anywhere
     if SHIPPED.exists():
         assert cli._store_or_exit(cli.DEFAULT_STORE, "query") == REPO_ROOT / "data" / "crosstalk.rl"
+
+
+def test_audit_and_explain_find_the_default_store_from_elsewhere(tmp_path, monkeypatch, capsys):
+    """audit and explain open the store the repo-root lookup found, as serve and query do, not the relative default."""
+    root = tmp_path / "repo"
+    (root / "data").mkdir(parents=True)
+    shutil.copyfile(REPO_ROOT / "fixtures" / "tiny.rl", root / cli.DEFAULT_STORE)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.setattr(cli, "REPO_ROOT", root)
+    monkeypatch.chdir(elsewhere)   # no data/crosstalk.rl here
+    assert cli.main(["audit", "--eval", "esc50", "--train", "fsd50k_train"]) == 0
+    assert capsys.readouterr().out.startswith("esc50: 2 of 5 clips (40.0%) share a source with a clip of fsd50k_train.")
+    assert cli.main(["explain", "esc50:1-1001-A-0.wav"]) == 0
+    assert "It shares a source recording with:" in capsys.readouterr().out

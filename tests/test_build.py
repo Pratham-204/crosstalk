@@ -13,6 +13,10 @@ from crosstalk.store import open_store
 REPO = Path(__file__).resolve().parent.parent
 FIXTURE_ROWS = REPO / "fixtures" / "tiny" / "rows"
 FREESOUND_SAMPLES = REPO / "tests" / "data" / "freesound"
+EXPECTED = REPO / "fixtures" / "tiny" / "expected.json"
+UNIONS = REPO / "fixtures" / "tiny" / "model_unions.json"
+MODELS = REPO / "fixtures" / "tiny" / "models.csv"
+SPLIT_MAP = REPO / "models" / "split_map.csv"
 
 # What the 16 fixture cases imply: 25 rows, one dropped by the core rule (video F).
 FIXTURE_NODES = {"Split": 18, "Clip": 24, "Recording": 6, "Video": 5, "Uploader": 2, "ExclusionList": 4}
@@ -242,3 +246,94 @@ def test_one_build_lists_both_recordings_and_videos(tmp_path):
         {"name": "dcase2024"}, {"name": "ub8k_esc50_vggsound"}]
     assert query(store, "MATCH (l:ExclusionList)-[:LISTS]->(v:Video) RETURN l.name AS name, v.ytid AS ytid") == [
         {"name": "all_ac", "ytid": "fixtureVidA"}]
+
+
+def checked_build(tmp_path: Path, *references: object) -> int:
+    """`build.main` on the fixture rows and the fixture model table, with these references named."""
+    return build.main(["--rows", str(FIXTURE_ROWS), "--out", str(tmp_path / "out.rl"), "--models", str(MODELS),
+                       "--split-map", str(SPLIT_MAP), *map(str, references)])
+
+
+def test_build_checks_the_new_store_against_both_references(tmp_path, capsys):
+    assert checked_build(tmp_path, "--expected", EXPECTED, "--unions", UNIONS) == 0
+    out = capsys.readouterr().out
+    assert "PASS matrix fsd50k_train x esc50 sound_id relate=2 recount=2" in out
+    assert "PASS models M1 x esc50 high relate=3 unions=3" in out
+    assert "63 passed, 0 failed" in out                    # 35 matrix and coverage lines, 28 model lines
+    assert "published" not in out                           # published numbers are about the real data
+    fresh = json.loads((tmp_path / "build" / "model_unions.json").read_text(encoding="utf-8"))
+    assert fresh["per_edge"] == json.loads(UNIONS.read_text(encoding="utf-8"))["per_edge"]
+    events = {(event["event"], event.get("same")) for event in log_events(tmp_path)}
+    assert ("recount_compared", True) in events and ("recount_skipped", None) in events   # no --raw, so no cells recount
+
+
+def test_build_fails_on_failed_check(tmp_path, capsys):
+    expected = json.loads(EXPECTED.read_text(encoding="utf-8"))
+    (cell,) = [c for c in expected["cells"]
+               if (c["train_split"], c["eval_split"], c["level"]) == ("fsd50k_train", "esc50", "sound_id")]
+    cell["eval_items_affected"] += 1
+    wrong = tmp_path / "wrong.json"
+    wrong.write_text(json.dumps(expected), encoding="utf-8")
+    assert checked_build(tmp_path, "--expected", wrong) == 1
+    captured = capsys.readouterr()
+    assert "FAIL matrix fsd50k_train x esc50 sound_id relate=2 recount=3" in captured.out
+    assert "34 passed, 1 failed" in captured.out
+    assert "1 check failed" in captured.err
+    assert query(tmp_path / "out.rl", "MATCH (s:Split) RETURN count(s) AS n") == [{"n": 18}]   # kept, to look at
+    assert checked_build(tmp_path, "--expected", EXPECTED) == 0      # the same build with the right file
+    assert "35 passed, 0 failed" in capsys.readouterr().out
+
+
+def test_build_fails_when_its_own_model_recount_differs_from_the_named_file(tmp_path, capsys):
+    unions = json.loads(UNIONS.read_text(encoding="utf-8"))
+    assert unions["dropped"]
+    unions["dropped"] = []                # Relate holds no dropped rows, so every check line still passes
+    named = tmp_path / "named.json"
+    named.write_text(json.dumps(unions), encoding="utf-8")
+    assert checked_build(tmp_path, "--unions", named) == 1
+    captured = capsys.readouterr()
+    assert "28 passed, 0 failed" in captured.out
+    assert "model_unions.json differs from" in captured.err.replace("\\", "/") and "named.json" in captured.err
+    assert ("recount_compared", False) in {(event["event"], event.get("same")) for event in log_events(tmp_path)}
+
+
+def test_build_refuses_a_reference_where_it_writes_its_own_recount(tmp_path, capsys):
+    (tmp_path / "build").mkdir()
+    shutil.copy(UNIONS, tmp_path / "build" / "model_unions.json")
+    with pytest.raises(SystemExit):
+        checked_build(tmp_path, "--unions", Path("build") / "model_unions.json")
+    assert "is where the build writes its own recount" in capsys.readouterr().err
+    assert not (tmp_path / "out.rl").exists()                # refused before anything was built
+
+
+def test_build_refuses_a_reference_file_that_is_missing(tmp_path, capsys):
+    with pytest.raises(SystemExit):
+        checked_build(tmp_path, "--expected", tmp_path / "nowhere.json")
+    assert "nowhere.json is not a file" in capsys.readouterr().err and not (tmp_path / "out.rl").exists()
+
+
+def committed_references(tmp_path: Path) -> None:
+    """Lay the fixture's files out under the cwd the way the repository holds the real ones."""
+    for source, target in ((EXPECTED, "oracle/expected.json"), (UNIONS, "oracle/model_unions.json"),
+                           (MODELS, "models/models.csv"), (SPLIT_MAP, "models/split_map.csv")):
+        (tmp_path / target).parent.mkdir(exist_ok=True)
+        shutil.copy(source, tmp_path / target)
+
+
+def test_a_build_from_the_default_rows_folder_uses_the_committed_references(tmp_path, capsys):
+    committed_references(tmp_path)
+    shutil.copytree(FIXTURE_ROWS, tmp_path / "build" / "rows")
+    assert build.main(["--out", str(tmp_path / "out.rl")]) == 1      # fixture rows cannot match published numbers
+    out = capsys.readouterr().out
+    assert "PASS matrix fsd50k_train x esc50 sound_id relate=2 recount=2" in out
+    assert "PASS models M1 x esc50 high relate=3 unions=3" in out
+    assert "FAIL published wavcaps_as x audiocaps_test video relate=0 published=173" in out
+    assert "63 passed, 15 failed" in out                    # every published line fails on fixture rows
+
+
+def test_a_build_from_named_rows_leaves_the_committed_references_alone(tmp_path, capsys):
+    committed_references(tmp_path)
+    assert build.main(["--rows", str(FIXTURE_ROWS), "--out", str(tmp_path / "out.rl")]) == 0
+    out = capsys.readouterr().out
+    assert "PASS " not in out and "FAIL " not in out and "no checks run" in out
+    assert not (tmp_path / "build" / "model_unions.json").exists()

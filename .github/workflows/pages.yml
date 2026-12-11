@@ -2,11 +2,11 @@ name: Pages
 
 # Publishes site/ as it is committed. The page's data (site/data.js) is exported from a built store with
 # `python -m crosstalk.export_page` and committed; CI does not build the store, so it never changes the numbers.
-# Manual runs only until the owner turns Pages on (Dec 11, end-of-build gate). Then add back:
-#   push:
-#     branches: [main]
-#     paths: ["site/**", ".github/workflows/pages.yml"]
+# The owner turned Pages on at the end-of-build gate (Dec 11), so a push to main that changes the page publishes it.
 on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:

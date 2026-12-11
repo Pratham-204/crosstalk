@@ -1,7 +1,7 @@
 """The `crosstalk` command.
 
     crosstalk fetch                      download the pinned metadata into data/raw/ and check each SHA-256
-    crosstalk build --raw data/raw       run the adapters and build build/crosstalk.rl
+    crosstalk build --raw data/raw       run the adapters, build, check and ship data/crosstalk.rl
     crosstalk check --only published     print one PASS or FAIL line per number
     crosstalk serve                      HTTP Query API, Bolt and MCP on the store, read-only, loopback only
     crosstalk query "MATCH (n) RETURN count(n)"   one Cypher statement on the store, read-only
@@ -13,8 +13,12 @@ a plain open asks for the writer lease, which a running serve holds, and fails w
 serve takes its credential from RELATE_AUTH (USER:PASSWORD, or none), never from the command line, so it stays out
 of the process list and the logs. Without it relate makes a token, prints it once and keeps it in <store>.auth-token,
 which git ignores.
+
+Every command that reads a store defaults to data/crosstalk.rl, the checked store the repository ships, looked up
+from the working directory and then from the repository root, so an MCP host started elsewhere still finds it.
 """
 import argparse
+import os
 import signal
 import subprocess
 import sys
@@ -23,9 +27,9 @@ from collections.abc import Callable
 from pathlib import Path
 
 from crosstalk.log import log_event, new_run_id
-from crosstalk.store import RelateNotInstalled, relate_bin, relate_env
+from crosstalk.store import REPO_ROOT, RelateNotInstalled, relate_bin, relate_env
 
-DEFAULT_STORE = Path("build/crosstalk.rl")
+DEFAULT_STORE = Path("data/crosstalk.rl")   # the shipped store; crosstalk build writes it when every check passes
 DEFAULT_PORTS = {"http": 7474, "bolt": 7687, "mcp": 8000}   # Neo4j's usual HTTP and Bolt ports; relate's MCP example
 OFF = "off"
 OUTPUT_FORMATS = ("table", "json", "jsonl", "csv", "markdown", "toon")
@@ -49,11 +53,32 @@ def _port_or(*keywords: str) -> Callable[[str], str]:
 
 
 def _store_or_exit(store: Path, command: str) -> Path | None:
+    """The store to open, or None after saying how to make it. The default is also looked up in the repo root."""
+    if not store.exists() and store == DEFAULT_STORE and (REPO_ROOT / DEFAULT_STORE).exists():
+        return REPO_ROOT / DEFAULT_STORE
     if not store.exists():
-        print(f"crosstalk {command}: {store} does not exist. Build it first: crosstalk build --raw data/raw "
-              f"--out {store}", file=sys.stderr)
+        how = "crosstalk build --raw data/raw" if store == DEFAULT_STORE else f"crosstalk build --raw data/raw --out {store}"
+        print(f"crosstalk {command}: {store} does not exist. Build it first: {how}", file=sys.stderr)
         return None
     return store
+
+
+def connection_lines(store: Path, surfaces: dict[str, str], user: str | None) -> list[str]:
+    """What serve prints on stderr before relate starts: where each surface listens and who logs in. No secret."""
+    lines = [f"crosstalk serve: {store.name}, read-only, on 127.0.0.1"]
+    if surfaces["bolt"] != OFF:
+        lines.append(f"  Neo4j Browser: open https://browser.neo4j.io and connect to bolt://127.0.0.1:{surfaces['bolt']} "
+                     "(docs/browser.md)")
+    if surfaces["http"] != OFF:
+        lines.append(f"  HTTP Query API: POST http://127.0.0.1:{surfaces['http']}/db/neo4j/query/v2")
+    if surfaces["mcp"] == "stdio":
+        lines.append("  MCP: stdio, for the host that started this process (docs/agents.md)")
+    elif surfaces["mcp"] != OFF:
+        lines.append(f"  MCP: http://127.0.0.1:{surfaces['mcp']}/mcp, streamable HTTP (docs/agents.md)")
+    if surfaces["mcp"] != "stdio" or surfaces["http"] != OFF or surfaces["bolt"] != OFF:
+        lines.append(f"  User: {user}, with the password in RELATE_AUTH" if user else
+                     f"  User: relate, with the token relate prints below and keeps in {store.name}.auth-token")
+    return lines
 
 
 def serve_command(store: Path, http: str, bolt: str, mcp: str) -> list[str]:
@@ -94,9 +119,15 @@ def serve(argv: list[str]) -> int:
     surfaces = _surfaces(args)
     if all(value == OFF for value in surfaces.values()):
         parser.error("every surface is off; leave at least one of --http, --bolt and --mcp on")
-    if _store_or_exit(args.store, "serve") is None:
+    store = _store_or_exit(args.store, "serve")
+    if store is None:
         return 1
+    args.store = store
     command = serve_command(args.store, surfaces["http"], surfaces["bolt"], surfaces["mcp"])
+    auth = os.environ.get("RELATE_AUTH", "")
+    user = auth.split(":", 1)[0] if ":" in auth else None
+    for line in connection_lines(args.store, surfaces, user):
+        print(line, file=sys.stderr, flush=True)
     run_id = new_run_id()
     log_event(run_id, "serve", "start", store=str(args.store), **surfaces)
     started = time.monotonic()
@@ -146,9 +177,10 @@ def query(argv: list[str]) -> int:
     for param in args.param:
         if "=" not in param or not param.split("=", 1)[0]:
             parser.error(f"--param {param!r}: expected NAME=VALUE")
-    if _store_or_exit(args.store, "query") is None:
+    store = _store_or_exit(args.store, "query")
+    if store is None:
         return 1
-    command = [str(relate_bin()), "query", "--database", str(args.store), "--read-only"]
+    command = [str(relate_bin()), "query", "--database", str(store), "--read-only"]
     for param in args.param:
         command += ["--param", param]
     if args.format:

@@ -210,6 +210,8 @@ def test_published_strip(data):
     assert by_key["fsd50k_train x esc50 sound_id"]["relate"] == 2     # the fixture's own count, not the paper's
     assert by_key["fsd50k_train x esc50 sound_id"]["published"] == 399 and not by_key["fsd50k_train x esc50 sound_id"]["matches"]
     assert by_key["pengi fsd50k_train x esc50"]["relate"] == 0   # the fixture has no Pengi
+    pair = [c for c in data["benchmark_pairs"] if (c["train_split"], c["eval_split"], c["level"]) == ("fsd50k_eval", "esc50", "sound_id")]
+    assert by_key["fsd50k_eval x esc50 sound_id"]["relate"] == (pair[0]["eval_items_affected"] if pair else 0)
 
 
 def test_cell_clips_list_query_07_and_withhold_clotho(data):

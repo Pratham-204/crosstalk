@@ -376,7 +376,8 @@ def collect(store: Path, worked: list[str] | None = None, unions: Path | None = 
         view = model_view(conn, None, unions)
         all_cells = [row for rows in freesound + youtube for row in rows]
         clips = _cell_clips(conn, all_cells)
-        published = _published(conn, all_cells, view)
+        # check.py reads the published numbers from all four cell queries; benchmark pairs carry FSD50K eval's
+        published = _published(conn, all_cells + [row for rows in benchmark + folds for row in rows], view)
     finally:
         conn.close()
     size_of = {row["split"]: row["size"] for row in sizes}

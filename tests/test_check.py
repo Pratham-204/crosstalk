@@ -300,10 +300,11 @@ def _human_lines(err: str) -> list[str]:
 def test_check_without_store_reads_the_shipped_store(capsys):
     from crosstalk import cli
 
-    assert cli.main(["check", "--only", "published"]) == 0   # the cwd is an empty temp folder
+    # The working folder is an empty temp folder. tier2 is the cheapest group to run on the shipped store.
+    assert cli.main(["check", "--only", "tier2"]) == 0
     out = capsys.readouterr().out
     assert out.splitlines()[-1].endswith(" passed, 0 failed")
-    assert all(line.startswith("PASS published ") for line in out.splitlines()[:-1])
+    assert all(line.startswith("PASS tier2 ") for line in out.splitlines()[:-1])
 
 
 def test_check_on_a_missing_store_says_so_in_one_line(tmp_path, capsys):

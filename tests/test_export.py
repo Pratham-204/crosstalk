@@ -1,3 +1,4 @@
+import functools
 import json
 import os
 import re
@@ -548,3 +549,47 @@ def test_worked_path_on_a_clotho_clip_is_refused(capsys, tmp_path):
     (clotho_uid,) = _clotho_clips_beside(FIXTURE, "fsd50k_train:1004")
     line = _refused(capsys, tmp_path, ["--worked", clotho_uid], [clotho_uid])
     assert "worked path 1" in line and "clip of a Clotho split" in line
+
+
+# B8 and E2: site/data.js and site/path.html come from the shipped store, data/crosstalk.rl
+
+SHIPPED = REPO_ROOT / "data" / "crosstalk.rl"
+
+
+@functools.lru_cache(maxsize=None)
+def _store_counts(store: Path) -> tuple[int, int]:
+    conn = open_store(store)
+    try:
+        nodes = conn.execute("MATCH (n) RETURN count(n) AS n").fetchall()[0]["n"]
+        edges = conn.execute("MATCH ()-[r]->() RETURN count(r) AS n").fetchall()[0]["n"]
+    finally:
+        conn.close()
+    return nodes, edges
+
+
+def store_mismatches(data_js: Path, store: Path = SHIPPED) -> list[str]:
+    """How the store section of a data.js differs from `store`: file name, SHA-256, node and relationship counts."""
+    section = read_data_js(data_js)["store"]
+    nodes, edges = _store_counts(store)
+    wanted = {"file": store.name, "sha256": export_page._sha256(store), "nodes": nodes, "relationships": edges,
+              "fixture": False}
+    return [f"store.{key} is {section.get(key)!r}, but {store.name} gives {value!r}"
+            for key, value in wanted.items() if section.get(key) != value]
+
+
+def test_committed_data_js_was_exported_from_the_shipped_store():
+    assert store_mismatches(SITE / "data.js") == []
+
+
+def test_store_check_reports_a_data_js_from_another_store(tmp_path):
+    text = (SITE / "data.js").read_text(encoding="utf-8")
+    digest = read_data_js(SITE / "data.js")["store"]["sha256"]
+    changed = digest[:-1] + ("0" if digest[-1] != "0" else "1")
+    copy = tmp_path / "data.js"
+    copy.write_text(text.replace(f'"sha256": "{digest}"', f'"sha256": "{changed}"'), encoding="utf-8", newline="\n")
+    assert store_mismatches(copy) == [f"store.sha256 is {changed!r}, but crosstalk.rl gives {digest!r}"]
+
+
+def test_committed_path_html_is_the_shipped_store_drawing_of_the_lead_path():
+    uid = read_data_js(SITE / "data.js")["path_view"]["uid"]
+    assert export_page.render_path(SHIPPED, uid) == (SITE / export_page.PATH_FILE).read_text(encoding="utf-8")

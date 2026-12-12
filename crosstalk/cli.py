@@ -221,10 +221,28 @@ def _check_splits(parser: argparse.ArgumentParser, names: list[str], flag: str) 
         parser.error(f"{flag}: unknown split {', '.join(unknown)}. Splits: {', '.join(SPLITS)}")
 
 
+def _refuse(parser: argparse.ArgumentParser, run_id: str, command: str, reason: str, message: str) -> None:
+    """Log why the command stopped, then exit 2 with one line on stderr, as argparse does for a bad argument."""
+    log_event(run_id, command, "refused", reason=reason)
+    parser.error(message)
+
+
+class ClipsError(ValueError):
+    """The --clips file could not be read."""
+
+
 def _read_clip_ids(path: Path, eval_split: str) -> list[str]:
     """One uid per line ("esc50:1-100032-A-0.wav"), or a bare clip_id that gets the eval split's prefix."""
+    try:
+        content = path.read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        raise ClipsError(f"--clips: {path} does not exist") from None
+    except OSError as error:
+        raise ClipsError(f"--clips: {path} cannot be read: {error.strerror or error}") from None
+    except UnicodeDecodeError:
+        raise ClipsError(f"--clips: {path} is not UTF-8 text with one uid or clip_id per line") from None
     ids = []
-    for line in path.read_text(encoding="utf-8-sig").splitlines():
+    for line in content.splitlines():
         text = line.strip()
         if text and not text.startswith("#"):
             ids.append(text if text.startswith(f"{eval_split}:") else uid(eval_split, text))
@@ -274,19 +292,22 @@ def audit(argv: list[str]) -> int:
     parser.add_argument("--json", action="store_true", help="print the result as JSON")
     parser.add_argument("--store", type=Path, default=DEFAULT_STORE, help=f"the store (default {DEFAULT_STORE})")
     args = parser.parse_args(argv)
+    run_id = new_run_id()
     train = list(dict.fromkeys(name for text in args.train for name in _split_list(text)))
     _check_splits(parser, [args.eval], "--eval")
     _check_splits(parser, train, "--train")
     if args.eval in train:
         parser.error(f"--train names {args.eval}, the split being audited; a split is never audited against itself")
-    clip_ids = _read_clip_ids(args.clips, args.eval) if args.clips else None
+    try:
+        clip_ids = _read_clip_ids(args.clips, args.eval) if args.clips else None
+    except ClipsError as error:   # the log keeps the reason, not the path the user typed
+        _refuse(parser, run_id, "audit", "clips_unreadable", str(error))
     if clip_ids == []:
         parser.error(f"--clips: {args.clips} lists no clips")
     store = _store_or_exit(args.store, "audit")
     if store is None:
         return 1
     args.store = store
-    run_id = new_run_id()
     log_event(run_id, "audit", "start", store=str(args.store), eval=args.eval, train=train,
               listed=None if clip_ids is None else len(clip_ids))   # a failed open or query still leaves a line
     result = run_audit(args.store, args.eval, train, clip_ids)

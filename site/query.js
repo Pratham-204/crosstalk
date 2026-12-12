@@ -46,9 +46,14 @@
     statusLine.className = state === "failed" ? "status failed" : "status";
     statusLine.setAttribute("data-state", state);
   }
-  function fail(text, error) {
+  // Tells "Trace a clip" (explore.js) that the page will never be ready, and why, so it does not wait for ever.
+  function notReady(state, detail) {
+    window.dispatchEvent(new CustomEvent("crosstalk:not-ready", { detail: { state: state, detail: detail, log: log } }));
+  }
+  function fail(text, error, detail) {
     log("load_failed", { error: String(error && error.message || error || text).slice(0, 300) });
     setStatus(text, "failed");
+    notReady("failed", detail);
   }
 
   if (location.protocol === "file:") {
@@ -56,6 +61,7 @@
     fromDisk.hidden = false;
     setStatus("Not loaded: this copy was opened from a file on disk.", "from-disk");
     log("from_disk", {});
+    notReady("from-disk", "");
     return;
   }
 
@@ -248,7 +254,8 @@
       }));
     });
   }).catch(function (error) {
-    fail("The page could not load Relate or the subgraph, so there is no query box. Reload to try again. (" +
-         String(error && error.message || error).slice(0, 200) + ")", error);
+    var detail = String(error && error.message || error).slice(0, 200);
+    fail("The page could not load Relate or the subgraph, so there is no query box. Reload to try again. (" + detail + ")",
+         error, detail);
   });
 })();

@@ -291,7 +291,23 @@
       listPairs();
     }).catch(function (error) {
       statusLine.textContent = "The explorer did not start.";
+      statusLine.className = "status failed";
+      statusLine.setAttribute("data-state", "failed");
       showError("load", "The explorer could not start. The query box below still works.", error && error.message || error);
     });
+  });
+
+  // query.js says the page will never be ready: Relate or the subgraph did not load, or the page came from disk.
+  window.addEventListener("crosstalk:not-ready", function (event) {
+    var handed = event.detail || {};
+    var fromDisk = handed.state === "from-disk";
+    statusLine.textContent = fromDisk
+      ? "Not started: this copy was opened from a file on disk, so Relate cannot load here. The note at the top of " +
+        "the page says where it runs."
+      : "Not started: the page could not load Relate or the subgraph, so there is nothing to trace. Reload to try " +
+        "again." + (handed.detail ? " (" + String(handed.detail).slice(0, 200) + ")" : "");
+    statusLine.className = fromDisk ? "status" : "status failed";   // as query.js marks its own status line
+    statusLine.setAttribute("data-state", fromDisk ? "from-disk" : "failed");
+    if (handed.log) handed.log("explore_not_started", { reason: fromDisk ? "from_disk" : "load_failed" });
   });
 })();

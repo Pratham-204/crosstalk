@@ -195,6 +195,11 @@ those training splits equals the full store's count. Any other count is true onl
 queries come from the files in [queries/](queries), and each says whether its answer equals the full store's. The
 hosted page downloads about 3.8 MB on a first visit, most of it Relate.
 
+The page's [Trace a clip](https://pratham-204.github.io/crosstalk/query.html#explore) section needs no Cypher. Pick a
+benchmark and a training split, and Relate lists the benchmark clips that share a source recording or a YouTube video
+with that split. Choose a clip and the page draws its path: the clip, the recording or video, the training clips cut
+from it, and the models whose papers say they trained on those splits.
+
 ### Rebuild it
 
 ```bash

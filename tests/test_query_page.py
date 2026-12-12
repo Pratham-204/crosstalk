@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from crosstalk.export_subgraph import FILES, ready_made_queries
-from crosstalk.store import REPO_ROOT
+from crosstalk.store import REPO_ROOT, open_store
 
 SITE = REPO_ROOT / "site"
 VENDOR = SITE / "vendor" / "relate-wasm"
@@ -49,9 +49,12 @@ def test_every_file_the_page_links_exists():
     html = read("query.html")
     linked = re.findall(r'(?:src|href)="([^"#][^"]*)"', html)
     local = [target for target in linked if not target.startswith(("http://", "https://"))]
-    assert sorted(local) == ["index.html", "query.css", "query.js", "style.css"]
+    assert sorted(local) == ["explore.js", "index.html", "query.css", "query.js", "style.css"]
     for target in local:
         assert (SITE / target).is_file(), target
+    # The explorer asks for one more file, its statements, by a path beside the page.
+    assert set(re.findall(r'fetch\("([^"]+)"\)', read("explore.js"))) == {"explore.json"}
+    assert (SITE / "explore.json").is_file()
     script = read("query.js")
     paths = set(re.findall(r'"((?:vendor|subgraph)/[^"]+)"', script))
     assert paths == {"vendor/relate-wasm/relate.js"} | {f"subgraph/{name}" for name in FILES}
@@ -88,18 +91,20 @@ def test_no_external_url():
     html = read("query.html")
     assert {url.rstrip(".,") for url in re.findall(r"https?://[^\s\"'<>]+", html)} == {HOSTED, LOCAL}
     assert not re.search(r'<(?:script|link|img|iframe)[^>]+(?:src|href)="(?:https?:)?//', html)
-    for name in ("query.js", "query.css"):
+    for name in ("query.js", "query.css", "explore.js", "explore.json"):
         text = read(name)
         assert "http://" not in text and "https://" not in text and "url(" not in text, name
-    script = read("query.js")
-    for call in ("XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon", "document.cookie", "localStorage"):
-        assert call not in script, call
+    for name in ("query.js", "explore.js"):
+        script = read(name)
+        for call in ("XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon", "document.cookie", "localStorage"):
+            assert call not in script, (name, call)
     # The vendored glue asks for one thing, the .wasm file beside it.
     assert (VENDOR / "relate.js").read_text(encoding="utf-8").count("fetch(") == 1
 
 
 def test_wording():
-    for path in [SITE / "query.html", SITE / "query.js", SITE / "query.css", *(SUBGRAPH / name for name in FILES)]:
+    for path in [SITE / "query.html", SITE / "query.js", SITE / "query.css", SITE / "explore.js", SITE / "explore.json",
+                 *(SUBGRAPH / name for name in FILES)]:
         text = path.read_text(encoding="utf-8").lower()
         for word in FORBIDDEN:
             assert word not in text, (path.name, word)
@@ -158,6 +163,99 @@ def test_query_js_parses():
         pytest.skip("node is not installed")
     result = subprocess.run([node, "--check", str(SITE / "query.js")], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_every_element_explore_js_looks_up_exists():
+    html, script = read("query.html"), read("explore.js")
+    ids = set(re.findall(r'getElementById\("([^"]+)"\)', script))
+    assert len(ids) >= 10 and all(f'id="{name}"' in html for name in ids), ids
+    assert ".innerHTML" not in script and "document.write" not in script and "eval(" not in script
+
+
+def test_explore_js_parses():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    result = subprocess.run([node, "--check", str(SITE / "explore.js")], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+
+
+def test_the_explorer_never_touches_the_database_and_its_reads_are_read_only():
+    assert "execute(" not in read("explore.js")
+    (body,) = re.findall(r"\n  function read\(statement, params\) \{\n(.*?)\n  \}\n", read("query.js"), re.S)
+    assert "db.execute(" in body and "readOnly: true" in body
+
+
+def test_the_page_loads_explore_js_before_query_js():
+    # The explorer's listener must exist before query.js can say the page is ready.
+    assert re.findall(r'<script src="([^"]+)"></script>', read("query.html")) == ["explore.js", "query.js"]
+
+
+def test_the_explorer_path_statement_is_the_proof_path_query():
+    source = (REPO_ROOT / "queries" / "03-proof-path.cypher").read_text(encoding="utf-8")
+    kept = "\n".join(line for line in source.splitlines() if not line.lstrip().startswith("//"))
+    expected = " ".join(kept.split())
+    assert expected.endswith(";")
+    statements = json.loads(read("explore.json"))
+    assert sorted(statements) == ["clips", "pairs", "path"]
+    assert " ".join(statements["path"].split()) == expected[:-1].rstrip()
+    assert "$uid" in statements["path"]
+
+
+def by_shape(rows: list, start: int) -> dict:
+    """Rows grouped by which of their columns hold a value, as query.js groups them before it loads them."""
+    shapes: dict = {}
+    for row in rows:
+        shapes.setdefault(tuple(at for at in range(start, len(row)) if row[at] is not None), []).append(row)
+    return shapes
+
+
+@pytest.fixture(scope="module")
+def subgraph_store(tmp_path_factory):
+    """site/subgraph loaded into a Relate store with the statements query.js uses to load it into the page."""
+    nodes = json.loads((SUBGRAPH / "nodes.json").read_text(encoding="utf-8"))
+    relationships = json.loads((SUBGRAPH / "relationships.json").read_text(encoding="utf-8"))
+    conn = open_store(tmp_path_factory.mktemp("subgraph") / "subgraph.rl", read_only=False)
+    try:
+        for label, table in nodes.items():
+            conn.execute(f"CREATE INDEX FOR (n:{label}) ON (n.{table['key']})", {}).consume()
+            for present, rows in by_shape(table["rows"], 0).items():
+                props = ", ".join(f"{table['columns'][at]}: r[{at}]" for at in present)
+                conn.execute(f"UNWIND $rows AS r CREATE (:{label} {{{props}}})", {"rows": rows}).consume()
+        for kind, table in relationships.items():
+            start = f"(a:{table['from']} {{{nodes[table['from']]['key']}: r[0]}})"
+            end = f"(b:{table['to']} {{{nodes[table['to']]['key']}: r[1]}})"
+            for present, rows in by_shape(table["rows"], 2).items():
+                props = ", ".join(f"{table['columns'][at - 2]}: r[{at}]" for at in present)
+                conn.execute(f"UNWIND $rows AS r MATCH {start} MATCH {end} CREATE (a)-[:{kind}" +
+                             (f" {{{props}}}" if props else "") + "]->(b)", {"rows": rows}).consume()
+        yield conn
+    finally:
+        conn.close()
+
+
+def test_the_explorer_pair_counts_equal_the_full_store(subgraph_store):
+    manifest = json.loads((SUBGRAPH / "manifest.json").read_text(encoding="utf-8"))
+    held = (subgraph_store.execute("MATCH (n) RETURN count(n) AS n", {}).fetchall()[0]["n"],
+            subgraph_store.execute("MATCH ()-[r]->() RETURN count(r) AS n", {}).fetchall()[0]["n"])
+    assert held == (manifest["node_count"], manifest["relationship_count"])
+    pairs = json.loads(read("explore.json"))["pairs"]
+
+    def counts(conn) -> dict:
+        return {(row["benchmark"], row["training"]): row["affected"] for row in conn.execute(pairs, {}).fetchall()}
+
+    on_the_page = counts(subgraph_store)
+    full = open_store(REPO_ROOT / "data" / "crosstalk.rl")
+    try:
+        in_the_store = counts(full)
+    finally:
+        full.close()
+    assert on_the_page[("esc50", "fsd50k_train")] == 399
+    assert {benchmark for benchmark, _ in on_the_page} <= set(manifest["benchmark_splits"])
+    assert {training for _, training in on_the_page} <= set(manifest["training_splits"])
+    assert {pair: in_the_store.get(pair) for pair in on_the_page} == on_the_page
+    # The page says so only because the line above holds.
+    assert "For these pairs the counts equal the full store's." in re.sub(r"\s+", " ", read("query.html"))
 
 
 def test_the_main_page_stays_static_and_links_the_query_page():

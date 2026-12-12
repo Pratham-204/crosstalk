@@ -181,6 +181,17 @@
     log("statement_ran", { rows: total, shown: Math.min(total, ROW_CAP), ms: Math.round(elapsed), chars: statement.length });
   }
 
+  // What the explorer (explore.js) is handed: a read-only call with parameters, and a way to fill the box.
+  function read(statement, params) {
+    return JSON.parse(db.execute(statement, params ? JSON.stringify(params) : null, { readOnly: true }));
+  }
+  function open(statement) {
+    box.value = statement;
+    note.hidden = true;
+    run();
+    document.getElementById("query").scrollIntoView({ block: "start" });
+  }
+
   // Ready-made queries ------------------------------------------------------------------------------------------------
   function choose(query) {
     box.value = query.cypher;
@@ -232,6 +243,9 @@
       setStatus("Ready. relate-wasm " + RELATE_WASM + " holds " + fmt(held.nodes) + " nodes and " + fmt(held.relationships) +
                 " relationships, loaded in " + ms(took) + ".", "ready");
       statusLine.setAttribute("data-load-ms", took.toFixed(0));
+      window.dispatchEvent(new CustomEvent("crosstalk:ready", {
+        detail: { read: read, open: open, log: log, el: el, fmt: fmt, ms: ms, rowCap: ROW_CAP }
+      }));
     });
   }).catch(function (error) {
     fail("The page could not load Relate or the subgraph, so there is no query box. Reload to try again. (" +

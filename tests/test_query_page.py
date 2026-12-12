@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from crosstalk.export_subgraph import FILES, ready_made_queries
-from crosstalk.store import REPO_ROOT
+from crosstalk.store import REPO_ROOT, open_store
 
 SITE = REPO_ROOT / "site"
 VENDOR = SITE / "vendor" / "relate-wasm"
@@ -200,6 +200,62 @@ def test_the_explorer_path_statement_is_the_proof_path_query():
     assert sorted(statements) == ["clips", "pairs", "path"]
     assert " ".join(statements["path"].split()) == expected[:-1].rstrip()
     assert "$uid" in statements["path"]
+
+
+def by_shape(rows: list, start: int) -> dict:
+    """Rows grouped by which of their columns hold a value, as query.js groups them before it loads them."""
+    shapes: dict = {}
+    for row in rows:
+        shapes.setdefault(tuple(at for at in range(start, len(row)) if row[at] is not None), []).append(row)
+    return shapes
+
+
+@pytest.fixture(scope="module")
+def subgraph_store(tmp_path_factory):
+    """site/subgraph loaded into a Relate store with the statements query.js uses to load it into the page."""
+    nodes = json.loads((SUBGRAPH / "nodes.json").read_text(encoding="utf-8"))
+    relationships = json.loads((SUBGRAPH / "relationships.json").read_text(encoding="utf-8"))
+    conn = open_store(tmp_path_factory.mktemp("subgraph") / "subgraph.rl", read_only=False)
+    try:
+        for label, table in nodes.items():
+            conn.execute(f"CREATE INDEX FOR (n:{label}) ON (n.{table['key']})", {}).consume()
+            for present, rows in by_shape(table["rows"], 0).items():
+                props = ", ".join(f"{table['columns'][at]}: r[{at}]" for at in present)
+                conn.execute(f"UNWIND $rows AS r CREATE (:{label} {{{props}}})", {"rows": rows}).consume()
+        for kind, table in relationships.items():
+            start = f"(a:{table['from']} {{{nodes[table['from']]['key']}: r[0]}})"
+            end = f"(b:{table['to']} {{{nodes[table['to']]['key']}: r[1]}})"
+            for present, rows in by_shape(table["rows"], 2).items():
+                props = ", ".join(f"{table['columns'][at - 2]}: r[{at}]" for at in present)
+                conn.execute(f"UNWIND $rows AS r MATCH {start} MATCH {end} CREATE (a)-[:{kind}" +
+                             (f" {{{props}}}" if props else "") + "]->(b)", {"rows": rows}).consume()
+        yield conn
+    finally:
+        conn.close()
+
+
+def test_the_explorer_pair_counts_equal_the_full_store(subgraph_store):
+    manifest = json.loads((SUBGRAPH / "manifest.json").read_text(encoding="utf-8"))
+    held = (subgraph_store.execute("MATCH (n) RETURN count(n) AS n", {}).fetchall()[0]["n"],
+            subgraph_store.execute("MATCH ()-[r]->() RETURN count(r) AS n", {}).fetchall()[0]["n"])
+    assert held == (manifest["node_count"], manifest["relationship_count"])
+    pairs = json.loads(read("explore.json"))["pairs"]
+
+    def counts(conn) -> dict:
+        return {(row["benchmark"], row["training"]): row["affected"] for row in conn.execute(pairs, {}).fetchall()}
+
+    on_the_page = counts(subgraph_store)
+    full = open_store(REPO_ROOT / "data" / "crosstalk.rl")
+    try:
+        in_the_store = counts(full)
+    finally:
+        full.close()
+    assert on_the_page[("esc50", "fsd50k_train")] == 399
+    assert {benchmark for benchmark, _ in on_the_page} <= set(manifest["benchmark_splits"])
+    assert {training for _, training in on_the_page} <= set(manifest["training_splits"])
+    assert {pair: in_the_store.get(pair) for pair in on_the_page} == on_the_page
+    # The page says so only because the line above holds.
+    assert "For these pairs the counts equal the full store's." in re.sub(r"\s+", " ", read("query.html"))
 
 
 def test_the_main_page_stays_static_and_links_the_query_page():

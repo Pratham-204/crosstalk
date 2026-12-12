@@ -506,3 +506,45 @@ def test_tier2_section_shows_the_rows_the_floor_and_the_provenance(tmp_path):
     assert "fsd50k_train, fsd50k_val" in section and "clips with no known uploader" in section
     assert "queries/04-uploader-hop.cypher" in section
     assert "crosstalk check --store fixtures/tiny.rl --only tier2" in section
+
+
+# E1: a worked path never carries a clip of a Clotho split onto the page
+
+CLOTHO_SPLITS = sorted(name for name, info in SPLITS.items() if info.dataset == "clotho")
+
+
+def _clotho_clips_beside(store: Path, uid: str) -> list[str]:
+    """The Clotho clips that share a source recording with `uid`, read from the store so no id is written here."""
+    conn = open_store(store)
+    try:
+        rows = conn.execute("MATCH (:Clip {uid: $uid})-[:CUT_FROM]->(:Recording)<-[:CUT_FROM]-(t:Clip)-[:IN_SPLIT]->"
+                            "(s:Split) WHERE s.name IN $splits RETURN DISTINCT t.uid AS uid",
+                            {"uid": uid, "splits": CLOTHO_SPLITS}).fetchall()
+    finally:
+        conn.close()
+    return sorted(row["uid"] for row in rows)
+
+
+def _refused(capsys, tmp_path, argv: list[str], hidden: list[str]) -> str:
+    out = tmp_path / "site" / "data.js"
+    assert export_page.main(["--store", str(FIXTURE), "--out", str(out)] + argv) == 1
+    err = capsys.readouterr().err
+    (line,) = [line for line in err.splitlines() if line.startswith("crosstalk export_page: ")]
+    logs = [path.read_text(encoding="utf-8") for path in (tmp_path / "build" / "logs").rglob("*") if path.is_file()]
+    for uid in hidden:
+        assert uid not in err and all(uid not in text for text in logs)
+    assert not out.exists() and not (out.parent / export_page.PATH_FILE).exists()
+    return line
+
+
+def test_worked_path_beside_a_clotho_clip_is_refused(capsys, tmp_path):
+    hidden = _clotho_clips_beside(FIXTURE, "fsd50k_train:1004")
+    assert len(hidden) == 1, "the fixture must put a Clotho clip on this recording, or this proves nothing"
+    line = _refused(capsys, tmp_path, ["--worked", "fsd50k_train:1004"], hidden)
+    assert "fsd50k_train:1004" in line and "1 clip of a Clotho split" in line
+
+
+def test_worked_path_on_a_clotho_clip_is_refused(capsys, tmp_path):
+    (clotho_uid,) = _clotho_clips_beside(FIXTURE, "fsd50k_train:1004")
+    line = _refused(capsys, tmp_path, ["--worked", clotho_uid], [clotho_uid])
+    assert "worked path 1" in line and "clip of a Clotho split" in line

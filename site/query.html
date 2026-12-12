@@ -23,6 +23,7 @@
     <nav aria-label="Sections">
       <a href="index.html">Main page</a>
       <a href="#data">What the data is</a>
+      <a href="#explore">Trace a clip</a>
       <a href="#ready">Ready-made queries</a>
       <a href="#query">Query</a>
     </nav>
@@ -43,6 +44,30 @@
         is true only on this subgraph: the number of clips in a split, for example, or anything on FSD50K eval, VGGSound
         or AudioSet eval. This page runs relate-wasm 1.6.0. The store and every figure on the main page come from
         Relate 1.5.0.</p>
+    </section>
+
+    <section id="explore" aria-labelledby="explore-title">
+      <h2 id="explore-title">Trace a clip</h2>
+      <p class="section-intro">Pick a benchmark and a training split. Relate lists the benchmark clips that share a
+        source with a clip of that training split: a clip either shares a source recording with it or shares a YouTube
+        video with it. Choose a clip to draw its path. Every answer here comes from the proof subgraph on this page.
+        Each count is a contamination risk: exposure, not effect.</p>
+      <p id="explore-status" class="status" role="status" aria-live="polite">Waiting for Relate.</p>
+      <pre id="explore-error" class="query-error" role="alert" hidden></pre>
+      <div id="explore-ui" hidden>
+        <div id="explore-pairs" class="pairs"></div>
+        <p id="explore-meta" class="explore-meta" aria-live="polite"></p>
+        <div class="table-scroll clips-scroll"><table id="explore-clips" class="result"></table></div>
+        <div id="explore-path" hidden>
+          <p id="explore-path-meta" class="explore-meta" aria-live="polite"></p>
+          <div class="graph-scroll">
+            <svg id="explore-graph" role="img" aria-label="No clip chosen yet." data-nodes="0" data-edges="0"></svg>
+          </div>
+          <ul id="explore-legend" class="plain legend"></ul>
+          <div class="table-scroll"><table id="explore-rows" class="result"></table></div>
+          <p><button id="explore-open" type="button" class="link">Open this statement in the query box</button></p>
+        </div>
+      </div>
     </section>
 
     <section id="ready" aria-labelledby="ready-title">
@@ -73,6 +98,7 @@
 
   <noscript><p class="wrap">This page runs Relate in your browser with JavaScript and WebAssembly. Without them it
     cannot run a query.</p></noscript>
+  <script src="explore.js"></script>
   <script src="query.js"></script>
 </body>
 </html>

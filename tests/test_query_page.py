@@ -49,9 +49,12 @@ def test_every_file_the_page_links_exists():
     html = read("query.html")
     linked = re.findall(r'(?:src|href)="([^"#][^"]*)"', html)
     local = [target for target in linked if not target.startswith(("http://", "https://"))]
-    assert sorted(local) == ["index.html", "query.css", "query.js", "style.css"]
+    assert sorted(local) == ["explore.js", "index.html", "query.css", "query.js", "style.css"]
     for target in local:
         assert (SITE / target).is_file(), target
+    # The explorer asks for one more file, its statements, by a path beside the page.
+    assert set(re.findall(r'fetch\("([^"]+)"\)', read("explore.js"))) == {"explore.json"}
+    assert (SITE / "explore.json").is_file()
     script = read("query.js")
     paths = set(re.findall(r'"((?:vendor|subgraph)/[^"]+)"', script))
     assert paths == {"vendor/relate-wasm/relate.js"} | {f"subgraph/{name}" for name in FILES}
@@ -88,18 +91,20 @@ def test_no_external_url():
     html = read("query.html")
     assert {url.rstrip(".,") for url in re.findall(r"https?://[^\s\"'<>]+", html)} == {HOSTED, LOCAL}
     assert not re.search(r'<(?:script|link|img|iframe)[^>]+(?:src|href)="(?:https?:)?//', html)
-    for name in ("query.js", "query.css"):
+    for name in ("query.js", "query.css", "explore.js", "explore.json"):
         text = read(name)
         assert "http://" not in text and "https://" not in text and "url(" not in text, name
-    script = read("query.js")
-    for call in ("XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon", "document.cookie", "localStorage"):
-        assert call not in script, call
+    for name in ("query.js", "explore.js"):
+        script = read(name)
+        for call in ("XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon", "document.cookie", "localStorage"):
+            assert call not in script, (name, call)
     # The vendored glue asks for one thing, the .wasm file beside it.
     assert (VENDOR / "relate.js").read_text(encoding="utf-8").count("fetch(") == 1
 
 
 def test_wording():
-    for path in [SITE / "query.html", SITE / "query.js", SITE / "query.css", *(SUBGRAPH / name for name in FILES)]:
+    for path in [SITE / "query.html", SITE / "query.js", SITE / "query.css", SITE / "explore.js", SITE / "explore.json",
+                 *(SUBGRAPH / name for name in FILES)]:
         text = path.read_text(encoding="utf-8").lower()
         for word in FORBIDDEN:
             assert word not in text, (path.name, word)
@@ -158,6 +163,43 @@ def test_query_js_parses():
         pytest.skip("node is not installed")
     result = subprocess.run([node, "--check", str(SITE / "query.js")], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_every_element_explore_js_looks_up_exists():
+    html, script = read("query.html"), read("explore.js")
+    ids = set(re.findall(r'getElementById\("([^"]+)"\)', script))
+    assert len(ids) >= 10 and all(f'id="{name}"' in html for name in ids), ids
+    assert ".innerHTML" not in script and "document.write" not in script and "eval(" not in script
+
+
+def test_explore_js_parses():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    result = subprocess.run([node, "--check", str(SITE / "explore.js")], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+
+
+def test_the_explorer_never_touches_the_database_and_its_reads_are_read_only():
+    assert "execute(" not in read("explore.js")
+    (body,) = re.findall(r"\n  function read\(statement, params\) \{\n(.*?)\n  \}\n", read("query.js"), re.S)
+    assert "db.execute(" in body and "readOnly: true" in body
+
+
+def test_the_page_loads_explore_js_before_query_js():
+    # The explorer's listener must exist before query.js can say the page is ready.
+    assert re.findall(r'<script src="([^"]+)"></script>', read("query.html")) == ["explore.js", "query.js"]
+
+
+def test_the_explorer_path_statement_is_the_proof_path_query():
+    source = (REPO_ROOT / "queries" / "03-proof-path.cypher").read_text(encoding="utf-8")
+    kept = "\n".join(line for line in source.splitlines() if not line.lstrip().startswith("//"))
+    expected = " ".join(kept.split())
+    assert expected.endswith(";")
+    statements = json.loads(read("explore.json"))
+    assert sorted(statements) == ["clips", "pairs", "path"]
+    assert " ".join(statements["path"].split()) == expected[:-1].rstrip()
+    assert "$uid" in statements["path"]
 
 
 def test_the_main_page_stays_static_and_links_the_query_page():

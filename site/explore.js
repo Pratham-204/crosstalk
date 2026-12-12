@@ -4,8 +4,8 @@
 (function () {
   "use strict";
   var SAFE = /^[A-Za-z0-9_:.\-]+$/;    // a uid that may be written into a statement as a quoted literal
-  var LABEL_CHARS = 24;                // longer labels are cut in the drawing and whole in the <title>
-  var COLUMN_W = 190, NODE_W = 172, NODE_H = 24, ROW_H = 32, TOP = 34, PAD = 9;
+  var LABEL_CHARS = 20;                // longer labels are cut in the drawing and whole in the <title>
+  var COLUMN_W = 170, NODE_W = 150, NODE_H = 24, ROW_H = 32, TOP = 34, PAD = 10;
   var COLUMNS = ["benchmark split", "benchmark clip", "shared source", "clips on that source", "their splits", "models"];
   var KINDS = { split: "split", clip: "clip", recording: "Freesound recording", video: "YouTube video", model: "model" };
   var EDGES = {

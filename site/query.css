@@ -37,7 +37,7 @@ button.pair:focus-visible, #explore button.link:focus-visible { outline: 2px sol
 .clips-scroll { max-height: 19em; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
 .graph-scroll { overflow-x: auto; margin: 0 0 8px; padding: 6px; background: var(--surface); border: 1px solid var(--line);
   border-radius: 8px; }
-#explore-graph { display: block; }
+#explore-graph { display: block; max-width: 100%; min-width: 760px; height: auto; }
 #explore-graph text { font: 11px var(--mono); fill: var(--text); }
 #explore-graph text.column { font: 600 11px var(--font); fill: var(--muted); }
 #explore-graph .edge { stroke: var(--muted); stroke-width: 1.2; }

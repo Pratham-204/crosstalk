@@ -488,3 +488,23 @@ def test_audit_a_missing_clips_file_is_one_line_and_exit_2(capsys, tmp_path):
     assert events == [("audit", "refused", "clips_unreadable")]
     assert str(missing) not in json.dumps(_logged(tmp_path))   # the log names no file a user wrote
 
+
+@pytest.mark.parametrize("command,before", [
+    ("audit", ["--eval", "esc50"]),
+    ("clean-manifest", ["--eval", "esc50"]),
+    ("audit-manifest", ["MANIFEST"]),
+])
+@pytest.mark.parametrize("train", [",", " , "])
+def test_an_empty_train_is_refused_before_the_store_opens(capsys, tmp_path, command, before, train):
+    listed = tmp_path / "clean.csv"
+    listed.write_text("uid,split,clip_id\nesc50:1-1001-A-0.wav,esc50,1-1001-A-0.wav\n", encoding="utf-8")
+    argv = [command, *(str(listed) if arg == "MANIFEST" else arg for arg in before), "--train", train,
+            "--store", str(FIXTURE)]
+    with pytest.raises(SystemExit) as stop:
+        cli.main(argv)
+    assert stop.value.code == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""   # no CSV, no count
+    assert f"crosstalk {command}: error: --train: no split named. Splits: " in captured.err
+    assert "Traceback" not in captured.err
+    assert [(e["stage"], e["event"], e.get("reason")) for e in _logged(tmp_path)] == [(command, "refused", "no_train_split")]

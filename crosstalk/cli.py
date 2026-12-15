@@ -221,10 +221,32 @@ def _check_splits(parser: argparse.ArgumentParser, names: list[str], flag: str) 
         parser.error(f"{flag}: unknown split {', '.join(unknown)}. Splits: {', '.join(SPLITS)}")
 
 
+def _refuse(parser: argparse.ArgumentParser, run_id: str, command: str, reason: str, message: str) -> None:
+    log_event(run_id, command, "refused", reason=reason)
+    parser.error(message)
+
+
+def _require_train(parser: argparse.ArgumentParser, train: list[str], run_id: str, command: str) -> None:
+    if not train:
+        _refuse(parser, run_id, command, "no_train_split", f"--train: no split named. Splits: {', '.join(SPLITS)}")
+
+
+class ClipsError(ValueError):
+    """The --clips file could not be read."""
+
+
 def _read_clip_ids(path: Path, eval_split: str) -> list[str]:
     """One uid per line ("esc50:1-100032-A-0.wav"), or a bare clip_id that gets the eval split's prefix."""
+    try:
+        content = path.read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        raise ClipsError(f"--clips: {path} does not exist") from None
+    except OSError as error:
+        raise ClipsError(f"--clips: {path} cannot be read: {error.strerror or error}") from None
+    except UnicodeDecodeError:
+        raise ClipsError(f"--clips: {path} is not UTF-8 text with one uid or clip_id per line") from None
     ids = []
-    for line in path.read_text(encoding="utf-8-sig").splitlines():
+    for line in content.splitlines():
         text = line.strip()
         if text and not text.startswith("#"):
             ids.append(text if text.startswith(f"{eval_split}:") else uid(eval_split, text))
@@ -274,19 +296,23 @@ def audit(argv: list[str]) -> int:
     parser.add_argument("--json", action="store_true", help="print the result as JSON")
     parser.add_argument("--store", type=Path, default=DEFAULT_STORE, help=f"the store (default {DEFAULT_STORE})")
     args = parser.parse_args(argv)
+    run_id = new_run_id()
     train = list(dict.fromkeys(name for text in args.train for name in _split_list(text)))
     _check_splits(parser, [args.eval], "--eval")
+    _require_train(parser, train, run_id, "audit")
     _check_splits(parser, train, "--train")
     if args.eval in train:
         parser.error(f"--train names {args.eval}, the split being audited; a split is never audited against itself")
-    clip_ids = _read_clip_ids(args.clips, args.eval) if args.clips else None
+    try:
+        clip_ids = _read_clip_ids(args.clips, args.eval) if args.clips else None
+    except ClipsError as error:
+        _refuse(parser, run_id, "audit", "clips_unreadable", str(error))
     if clip_ids == []:
         parser.error(f"--clips: {args.clips} lists no clips")
     store = _store_or_exit(args.store, "audit")
     if store is None:
         return 1
     args.store = store
-    run_id = new_run_id()
     log_event(run_id, "audit", "start", store=str(args.store), eval=args.eval, train=train,
               listed=None if clip_ids is None else len(clip_ids))   # a failed open or query still leaves a line
     result = run_audit(args.store, args.eval, train, clip_ids)
@@ -404,9 +430,10 @@ def explain(argv: list[str]) -> int:
 VIDEO_LEVEL = "For YouTube splits a shared source is the same video, which need not mean the same seconds of audio."
 
 
-def _train_splits(parser: argparse.ArgumentParser, groups: list[list[str]]) -> list[str]:
+def _train_splits(parser: argparse.ArgumentParser, groups: list[list[str]], run_id: str, command: str) -> list[str]:
     """--train as one list: names separated by spaces or commas, or the flag repeated. Each name once."""
     train = list(dict.fromkeys(name for group in groups for text in group for name in _split_list(text)))
+    _require_train(parser, train, run_id, command)
     _check_splits(parser, train, "--train")
     return train
 
@@ -441,14 +468,14 @@ def clean_manifest(argv: list[str]) -> int:
     parser.add_argument("--out", type=Path, help="write the CSV to this file as UTF-8 instead of stdout")
     parser.add_argument("--store", type=Path, default=DEFAULT_STORE, help=f"the store (default {DEFAULT_STORE})")
     args = parser.parse_args(argv)
+    run_id = new_run_id()
     _check_splits(parser, [args.eval], "--eval")
-    train = _train_splits(parser, args.train)
+    train = _train_splits(parser, args.train, run_id, "clean-manifest")
     if args.eval in train:
         parser.error(f"--train names {args.eval}, the split being cleaned; a split is never audited against itself")
     store = _store_or_exit(args.store, "clean-manifest")
     if store is None:
         return 1
-    run_id = new_run_id()
     started = time.monotonic()
     log_event(run_id, "clean-manifest", "start", store=str(store), eval=args.eval, train=train)
     result = manifest.clean(store, args.eval, train)
@@ -497,7 +524,8 @@ def audit_manifest(argv: list[str]) -> int:
     _add_train(parser)
     parser.add_argument("--store", type=Path, default=DEFAULT_STORE, help=f"the store (default {DEFAULT_STORE})")
     args = parser.parse_args(argv)
-    train = _train_splits(parser, args.train)
+    run_id = new_run_id()
+    train = _train_splits(parser, args.train, run_id, "audit-manifest")
     try:
         uids = manifest.read_uids(args.manifest)
     except manifest.ManifestError as error:
@@ -505,7 +533,6 @@ def audit_manifest(argv: list[str]) -> int:
     store = _store_or_exit(args.store, "audit-manifest")
     if store is None:
         return 1
-    run_id = new_run_id()
     started = time.monotonic()
     log_event(run_id, "audit-manifest", "start", store=str(store), train=train, listed=len(uids))
     try:

@@ -270,7 +270,6 @@ def render_path(store: Path, uid: str) -> str:
 
 
 def _clotho_among(conn, uids: set[str]) -> set[str]:
-    """The uids in `uids` of a clip in a Clotho split, read from the store's splits."""
     if not uids:
         return set()
     rows = conn.execute("MATCH (c:Clip)-[:IN_SPLIT]->(s:Split) WHERE c.uid IN $uids AND s.name IN $splits "
@@ -279,19 +278,18 @@ def _clotho_among(conn, uids: set[str]) -> set[str]:
 
 
 def _refuse_clotho_clips(conn, paths: list[dict], clips: dict[str, dict], run_id: str) -> None:
-    """Stop before writing when a worked path, the drawn path or a cell's clip list would carry a Clotho clip."""
     for number, path in enumerate(paths, start=1):
         listed = {path["uid"]} | {row[key] for row in path["paths"] for key in ("eval_uid", "train_uid") if row[key]}
-        if number == 1:   # path.html draws every clip of the lead path's sources, its own split's included
-            listed |= {row["uid"] for row in conn.execute(
+        if number == 1:
+            drawn_clips = conn.execute(
                 "MATCH (e:Clip {uid: $uid})-[:CUT_FROM|FROM_VIDEO]->()<-[:CUT_FROM|FROM_VIDEO]-(t:Clip) "
-                "RETURN DISTINCT t.uid AS uid", {"uid": path["uid"]}).fetchall()}
+                "RETURN DISTINCT t.uid AS uid", {"uid": path["uid"]})
+            listed.update(row["uid"] for row in drawn_clips.fetchall())
         refused = _clotho_among(conn, listed)
         if refused:
             asked_is_clotho = path["uid"] in refused
             log_event(run_id, "export", "clotho_refused", worked_path=number, asked_is_clotho=asked_is_clotho,
                       refused=len(refused))
-            # Name the uid that was asked for, unless it is itself a Clotho clip id.
             asked = f"worked path {number}" if asked_is_clotho else f"worked path {path['uid']}"
             raise ExportError(f"{asked}: {len(refused)} clip{'s' if len(refused) != 1 else ''} of a Clotho split "
                               "would be listed on the page; Clotho clip ids are not published, so name another clip")

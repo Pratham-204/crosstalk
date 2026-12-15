@@ -509,13 +509,10 @@ def test_tier2_section_shows_the_rows_the_floor_and_the_provenance(tmp_path):
     assert "crosstalk check --store fixtures/tiny.rl --only tier2" in section
 
 
-# E1: a worked path never carries a clip of a Clotho split onto the page
-
 CLOTHO_SPLITS = sorted(name for name, info in SPLITS.items() if info.dataset == "clotho")
 
 
 def _clotho_clips_beside(store: Path, uid: str) -> list[str]:
-    """The Clotho clips that share a source recording with `uid`, read from the store so no id is written here."""
     conn = open_store(store)
     try:
         rows = conn.execute("MATCH (:Clip {uid: $uid})-[:CUT_FROM]->(:Recording)<-[:CUT_FROM]-(t:Clip)-[:IN_SPLIT]->"
@@ -550,8 +547,6 @@ def test_worked_path_on_a_clotho_clip_is_refused(capsys, tmp_path):
     line = _refused(capsys, tmp_path, ["--worked", clotho_uid], [clotho_uid])
     assert "worked path 1" in line and "clip of a Clotho split" in line
 
-
-# B8 and E2: site/data.js and site/path.html come from the shipped store, data/crosstalk.rl
 
 SHIPPED = REPO_ROOT / "data" / "crosstalk.rl"
 

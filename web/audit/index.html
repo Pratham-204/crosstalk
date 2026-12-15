@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-type="software">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="theme-color" content="#fbfaf7">
+  <title>Recording overlap example · Crosstalk</title>
+  <meta name="description" content="Check five invented audio rows against two Freesound ID lists and see how a repeated recording affects the result.">
+  <link rel="icon" href="./mark.svg">
+  <link rel="stylesheet" href="./audit.css">
+  <script type="module" src="./audit.mjs"></script>
+</head>
+<body>
+  <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a8.5 8.5 0 1 1 1 7"/></symbol>
+    <symbol id="file" viewBox="0 0 24 24"><path d="M13 3H5v18h14V9l-6-6Zm0 0v6h6M9 13h6m-6 4h4"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to the example</a>
+  <header><nav class="wrap" aria-label="Crosstalk">
+    <a class="brand" href="../"><img src="./mark.svg" alt="" width="34" height="34">Crosstalk</a>
+    <a href="../#published">Published findings</a>
+    <a href="../query.html#explore">Explorer <svg aria-hidden="true"><use href="#out"/></svg></a>
+  </nav></header>
+  <main class="wrap" id="main">
+    <div class="hero" id="entry">
+      <div>
+        <p class="kicker">Interactive example</p>
+        <h1>Compare Freesound IDs</h1>
+        <p class="lede">Find the recordings that five sample rows share with two reference lists. All IDs in this example are invented.</p>
+        <button type="button" id="example-button" class="primary" disabled>Try the example <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
+      <svg class="wave" viewBox="0 0 510 246" preserveAspectRatio="none" aria-hidden="true" id="wave"></svg>
+    </div>
+    <div id="audit-status" role="status" aria-live="polite" data-state="loading">Preparing the example…</div>
+    <button type="button" id="cancel" hidden>Cancel check</button>
+    <noscript>Enable JavaScript to run the example in your browser.</noscript>
+    <div id="audit-result" hidden>
+      <div class="result-head">
+        <div>
+          <p class="kicker">Example results · Invented IDs</p>
+          <h1 id="result-title" tabindex="-1"><span id="matched-rows"></span> of <span id="total-rows"></span> rows match</h1>
+          <p class="lede">The matches cover <strong id="matched-recordings"></strong> <span id="recording-label"></span>. Excluding matched rows would leave <strong id="remaining-rows"></strong> rows.</p>
+        </div>
+        <button type="button" id="reset-button"><svg aria-hidden="true"><use href="#reset"/></svg>Start over</button>
+      </div>
+    </div>
+    <div class="workspace" id="workspace" hidden>
+      <section class="sheet" aria-labelledby="table-title">
+        <div class="sheet-head">
+          <h2 id="table-title">Sample input</h2>
+          <a id="download-input" download="example-input.csv"><svg aria-hidden="true"><use href="#download"/></svg>Input CSV</a>
+        </div>
+        <table id="preview-table" aria-label="Invented input rows">
+          <thead><tr><th>Row</th><th>Freesound ID</th><th>Class</th><th>Fold</th></tr></thead>
+          <tbody id="input-rows"></tbody>
+        </table>
+        <table id="result-table" aria-label="Example comparison by input row" hidden>
+          <thead><tr><th>Row</th><th>Freesound ID</th><th>Result</th><th>Found in</th></tr></thead>
+          <tbody id="result-rows"></tbody>
+        </table>
+      </section>
+      <section class="sheet refs" aria-labelledby="ref-title">
+        <div class="sheet-head"><h2 id="ref-title">Reference lists</h2></div>
+        <div class="reference">
+          <div><h3><svg aria-hidden="true"><use href="#file"/></svg>Reference 1</h3><span class="ids" id="reference-1-ids"></span></div>
+          <a id="download-ref-1" download="example-reference-1.csv" aria-label="Download Reference 1 CSV"><svg aria-hidden="true"><use href="#download"/></svg>CSV</a>
+        </div>
+        <div class="reference">
+          <div><h3><svg aria-hidden="true"><use href="#file"/></svg>Reference 2</h3><span class="ids" id="reference-2-ids"></span></div>
+          <a id="download-ref-2" download="example-reference-2.csv" aria-label="Download Reference 2 CSV"><svg aria-hidden="true"><use href="#download"/></svg>CSV</a>
+        </div>
+        <div id="change" hidden>
+          <label><input type="checkbox" id="example-toggle" checked>Include 1003 in Reference 2</label>
+          <p>Change this to see how row 3 is affected.</p>
+        </div>
+        <p id="reference-note">A row matches if its ID appears in at least one list. An ID in both lists still counts once per row.</p>
+      </section>
+    </div>
+    <footer>
+      <span><svg aria-hidden="true"><use href="#lock"/></svg>Runs in your browser</span>
+      <span>Shared IDs show a common source. The audio itself isn’t compared.</span>
+    </footer>
+  </main>
+</body>
+</html>

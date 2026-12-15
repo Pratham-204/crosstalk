@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from audit_browser import run_audit
@@ -46,3 +48,8 @@ def test_missing_dependency_never_looks_like_zero_matches(tmp_path, missing):
     assert seen["hidden"] and seen["count"] == 0
     assert seen["retry"] == "Try again"
     assert "could not load" in seen["message"]
+    assert seen["diagnostics"]
+    events = json.loads(seen["diagnostics"])
+    assert events[0]["state"] == "loading"
+    assert events[-1] == {"runId": events[0]["runId"], "state": "failed", "code": "worker_load"}
+    assert all(set(event) <= {"runId", "state", "code", "count"} for event in events)

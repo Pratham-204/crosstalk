@@ -34,7 +34,8 @@ async function exercise() {
   if (params.get('missing') === '1') {
     await until('failed');
     return {hidden: get('audit-result').hidden, count: get('result-rows').rows.length,
-            retry: button.textContent.trim(), message: status.textContent};
+            retry: button.textContent.trim(), message: status.textContent,
+            diagnostics: get('diagnostics')?.hidden === false ? get('events').textContent : ''};
   }
   if (!frame.src.endsWith('#example')) {
     await until('ready');

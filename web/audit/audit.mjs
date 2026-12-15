@@ -89,10 +89,12 @@ function release() {
 }
 
 function fail(code) {
+  stage("failed", "The example could not load. Try again or reload this page.", {code});
+  get("events").textContent = JSON.stringify(events, null, 2);
+  get("diagnostics").hidden = false;
   release();
   showResults(false);
   get("workspace").hidden = true;
-  stage("failed", "The example could not load. Try again or reload this page.", {code});
   button.textContent = "Try again";
   button.disabled = false;
   button.focus();

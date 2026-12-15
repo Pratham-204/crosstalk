@@ -548,6 +548,13 @@ def test_worked_path_on_a_clotho_clip_is_refused(capsys, tmp_path):
     assert "worked path 1" in line and "clip of a Clotho split" in line
 
 
+def test_missing_clotho_clip_is_reported_by_position(capsys, tmp_path):
+    filename = "synthetic-missing-file.wav"
+    args = ["--worked", "esc50:5-1099-A-9.wav", "--worked", f"clotho_eval:{filename}"]
+    line = _refused(capsys, tmp_path, args, [filename])
+    assert "worked path 2: no such clip" in line
+
+
 SHIPPED = REPO_ROOT / "data" / "crosstalk.rl"
 
 

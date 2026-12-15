@@ -321,3 +321,4 @@ def test_check_on_a_missing_store_says_so_in_one_line(tmp_path, capsys):
     events = [json.loads(line) for path in (tmp_path / "build" / "logs").iterdir()
               for line in path.read_text(encoding="utf-8").splitlines()]
     assert [(e["stage"], e["event"]) for e in events] == [("check", "store_missing")]
+    assert missing.name not in json.dumps(events)

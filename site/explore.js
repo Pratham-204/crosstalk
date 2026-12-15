@@ -297,7 +297,6 @@
     });
   });
 
-  // query.js says the page will never be ready: Relate or the subgraph did not load, or the page came from disk.
   window.addEventListener("crosstalk:not-ready", function (event) {
     var handed = event.detail || {};
     var fromDisk = handed.state === "from-disk";
@@ -306,7 +305,7 @@
         "the page says where it runs."
       : "Not started: the page could not load Relate or the subgraph, so there is nothing to trace. Reload to try " +
         "again." + (handed.detail ? " (" + String(handed.detail).slice(0, 200) + ")" : "");
-    statusLine.className = fromDisk ? "status" : "status failed";   // as query.js marks its own status line
+    statusLine.className = fromDisk ? "status" : "status failed";
     statusLine.setAttribute("data-state", fromDisk ? "from-disk" : "failed");
     if (handed.log) handed.log("explore_not_started", { reason: fromDisk ? "from_disk" : "load_failed" });
   });

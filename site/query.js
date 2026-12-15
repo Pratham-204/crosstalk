@@ -46,7 +46,6 @@
     statusLine.className = state === "failed" ? "status failed" : "status";
     statusLine.setAttribute("data-state", state);
   }
-  // Tells "Trace a clip" (explore.js) that the page will never be ready, and why, so it does not wait for ever.
   function notReady(state, detail) {
     window.dispatchEvent(new CustomEvent("crosstalk:not-ready", { detail: { state: state, detail: detail, log: log } }));
   }

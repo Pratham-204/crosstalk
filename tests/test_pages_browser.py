@@ -23,8 +23,8 @@ from crosstalk.store import REPO_ROOT
 from test_export import _browsers
 
 SITE = REPO_ROOT / "site"
-WAIT_S = 90            # the most a page gets to load in the browser before the test fails
-GIVE_UP_MS = 12000     # how long the driver waits for "Trace a clip" after the query section has settled
+DRIVER_RESULT_TIMEOUT_S = 90
+EXPLORER_SETTLE_TIMEOUT_MS = 12000
 
 DRIVER = """<!doctype html>
 <meta charset="utf-8">
@@ -102,7 +102,6 @@ DRIVER = """<!doctype html>
 
 
 class _Handler(SimpleHTTPRequestHandler):
-    """Serves the copy of site/ and takes the driver's one POST to /result."""
     results: "queue.Queue[dict]"
 
     def do_POST(self):
@@ -111,7 +110,7 @@ class _Handler(SimpleHTTPRequestHandler):
         self.send_response(204)
         self.end_headers()
 
-    def log_message(self, *args):   # keep the test output to the assertions
+    def log_message(self, *args):
         pass
 
 
@@ -146,7 +145,6 @@ def _stop(process: subprocess.Popen) -> None:
 
 
 def _left_running(profile: Path) -> list[int]:
-    """Processes still running with this test's browser profile on their command line."""
     try:
         import psutil
     except ImportError:
@@ -162,7 +160,6 @@ def _left_running(profile: Path) -> list[int]:
 
 
 def _drive(tmp_path: Path, site: Path, **params) -> dict:
-    """Serves `site`, opens the driver in headless Chrome with `params`, and returns what the driver posted."""
     browser = _browser()
     handler = type("Handler", (_Handler,), {"results": queue.Queue()})
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(handler, directory=str(site)))
@@ -177,9 +174,9 @@ def _drive(tmp_path: Path, site: Path, **params) -> dict:
                                 f"--user-data-dir={profile}", url],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
-        return handler.results.get(timeout=WAIT_S)
+        return handler.results.get(timeout=DRIVER_RESULT_TIMEOUT_S)
     except queue.Empty:
-        pytest.fail(f"the driver posted nothing in {WAIT_S} s from {Path(browser).name}")
+        pytest.fail(f"the driver posted nothing in {DRIVER_RESULT_TIMEOUT_S} s from {Path(browser).name}")
     finally:
         _stop(process)
         server.shutdown()
@@ -190,14 +187,13 @@ def _drive(tmp_path: Path, site: Path, **params) -> dict:
 
 def _query_page(tmp_path: Path, remove: tuple[str, ...] = ()) -> dict:
     site = _copy_site(tmp_path, remove)
-    seen = _drive(tmp_path, site, mode="query", width=1280, give_up=GIVE_UP_MS, page="query.html%23explore")
+    seen = _drive(tmp_path, site, mode="query", width=1280, give_up=EXPLORER_SETTLE_TIMEOUT_MS,
+                  page="query.html%23explore")
     assert not seen.get("timeout"), seen
     return seen
 
 
-# Trace a clip when Relate or its data does not load ---------------------------------------------------------------
 def test_control_query_page_loads_in_the_browser(tmp_path):
-    """With nothing removed both sections reach ready: the browser test can see a working page."""
     seen = _query_page(tmp_path)
     assert seen["status"]["state"] == "ready", seen
     assert seen["status"]["text"].startswith("Ready. relate-wasm"), seen
@@ -232,7 +228,6 @@ def test_trace_a_clip_says_it_cannot_start_from_a_file_on_disk(tmp_path):
     assert text.startswith("Not started:") and "opened from a file on disk" in text, text
 
 
-# The main page on a phone -------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("width", [390, 360])
 def test_main_page_fits_a_phone_viewport(tmp_path, width):
     seen = _drive(tmp_path, _copy_site(tmp_path), mode="layout", width=width, page="index.html")

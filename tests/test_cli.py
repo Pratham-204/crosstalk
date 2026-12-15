@@ -466,3 +466,43 @@ def test_explain_logs_each_outcome(capsys):
                          ("esc50:no-such-clip.wav", "unknown_uid")):
         _, _, err = _run(capsys, "explain", uid, "--store", str(FIXTURE))
         assert _events(err) == ["start", outcome], uid
+
+
+def _logged(folder: Path) -> list[dict]:
+    logs = folder / "build" / "logs"
+    return [json.loads(line) for path in logs.iterdir() for line in path.read_text(encoding="utf-8").splitlines()] \
+        if logs.exists() else []
+
+
+def test_audit_a_missing_clips_file_is_one_line_and_exit_2(capsys, tmp_path):
+    missing = tmp_path / "no-such-list.txt"
+    with pytest.raises(SystemExit) as stop:
+        cli.main(["audit", "--eval", "esc50", "--train", "fsd50k_train", "--clips", str(missing), "--store", str(FIXTURE)])
+    assert stop.value.code == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert f"crosstalk audit: error: --clips: {missing}" in captured.err and "Traceback" not in captured.err
+    events = [(e["stage"], e["event"], e.get("reason")) for e in _logged(tmp_path)]
+    assert events == [("audit", "refused", "clips_unreadable")]
+    assert str(missing) not in json.dumps(_logged(tmp_path))
+
+
+@pytest.mark.parametrize("command,before", [
+    ("audit", ["--eval", "esc50"]),
+    ("clean-manifest", ["--eval", "esc50"]),
+    ("audit-manifest", ["MANIFEST"]),
+])
+@pytest.mark.parametrize("train", [",", " , "])
+def test_an_empty_train_is_refused_before_the_store_opens(capsys, tmp_path, command, before, train):
+    listed = tmp_path / "clean.csv"
+    listed.write_text("uid,split,clip_id\nesc50:1-1001-A-0.wav,esc50,1-1001-A-0.wav\n", encoding="utf-8")
+    argv = [command, *(str(listed) if arg == "MANIFEST" else arg for arg in before), "--train", train,
+            "--store", str(FIXTURE)]
+    with pytest.raises(SystemExit) as stop:
+        cli.main(argv)
+    assert stop.value.code == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert f"crosstalk {command}: error: --train: no split named. Splits: " in captured.err
+    assert "Traceback" not in captured.err
+    assert [(e["stage"], e["event"], e.get("reason")) for e in _logged(tmp_path)] == [(command, "refused", "no_train_split")]

@@ -288,3 +288,33 @@ def test_tier2_runs_by_default_and_needs_its_class_map(tmp_path, capsys):
         run_checks(STORE, None, None, {"tier2"}, class_map=tmp_path / "nowhere.csv")
     assert check.main(["--store", str(STORE), "--only", "tier2", "--class-map", str(tmp_path / "nowhere.csv")]) == 2
     assert "class map" in capsys.readouterr().err
+
+
+def _human_lines(err: str) -> list[str]:
+    return [line for line in err.splitlines() if line.strip() and not line.startswith('{"ts"')]
+
+
+def test_check_without_store_reads_the_shipped_store(capsys):
+    from crosstalk import cli
+
+    assert cli.main(["check", "--only", "tier2"]) == 0
+    out = capsys.readouterr().out
+    assert out.splitlines()[-1].endswith(" passed, 0 failed")
+    assert all(line.startswith("PASS tier2 ") for line in out.splitlines()[:-1])
+
+
+def test_check_on_a_missing_store_says_so_in_one_line(tmp_path, capsys):
+    from crosstalk import cli
+
+    missing = tmp_path / "nowhere.rl"
+    assert cli.main(["check", "--store", str(missing), "--only", "published"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    lines = _human_lines(captured.err)
+    assert len(lines) == 1, lines
+    assert str(missing) in lines[0] and "does not exist" in lines[0]
+    assert "Traceback" not in captured.err
+    events = [json.loads(line) for path in (tmp_path / "build" / "logs").iterdir()
+              for line in path.read_text(encoding="utf-8").splitlines()]
+    assert [(e["stage"], e["event"]) for e in events] == [("check", "store_missing")]
+    assert missing.name not in json.dumps(events)

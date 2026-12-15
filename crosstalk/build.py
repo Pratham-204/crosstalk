@@ -80,7 +80,18 @@ def collect_rows(raw_dir: Path, rows_dir: Path, run_id: str, datasets: set[str] 
         log_event(run_id, "build", "rows_collected", dataset="lists", rows=written)
 
 
-def _read_rows(rows_dir: Path) -> Iterator[CanonicalRow]:
+def _whole_number(record: dict[str, str], field: str, path: Path, line: int, run_id: str) -> int | None:
+    text = record[field]
+    if not text:
+        return None
+    try:
+        return int(text)
+    except ValueError:
+        log_event(run_id, "build", "rows_invalid", file=path.name, line=line, field=field)
+        raise BuildError(f"{path}, line {line}: {field} is {text!r}, not a whole number") from None
+
+
+def _read_rows(rows_dir: Path, run_id: str) -> Iterator[CanonicalRow]:
     for dataset in DATASETS:
         path = rows_dir / f"{dataset}.csv"
         if not path.exists():
@@ -93,8 +104,9 @@ def _read_rows(rows_dir: Path) -> Iterator[CanonicalRow]:
                 yield CanonicalRow(
                     dataset=record["dataset"], split=record["split"], clip_id=record["clip_id"],
                     family=record["family"], source_id=record["source_id"],
-                    start_s=int(record["start_s"]) if record["start_s"] else None, label=record["label"],
-                    fold=int(record["fold"]) if record["fold"] else None, uploader_key=record["uploader_key"],
+                    start_s=_whole_number(record, "start_s", path, reader.line_num, run_id), label=record["label"],
+                    fold=_whole_number(record, "fold", path, reader.line_num, run_id),
+                    uploader_key=record["uploader_key"],
                 )
 
 
@@ -135,7 +147,7 @@ class _Writer:
 def _write_import_files(rows_dir: Path, folder: Path, run_id: str) -> dict[str, _Writer]:
     sizes: Counter[str] = Counter()
     video_splits: dict[str, set[str]] = {}
-    for row in _read_rows(rows_dir):
+    for row in _read_rows(rows_dir, run_id):
         sizes[row.split] += 1
         if row.family == "youtube":
             video_splits.setdefault(row.source_id, set()).add(row.split)
@@ -171,7 +183,7 @@ def _write_import_files(rows_dir: Path, folder: Path, run_id: str) -> dict[str, 
     uploaders: set[str] = set()
     uploaded: set[tuple[str, str, str]] = set()
     dropped: Counter[str] = Counter()
-    for row in _read_rows(rows_dir):
+    for row in _read_rows(rows_dir, run_id):
         if not _kept(row, shared_videos):
             dropped[row.split] += 1
             continue

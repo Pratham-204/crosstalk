@@ -5,6 +5,8 @@
     python -m crosstalk.check --store build/crosstalk.rl --unions oracle/model_unions.json --only models,published
     python -m crosstalk.check --store data/crosstalk.rl --only tier2
 
+Without --store, check reads data/crosstalk.rl. A missing store produces a diagnostic and exits with status 1.
+
 References are a recount from the raw files (`--expected`), a recount of the model view (`--unions`), a
 published number with its citation, or, for tier 2, a count measured in recon with plain Python. A reference cell that Relate has no row for must be 0, and a Relate row the
 reference lacks is a FAIL: a cell missing from either side counts as zero.
@@ -23,6 +25,7 @@ import time
 from pathlib import Path
 from typing import NamedTuple
 
+from crosstalk.cli import DEFAULT_STORE, _store_or_exit
 from crosstalk.log import log_event, new_run_id
 from crosstalk.store import REPO_ROOT, open_store, run_file
 from crosstalk.tier2 import CLASS_MAP, load_class_map, uploader_hop
@@ -289,7 +292,8 @@ def print_results(results: list[CheckResult], run_id: str, store: Path) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="crosstalk.check", description="Check Relate's counts against references.")
-    parser.add_argument("--store", type=Path, default=Path("build/crosstalk.rl"))
+    parser.add_argument("--store", type=Path, default=DEFAULT_STORE,
+                        help=f"the store (default {DEFAULT_STORE}, as every crosstalk command that reads one)")
     parser.add_argument("--expected", type=Path, help="the oracle's answer file, for the matrix and coverage groups")
     parser.add_argument("--unions", type=Path, help="the model recount, for the models group")
     parser.add_argument("--class-map", type=Path, default=CLASS_MAP,
@@ -298,12 +302,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     run_id = new_run_id()
     only = {name.strip() for name in args.only.split(",") if name.strip()} if args.only else None
+    store = _store_or_exit(args.store, "check")
+    if store is None:
+        log_event(run_id, "check", "store_missing")
+        return 1
     try:
-        results = run_checks(args.store, args.expected, args.unions, only, run_id, args.class_map)
+        results = run_checks(store, args.expected, args.unions, only, run_id, args.class_map)
     except ValueError as error:
         print(f"crosstalk check: {error}", file=sys.stderr)
         return 2
-    return 1 if print_results(results, run_id, args.store) else 0
+    return 1 if print_results(results, run_id, store) else 0
 
 
 if __name__ == "__main__":

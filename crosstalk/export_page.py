@@ -451,10 +451,12 @@ def collect(store: Path, worked: list[str] | None = None, unions: Path | None = 
         edges = conn.execute("MATCH ()-[r]->() RETURN count(r) AS n").fetchall()[0]["n"]
         uids = worked if worked else _default_worked(conn)
         paths = []
-        for clip_uid in uids:
+        for number, clip_uid in enumerate(uids, start=1):
             (rows,) = run_file(conn, QUERIES / "03-proof-path.cypher", {"uid": clip_uid})
             if not rows:
-                raise ExportError(f"worked path {clip_uid}: no such clip in {store.name}")
+                log_event(run_id, "export", "worked_clip_missing", worked_path=number)
+                label = number if clip_uid.partition(":")[0] in CLOTHO_SPLITS else clip_uid
+                raise ExportError(f"worked path {label}: no such clip in {store.name}")
             paths.append({"uid": clip_uid, "paths": _plain(rows)})
         view = model_view(conn, None, unions)
         all_cells = [row for rows in freesound + youtube for row in rows]

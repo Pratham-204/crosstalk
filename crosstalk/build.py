@@ -81,14 +81,13 @@ def collect_rows(raw_dir: Path, rows_dir: Path, run_id: str, datasets: set[str] 
 
 
 def _whole_number(record: dict[str, str], field: str, path: Path, line: int, run_id: str) -> int | None:
-    """An integer column of a row file: empty is None, anything else not a whole number fails the build."""
     text = record[field]
     if not text:
         return None
     try:
         return int(text)
     except ValueError:
-        log_event(run_id, "build", "rows_invalid", file=path.name, line=line, field=field)   # where, not the value
+        log_event(run_id, "build", "rows_invalid", file=path.name, line=line, field=field)
         raise BuildError(f"{path}, line {line}: {field} is {text!r}, not a whole number") from None
 
 

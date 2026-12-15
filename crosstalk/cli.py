@@ -222,13 +222,11 @@ def _check_splits(parser: argparse.ArgumentParser, names: list[str], flag: str) 
 
 
 def _refuse(parser: argparse.ArgumentParser, run_id: str, command: str, reason: str, message: str) -> None:
-    """Log why the command stopped, then exit 2 with one line on stderr, as argparse does for a bad argument."""
     log_event(run_id, command, "refused", reason=reason)
     parser.error(message)
 
 
 def _require_train(parser: argparse.ArgumentParser, train: list[str], run_id: str, command: str) -> None:
-    """--train "," names no split; refuse it before any store opens, or the count is against nothing."""
     if not train:
         _refuse(parser, run_id, command, "no_train_split", f"--train: no split named. Splits: {', '.join(SPLITS)}")
 
@@ -307,7 +305,7 @@ def audit(argv: list[str]) -> int:
         parser.error(f"--train names {args.eval}, the split being audited; a split is never audited against itself")
     try:
         clip_ids = _read_clip_ids(args.clips, args.eval) if args.clips else None
-    except ClipsError as error:   # the log keeps the reason, not the path the user typed
+    except ClipsError as error:
         _refuse(parser, run_id, "audit", "clips_unreadable", str(error))
     if clip_ids == []:
         parser.error(f"--clips: {args.clips} lists no clips")

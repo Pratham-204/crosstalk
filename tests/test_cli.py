@@ -468,8 +468,6 @@ def test_explain_logs_each_outcome(capsys):
         assert _events(err) == ["start", outcome], uid
 
 
-# Ordinary mistakes end in one line and exit 2, not a traceback.
-
 def _logged(folder: Path) -> list[dict]:
     logs = folder / "build" / "logs"
     return [json.loads(line) for path in logs.iterdir() for line in path.read_text(encoding="utf-8").splitlines()] \
@@ -486,7 +484,7 @@ def test_audit_a_missing_clips_file_is_one_line_and_exit_2(capsys, tmp_path):
     assert f"crosstalk audit: error: --clips: {missing}" in captured.err and "Traceback" not in captured.err
     events = [(e["stage"], e["event"], e.get("reason")) for e in _logged(tmp_path)]
     assert events == [("audit", "refused", "clips_unreadable")]
-    assert str(missing) not in json.dumps(_logged(tmp_path))   # the log names no file a user wrote
+    assert str(missing) not in json.dumps(_logged(tmp_path))
 
 
 @pytest.mark.parametrize("command,before", [
@@ -504,7 +502,7 @@ def test_an_empty_train_is_refused_before_the_store_opens(capsys, tmp_path, comm
         cli.main(argv)
     assert stop.value.code == 2
     captured = capsys.readouterr()
-    assert captured.out == ""   # no CSV, no count
+    assert captured.out == ""
     assert f"crosstalk {command}: error: --train: no split named. Splits: " in captured.err
     assert "Traceback" not in captured.err
     assert [(e["stage"], e["event"], e.get("reason")) for e in _logged(tmp_path)] == [(command, "refused", "no_train_split")]

@@ -426,14 +426,14 @@ def test_build_refuses_to_build_onto_the_shipped_store(tmp_path, capsys):
 @pytest.mark.parametrize("field", ["fold", "start_s"])
 def test_a_row_with_a_non_number_is_one_build_error_and_keeps_the_old_store(tmp_path, capsys, field):
     rows_dir = tmp_path / "rows"
-    shutil.copytree(FIXTURE_ROWS, rows_dir)   # a copy: the fixture itself stays as it is
+    shutil.copytree(FIXTURE_ROWS, rows_dir)
     store = tmp_path / "kept.rl"
     assert build.main(["--rows", str(rows_dir), "--out", str(store)]) == 0
     before = store.read_bytes()
     path = rows_dir / "esc50.csv"
     with open(path, encoding="utf-8", newline="") as handle:
         records = list(csv.DictReader(handle))
-    records[1][field] = "notanumber"   # the second data row, line 3 of the file
+    records[1][field] = "notanumber"
     with open(path, "w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(CanonicalRow._fields), lineterminator="\n")
         writer.writeheader()
@@ -447,4 +447,4 @@ def test_a_row_with_a_non_number_is_one_build_error_and_keeps_the_old_store(tmp_
     assert store.read_bytes() == before
     invalid = [event for event in log_events(tmp_path) if event["event"] == "rows_invalid"]
     assert [(e["file"], e["line"], e["field"]) for e in invalid] == [("esc50.csv", 3, field)]
-    assert "notanumber" not in json.dumps(invalid)   # the log carries where, not what the file says
+    assert "notanumber" not in json.dumps(invalid)

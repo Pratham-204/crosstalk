@@ -5,8 +5,7 @@
     python -m crosstalk.check --store build/crosstalk.rl --unions oracle/model_unions.json --only models,published
     python -m crosstalk.check --store data/crosstalk.rl --only tier2
 
-Without --store it reads data/crosstalk.rl, as every crosstalk command that reads a store does, and a store that
-does not exist is one line on stderr and exit 1.
+Without --store, check reads data/crosstalk.rl. A missing store produces a diagnostic and exits with status 1.
 
 References are a recount from the raw files (`--expected`), a recount of the model view (`--unions`), a
 published number with its citation, or, for tier 2, a count measured in recon with plain Python. A reference cell that Relate has no row for must be 0, and a Relate row the
@@ -303,9 +302,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     run_id = new_run_id()
     only = {name.strip() for name in args.only.split(",") if name.strip()} if args.only else None
-    store = _store_or_exit(args.store, "check")   # a missing store is one line on stderr, as for the other commands
+    store = _store_or_exit(args.store, "check")
     if store is None:
-        log_event(run_id, "check", "store_missing", store=str(args.store))
+        log_event(run_id, "check", "store_missing")
         return 1
     try:
         results = run_checks(store, args.expected, args.unions, only, run_id, args.class_map)

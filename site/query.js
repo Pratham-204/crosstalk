@@ -23,6 +23,14 @@
   var readyList = document.getElementById("ready-list");
   var db = null;
 
+  function revealTopic() {
+    var section = document.getElementById(location.hash.slice(1));
+    var topic = section && section.querySelector(":scope > details.topic");
+    if (topic) topic.open = true;
+  }
+  window.addEventListener("hashchange", revealTopic);
+  revealTopic();
+
   // One JSON line per step, with this page load's run id. Never the statement text or a result row.
   function log(event, fields) {
     var record = { ts: new Date().toISOString(), run_id: RUN_ID, stage: "query_page", event: event };
@@ -190,33 +198,27 @@
   function read(statement, params) {
     return JSON.parse(db.execute(statement, params ? JSON.stringify(params) : null, { readOnly: true }));
   }
-  function open(statement) {
+  function open(statement, description) {
+    var section = document.getElementById("query");
+    section.querySelector("details").open = true;
     box.value = statement;
-    note.hidden = true;
+    note.textContent = description || "";
+    note.hidden = !description;
     run();
-    document.getElementById("query").scrollIntoView({ block: "start" });
+    section.scrollIntoView({ block: "start" });
+    box.focus({ preventScroll: true });
   }
 
   // Ready-made queries ------------------------------------------------------------------------------------------------
-  function choose(query) {
-    box.value = query.cypher;
-    note.textContent = query.title + ". " + query.note + " On this page it " +
-      (query.scope === "equals the full store" ? "equals the full store's answer."
-        : query.scope === "part of the full store's rows" ? "gives part of the full store's rows." : "is true only on this subgraph.");
-    note.hidden = false;
-    run();
-    document.getElementById("query").scrollIntoView({ block: "start" });
-  }
   function drawReady(queries) {
     readyList.replaceChildren();
     queries.forEach(function (query) {
       var button = el("button", { type: "button", className: "link", text: query.title, "data-query": query.id });
-      button.addEventListener("click", function () { choose(query); });
-      readyList.appendChild(el("li", {}, [
-        button, el("span", { className: "label", text: query.scope }),
-        el("span", { className: "note", text: query.note }),
-        el("span", { className: "source", text: "From " + query.source })
-      ]));
+      button.addEventListener("click", function () {
+        var scope = query.scope === "equals the full store" ? "Matches the full result." : "Only part of the full result is available.";
+        open(query.cypher, query.note + " " + scope + " See " + query.source + ".");
+      });
+      readyList.appendChild(el("li", {}, [button]));
     });
   }
 
@@ -240,6 +242,7 @@
       log("load_finished", { nodes: held.nodes, relationships: held.relationships, fetch_ms: Math.round(fetched), ms: Math.round(took) });
       drawReady(queries);
       runButton.addEventListener("click", run);
+      box.addEventListener("input", function () { note.hidden = true; });
       box.addEventListener("keydown", function (event) {
         if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); run(); }
       });

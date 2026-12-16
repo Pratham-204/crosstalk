@@ -3,193 +3,154 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Crosstalk</title>
-  <meta name="description" content="Which audio benchmark clips share a source recording or YouTube video with training data, and which papers trained on that data.">
+  <title>Audio dataset overlap · Crosstalk</title>
+  <meta name="description" content="See which test clips share a recording or YouTube video with training data. Trace an example or check the published counts.">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="fixture-banner" class="banner" hidden>
-    This page shows the test fixture: a handful of invented IDs that exercise every query. It is not the real datasets.
-  </div>
-
-  <header class="wrap hero">
-    <h1>Crosstalk</h1>
-    <p class="lede">Audio benchmarks are cut from the same Freesound recordings and YouTube videos as the training sets
-      models learn from. Crosstalk joins them by source, so you can trace a benchmark clip to the training clip it
-      shares a recording with, and to the papers that say they trained on it.</p>
-    <p class="note">Every count here is <strong>exposure, not effect</strong>: it says which test clips a model may have
-      heard in training, not how much any score moved.</p>
-    <p id="tiers" class="note"></p>
-    <nav aria-label="Sections">
-      <a href="#published">Published numbers</a>
-      <a href="#worked">Worked paths</a>
-      <a href="#models">Models</a>
-      <a href="#matrix">Overlap matrix</a>
-      <a href="#benchmarks">Benchmark pairs</a>
-      <a href="#coverage">Exclusion lists</a>
-      <a href="#explore">Explore it</a>
-      <a href="#rebuild">Rebuild it</a>
-      <a href="#about">Sources and prior art</a>
+  <a class="skip" href="#findings">Skip to findings</a>
+  <div id="fixture-banner" class="banner" hidden>Test data only. These IDs are invented.</div>
+  <header class="mast">
+    <nav class="wrap" aria-label="Crosstalk">
+      <span class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 15v6M9 9v18M15 4v28M21 12v12M27 7v22M33 15v6"/></svg>Crosstalk</span>
+      <a href="./" aria-current="page">Findings</a>
+      <a href="query.html#explore">Explorer</a>
     </nav>
   </header>
 
-  <main class="wrap">
-    <section id="published" aria-labelledby="published-title">
-      <h2 id="published-title">Published numbers, counted again in Relate</h2>
-      <p class="section-intro">Each number a paper printed, beside the count the store gives for the same pair. Every
-        rebuild prints the same comparison as PASS or FAIL lines.</p>
-      <div class="table-scroll"><table id="published-table" class="list"></table></div>
-      <p class="provenance" data-figure="published"></p>
-    </section>
-
-    <section id="worked" aria-labelledby="worked-title">
-      <h2 id="worked-title">Worked paths: one clip, one hop</h2>
-      <p class="section-intro">A benchmark clip, the recording or video it is cut from, and every clip of another split
-        cut from the same source. Run the same path yourself with <code>crosstalk explain &lt;uid&gt;</code>.</p>
-      <div id="worked-paths" class="paths"></div>
-      <p class="provenance" data-figure="worked"></p>
-      <figure id="path-figure" class="path-figure" hidden>
-        <iframe id="path-frame" title="The first worked path as a graph" loading="lazy"></iframe>
-        <figcaption id="path-caption" class="muted"></figcaption>
+  <main class="wrap" id="findings">
+    <section id="explore" class="overview" aria-labelledby="findings-title">
+      <div>
+        <h1 id="findings-title">Where audio datasets overlap</h1>
+        <p class="lede">Some test clips come from recordings also used for training. A shared source alone can’t tell us whether a model scored higher.</p>
+        <a class="primary" href="query.html">Trace a clip <span aria-hidden="true">→</span></a>
+      </div>
+      <figure class="comparison" aria-labelledby="comparison-title">
+        <figcaption id="comparison-title">Test clips that share a recording with FSD50K training data</figcaption>
+        <ul id="highlights"></ul>
+        <a href="#published">Check the published counts <span aria-hidden="true">↓</span></a>
       </figure>
-      <p class="provenance" data-figure="path_view"></p>
     </section>
 
-    <section id="models" aria-labelledby="models-title">
-      <h2 id="models-title">Models: what a paper's training data shares with the benchmarks it reports</h2>
-      <p class="section-intro">For each model and each benchmark its paper reports a number on: how many benchmark clips
-        share a source with a clip of the training splits the paper names. The range has two named ends.
-        <strong>Confirmed whole splits</strong> counts the splits a paper names in full and confirms;
-        <strong>all stated splits</strong> counts every split it says it trained on, including partial, unclear and
-        subset claims. A YouTube row can be an upper bound or no bound, so neither end is exact. The five models whose
-        papers quote both their training data and their numbers come first; the two marked <em>partial</em> name
-        their training datasets but not the split or filter. Each count is a contamination risk: exposure, not effect. Run it yourself with
-        <code>crosstalk model &lt;name&gt;</code>.</p>
-      <div class="table-scroll"><table id="models-table" class="list models"></table></div>
-      <div class="controls">
-        <label for="model-select">Model</label>
-        <select id="model-select"></select>
-      </div>
-      <div id="model-detail" class="model-detail" aria-live="polite"></div>
-      <h3 class="strip-title">Papers that say they removed overlaps</h3>
-      <ul id="strip-list" class="plain strip"></ul>
-      <p class="provenance" data-figure="models"></p>
-    </section>
+    <div class="reading-list">
+      <h2>More findings</h2>
+      <section id="matrix">
+        <details class="topic">
+          <summary>Compare training and test datasets</summary>
+          <p class="section-intro">Each cell counts clips in the column’s dataset that share a source with the dataset on the left. Select an underlined count to see example clips.</p>
+          <div class="controls" role="group" aria-label="Matrix view">
+            <div class="segmented" id="family-switch" role="tablist" aria-label="Family">
+              <button type="button" role="tab" data-family="freesound" aria-selected="true">Freesound</button>
+              <button type="button" role="tab" data-family="youtube" aria-selected="false">YouTube</button>
+            </div>
+            <label id="level-control" hidden>Match on
+              <select id="level-select">
+                <option value="video">the same video</option>
+                <option value="start">the same video and start second</option>
+                <option value="window">the same video, starts under 10 s apart</option>
+              </select>
+            </label>
+          </div>
+          <div class="table-scroll"><table id="matrix-table" class="matrix"></table></div>
+          <div id="cell-clips" class="cell-clips" aria-live="polite" hidden></div>
+          <p id="matrix-empty" class="muted" hidden>No overlap at this level.</p>
+          <p class="note">Inherited matches occur when one dataset draws from another. For WavCaps AudioSet-SL, we infer missing start times from AudioSet. Two clips from one video can cover different seconds.</p>
+          <div class="provenance" data-figure="matrix_freesound"></div>
+          <div class="provenance" data-figure="matrix_youtube" hidden></div>
+          <div class="provenance" data-figure="cell_clips"></div>
+        </details>
+      </section>
+      <section id="models">
+        <details class="topic">
+          <summary>Which models used these datasets?</summary>
+          <p class="section-intro">Select a model to read its paper’s training claims. The range describes contamination risk. It cannot measure an effect on scores.</p>
+          <div class="controls">
+            <label for="model-select">Model</label>
+            <select id="model-select"></select>
+          </div>
+          <p class="note">We count <strong>confirmed whole splits</strong> separately from <strong>all stated splits</strong>, which include partial and unclear claims. Neither count is exact for YouTube.</p>
+          <div id="model-detail" class="model-detail" aria-live="polite"></div>
+          <details>
+            <summary>Compare all models</summary>
+            <div class="table-scroll"><table id="models-table" class="list models"></table></div>
+            <h3 class="strip-title">Papers that report removing overlaps</h3>
+            <ul id="strip-list" class="plain strip"></ul>
+          </details>
+          <div class="provenance" data-figure="models"></div>
+        </details>
+      </section>
+      <section id="benchmarks">
+        <details class="topic">
+          <summary>Which test sets share sources?</summary>
+          <p class="section-intro">Some overlap is intentional. VGGSound’s authors chose test clips that also appear in AudioSet’s evaluation set.</p>
+          <div class="table-scroll"><table id="benchmark-table" class="list"></table></div>
+          <div class="provenance" data-figure="benchmark_pairs"></div>
+          <div class="provenance" data-figure="folds"></div>
+        </details>
+      </section>
+      <section id="coverage">
+        <details class="topic">
+          <summary>What do exclusion lists cover?</summary>
+          <p class="section-intro">WavCaps and DCASE 2024 listed items to leave out of training or evaluation. These counts show which clips the lists cover.</p>
+          <div class="table-scroll"><table id="coverage-table" class="list"></table></div>
+          <div class="table-scroll"><table id="dcase-table" class="list"></table></div>
+          <div class="provenance" data-figure="coverage"></div>
+        </details>
+      </section>
+      <section id="tier2" hidden>
+        <details class="topic">
+          <summary>Same uploader, different recordings</summary>
+          <p class="section-intro">The clips have the same uploader and sound class. This is a risk signal, not a shared recording. Each count is a floor because some datasets, including UrbanSound8K, omit uploader IDs.</p>
+          <div class="table-scroll"><table id="tier2-table" class="list"></table></div>
+          <div class="provenance" data-figure="tier2"></div>
+        </details>
+      </section>
+    </div>
 
-    <section id="matrix" aria-labelledby="matrix-title">
-      <h2 id="matrix-title">Overlap matrix</h2>
-      <p class="section-intro">Each cell: how many clips of the benchmark (column) share a source with a clip of the
-        training or validation split (row), out of the benchmark's size. Hover a cell for the number of shared sources.
-        <code>crosstalk audit --eval &lt;column&gt; --train &lt;row&gt;</code> lists the clips.</p>
-      <div class="controls" role="group" aria-label="Matrix view">
-        <div class="segmented" id="family-switch" role="tablist" aria-label="Family">
-          <button type="button" role="tab" data-family="freesound" aria-selected="true">Freesound (shared recording)</button>
-          <button type="button" role="tab" data-family="youtube" aria-selected="false">YouTube (shared video)</button>
-        </div>
-        <label id="level-control" hidden>Match on
-          <select id="level-select">
-            <option value="video">the same video</option>
-            <option value="start">the same video and start second</option>
-            <option value="window">the same video, starts under 10 s apart</option>
-          </select>
-        </label>
-      </div>
-      <div class="table-scroll"><table id="matrix-table" class="matrix"></table></div>
-      <div id="cell-clips" class="cell-clips" aria-live="polite" hidden></div>
-      <p id="matrix-empty" class="muted" hidden>No overlap at this level.</p>
-      <ul class="legend muted">
-        <li><strong>contamination risk</strong>: a training split against a benchmark. <strong>validation
-          overlap</strong>: a validation split on either side. <strong>benchmark overlap</strong>: two benchmarks.</li>
-        <li><span class="mark">inherited</span> holds by construction: one dataset is cut from the other.</li>
-        <li><span class="mark">inferred</span> WavCaps AudioSet-SL gives no start second, so counts that compare starts
-          borrow it from AudioSet's tables.</li>
-      </ul>
-      <p class="provenance" data-figure="matrix_freesound"></p>
-      <p class="provenance" data-figure="matrix_youtube" hidden></p>
-      <p class="provenance" data-figure="cell_clips"></p>
-    </section>
-
-    <section id="benchmarks" aria-labelledby="benchmarks-title">
-      <h2 id="benchmarks-title">Benchmarks that share sources with each other</h2>
-      <p class="section-intro">Pairs of benchmarks cut from the same recordings or videos, and folds of one benchmark
-        that share a recording. Some of these are by design: VGGSound built its test set to intersect AudioSet's
-        evaluation set.</p>
-      <div class="table-scroll"><table id="benchmark-table" class="list"></table></div>
-      <p class="provenance" data-figure="benchmark_pairs"></p>
-      <p class="provenance" data-figure="folds"></p>
-    </section>
-
-    <section id="coverage" aria-labelledby="coverage-title">
-      <h2 id="coverage-title">What the published exclusion lists already cover</h2>
-      <p class="section-intro">WavCaps published lists of its own items to drop before zero-shot tests, and DCASE 2024
-        published Freesound IDs to keep out of training. For each overlap with WavCaps, how many affected benchmark
-        clips a list already covers.</p>
-      <div class="table-scroll"><table id="coverage-table" class="list"></table></div>
-      <div class="table-scroll"><table id="dcase-table" class="list"></table></div>
-      <p class="provenance" data-figure="coverage"></p>
-    </section>
-
-    <section id="tier2" aria-labelledby="tier2-title" hidden>
-      <h2 id="tier2-title">Tier 2: a shared uploader and class</h2>
-      <p class="section-intro">Benchmark clips with no shared recording in the training splits, whose uploader also
-        uploaded a training clip of the same class. This is a risk signal, not a shared recording: the two clips are
-        different recordings by one uploader. Classes are matched through <code>class_map.csv</code>.</p>
-      <p class="note">Each count is a floor. A clip is checked only when a dataset names the uploader of its
-        recording. UrbanSound8K names no uploaders, so its slices are checked through the uploaders other datasets
-        name, and the last column counts the clips that could not be checked.</p>
-      <div class="table-scroll"><table id="tier2-table" class="list"></table></div>
-      <p class="provenance" data-figure="tier2"></p>
-    </section>
-
-    <section id="explore" aria-labelledby="explore-title">
-      <h2 id="explore-title">Explore it</h2>
-      <p class="section-intro">The store ships in the repository as <code>data/crosstalk.rl</code>. Everything below
-        opens it read-only. To run Cypher with nothing installed, open the <a href="query.html">query page</a>, which
-        loads a small proof subgraph into your browser. Its <a href="query.html#explore">Trace a clip</a> section
-        lists the clips behind a count and draws each clip's path, with no Cypher to type.</p>
-      <ul class="plain">
-        <li><code>crosstalk serve --store data/crosstalk.rl</code> serves it on 127.0.0.1: the HTTP Query API on port
-          7474 (Neo4j Browser), Bolt on 7687 (Neo4j drivers, cypher-shell) and MCP on 8000 (agents).</li>
-        <li><code>crosstalk model Pengi --store data/crosstalk.rl</code>: one model's training splits, counts and
-          quotes.</li>
-        <li><code>crosstalk audit --eval esc50 --train fsd50k_train --out manifest.csv --store data/crosstalk.rl</code>:
-          every affected clip and the source it shares.</li>
-        <li><code>crosstalk explain esc50:1-101336-A-30.wav --store data/crosstalk.rl</code>: the path behind one
-          clip.</li>
-        <li><code>crosstalk query "MATCH (s:Split) RETURN s.name, s.size" --store data/crosstalk.rl</code>: any Cypher
-          statement.</li>
-      </ul>
-    </section>
-
-    <section id="rebuild" aria-labelledby="rebuild-title">
-      <h2 id="rebuild-title">Rebuild it</h2>
-      <p class="section-intro">From the pinned metadata to a checked store. The build compares every count with an
-        independent recount and the published numbers, and ships nothing if a line fails.</p>
-      <pre><code>pip install -e .
-bash scripts/install-relate.sh        # or: powershell scripts/install-relate.ps1
-crosstalk fetch                       # the pinned files into data/raw/, each SHA-256 checked
-crosstalk build --raw data/raw        # adapters, store, recounts, check lines
-python -m crosstalk.export_page --store data/crosstalk.rl   # this page's data</code></pre>
-    </section>
-
-    <section id="about" aria-labelledby="about-title">
-      <h2 id="about-title">Sources and prior art</h2>
-      <ul class="plain">
-        <li>The ESC-50, UrbanSound8K and Clotho counts against FSD50K reproduce the table in
-          <a href="https://retrocirce.github.io/appendix/">LAION-CLAP's online appendix</a> cell for cell. Crosstalk did
-          not discover them; it puts them in one graph with the model claims.</li>
-        <li>MMAudio (<a href="https://arxiv.org/html/2412.15322">Appendix E</a>) published AudioCaps-in-VGGSound and
-          VGGSound-in-AudioSet counts and removed them by video ID.</li>
-        <li>VGGSound's <a href="https://ar5iv.labs.arxiv.org/html/2004.14368">own paper</a> intersects its test set
-          with AudioSet's evaluation set on purpose.</li>
-        <li>Uploaders appear only as pseudonymous keys. No uploader name is in the store or on this page.</li>
-      </ul>
-      <p id="store-meta" class="muted"></p>
-      <p class="provenance" data-figure="splits"></p>
-    </section>
+    <div class="reading-list">
+      <h2>Evidence</h2>
+      <section id="published">
+        <details class="topic">
+          <summary>Published counts and our results</summary>
+          <p class="section-intro">We checked the published counts in Relate. Select a comparison to see the source.</p>
+          <div class="table-scroll"><table id="published-table" class="list"></table></div>
+          <div class="provenance" data-figure="published"></div>
+        </details>
+      </section>
+      <section id="worked">
+        <details class="topic">
+          <summary>Examples of clips that share a source</summary>
+          <div id="worked-paths" class="paths"></div>
+          <div class="provenance" data-figure="worked"></div>
+          <figure id="path-figure" class="path-figure" hidden>
+            <iframe id="path-frame" title="Graph of the first example" loading="lazy"></iframe>
+            <figcaption id="path-caption" class="muted"></figcaption>
+          </figure>
+          <div class="provenance" data-figure="path_view"></div>
+        </details>
+      </section>
+      <section id="about">
+        <details class="topic">
+          <summary>Sources and methods</summary>
+          <ul class="plain">
+            <li>The <a href="https://retrocirce.github.io/appendix/">LAION-CLAP appendix</a> reports the FSD50K comparisons with ESC-50, UrbanSound8K and Clotho.</li>
+            <li><a href="https://arxiv.org/html/2412.15322">MMAudio, Appendix E</a> describes matches by YouTube video ID.</li>
+            <li>The <a href="https://ar5iv.labs.arxiv.org/html/2004.14368">VGGSound paper</a> explains its overlap with AudioSet.</li>
+          </ul>
+          <p id="tiers" class="note"></p>
+          <p id="store-meta" class="muted"></p>
+          <div class="provenance" data-figure="splits"></div>
+        </details>
+      </section>
+      <section id="rebuild">
+        <details class="topic">
+          <summary>Reproduce the analysis</summary>
+          <p class="section-intro">Follow the <a href="https://github.com/Pratham-204/crosstalk#readme">setup instructions</a> to build the graph and check the counts. Each result above includes its query and command.</p>
+        </details>
+      </section>
+    </div>
   </main>
-
-  <noscript><p class="wrap">This page draws its tables with JavaScript from data.js, which sits next to it.</p></noscript>
+  <noscript><p class="wrap">Turn on JavaScript to see the counts and tables.</p></noscript>
   <script src="data.js"></script>
   <script src="app.js"></script>
 </body>

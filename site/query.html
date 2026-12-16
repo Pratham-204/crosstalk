@@ -3,103 +3,91 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Crosstalk: run a query</title>
-  <meta name="description" content="Run Cypher in your browser on a proof subgraph of the Crosstalk store, with Relate's WebAssembly build.">
+  <title>Clip explorer · Crosstalk</title>
+  <meta name="description" content="Choose two audio datasets and trace a test clip to the training clips that share its source.">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="query.css">
 </head>
 <body>
-  <p id="from-disk" class="banner" hidden>This page needs a web server and does not run from a file on disk: open
-    https://pratham-204.github.io/crosstalk/query.html, or run
-    <code>python -m http.server 8080 --bind 127.0.0.1 --directory site</code> in the repository and open
-    http://127.0.0.1:8080/query.html.</p>
-
-  <header class="wrap hero">
-    <h1>Crosstalk: run a query</h1>
-    <p class="lede">Run Cypher in your browser. Relate's WebAssembly build loads a small part of the Crosstalk store
-      into this page and answers here. The page sends your statements nowhere.</p>
-    <p class="note">Every count here is <strong>exposure, not effect</strong>: it says which test clips a model may have
-      heard in training, not how much any score moved.</p>
-    <nav aria-label="Sections">
-      <a href="index.html">Main page</a>
-      <a href="#data">What the data is</a>
-      <a href="#explore">Trace a clip</a>
-      <a href="#ready">Ready-made queries</a>
-      <a href="#query">Query</a>
+  <a class="skip" href="#explore">Skip to dataset pairs</a>
+  <p id="from-disk" class="banner" hidden>Open https://pratham-204.github.io/crosstalk/query.html to use the Explorer.
+    To run it locally, run <code>python -m http.server 8080 --bind 127.0.0.1 --directory site</code> in the repository
+    and open http://127.0.0.1:8080/query.html.</p>
+  <header class="mast">
+    <nav class="wrap" aria-label="Crosstalk">
+      <span class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 15v6M9 9v18M15 4v28M21 12v12M27 7v22M33 15v6"/></svg>Crosstalk</span>
+      <a href="index.html">Findings</a>
+      <a href="#explore" aria-current="page">Explorer</a>
     </nav>
   </header>
-
   <main class="wrap">
-    <section id="data" aria-labelledby="data-title">
-      <h2 id="data-title">What the data is</h2>
-      <p class="what">The data is a proof subgraph, not the full store: <strong>17,435 nodes and 28,133
-        relationships</strong>. It holds every ESC-50 and UrbanSound8K clip that shares a Freesound recording with
-        FSD50K train or WavCaps Freesound, those recordings, and the training clips cut from them. It holds every
-        AudioCaps test clip, its YouTube video, and the AudioSet train clip on that video. It holds all 18 splits and
-        all 10 models, with what each paper says it trained on, what it reports and what it removed. The four exclusion
-        lists are here by name, without their items. It holds no uploader and no uploader key. It holds no Clotho clip,
-        because Clotho clip ids are file names written by uploaders and this project publishes none of them, so no
-        query here counts Clotho clips. A count of ESC-50, UrbanSound8K or AudioCaps test clips that share a source with
-        one of those training splits equals the full store's count, and so do the model and paper rows. Any other count
-        is true only on this subgraph: the number of clips in a split, for example, or anything on FSD50K eval, VGGSound
-        or AudioSet eval. This page runs relate-wasm 1.6.0. The store and every figure on the main page come from
-        Relate 1.5.0.</p>
-    </section>
-
     <section id="explore" aria-labelledby="explore-title">
-      <h2 id="explore-title">Trace a clip</h2>
-      <p class="section-intro">Pick a benchmark and a training split. Relate lists the benchmark clips that share a
-        source with a clip of that training split: a clip either shares a source recording with it or shares a YouTube
-        video with it. Choose a clip to draw its path. Every answer here comes from the proof subgraph on this page.
-        Each count is a contamination risk: exposure, not effect.</p>
-      <p id="explore-status" class="status" role="status" aria-live="polite">Waiting for Relate.</p>
+      <h1 id="explore-title">Trace a clip</h1>
+      <p class="lede">Pick a pair of datasets to see which test clips share a recording or YouTube video with training data.</p>
+      <p id="explore-status" class="status" role="status" aria-live="polite">Loading dataset pairs…</p>
       <pre id="explore-error" class="query-error" role="alert" hidden></pre>
       <div id="explore-ui" hidden>
-        <div id="explore-pairs" class="pairs"></div>
-        <p class="muted">For these pairs the counts equal the full store's. A path is drawn from the proof subgraph,
-          so it can hold fewer rows than the full store has for that clip.</p>
-        <p id="explore-meta" class="explore-meta" aria-live="polite"></p>
+        <div class="pair-head" aria-hidden="true">
+          <span>Test set</span><span>Training set</span><span>Matching clips</span>
+        </div>
+        <div id="explore-pairs" class="pairs" role="group" aria-label="Choose a test and training pair"></div>
+        <p id="explore-meta" class="explore-meta" tabindex="-1" aria-live="polite"></p>
         <div class="table-scroll clips-scroll"><table id="explore-clips" class="result"></table></div>
         <div id="explore-path" hidden>
-          <p id="explore-path-meta" class="explore-meta" aria-live="polite"></p>
-          <div class="graph-scroll">
+          <p id="explore-path-meta" class="explore-meta" tabindex="-1" aria-live="polite"></p>
+          <div class="graph-scroll" tabindex="0" role="region" aria-label="Clip path">
             <svg id="explore-graph" role="img" aria-label="No clip chosen yet." data-nodes="0" data-edges="0"></svg>
           </div>
-          <ul id="explore-legend" class="plain legend"></ul>
-          <div class="table-scroll"><table id="explore-rows" class="result"></table></div>
-          <p><button id="explore-open" type="button" class="link">Open this statement in the query box</button></p>
+          <details class="path-data">
+            <summary>Graph key and source rows</summary>
+            <ul id="explore-legend" class="plain legend"></ul>
+            <div class="table-scroll"><table id="explore-rows" class="result"></table></div>
+          </details>
+          <button id="explore-open" type="button" class="link">View the query for this clip</button>
         </div>
       </div>
     </section>
-
-    <section id="ready" aria-labelledby="ready-title">
-      <h2 id="ready-title">Ready-made queries</h2>
-      <p class="section-intro">Statements from the repository's own query files, with their parameters filled in.
-        Each says which file it comes from and whether its answer equals the full store's. Choose one to load it into
-        the box and run it.</p>
-      <ul id="ready-list" class="plain ready"></ul>
-    </section>
-
-    <section id="query" aria-labelledby="query-title">
-      <h2 id="query-title">Query</h2>
-      <p id="status" class="status" role="status" aria-live="polite">Loading Relate and the subgraph.</p>
-      <div id="query-ui" hidden>
-        <label for="cypher" class="box-label">Cypher, one statement. The page only reads the graph.</label>
-        <textarea id="cypher" rows="12" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
-        <div class="controls">
-          <button id="run" type="button" class="run">Run</button>
-          <span class="muted">or press Ctrl+Enter</span>
-          <span id="result-meta" class="result-meta" aria-live="polite"></span>
-        </div>
-        <p id="result-note" class="muted" hidden></p>
-        <pre id="result-error" class="query-error" role="alert" hidden></pre>
-        <div class="table-scroll"><table id="result-table" class="result"></table></div>
-      </div>
-    </section>
+    <div class="reading-list">
+      <section id="data">
+        <details class="topic">
+          <summary>What do these counts mean?</summary>
+          <p>Each test clip counts once, even if several training clips share its source. The counts measure possible exposure, not effect on model scores. Two clips can come from different parts of one video.</p>
+          <p>For these pairs the counts equal the full store's. Individual paths can have fewer links because this page uses a subset of the data.</p>
+          <details>
+            <summary>Dataset coverage and versions</summary>
+            <p>This page uses a proof subgraph, not the full store. It has 17,435 nodes and 28,133 relationships, with all 18 splits and all 10 models.</p>
+            <p>It includes matching ESC-50 and UrbanSound8K clips, every AudioCaps test clip and their linked training clips. It contains no Clotho clip IDs, no uploader keys and no individual exclusion list entries.</p>
+            <p>Model records, paper records and stored split sizes match the full store. Counts of the clip nodes loaded here are true only on this subgraph. This page runs relate-wasm 1.6.0. The findings use Relate 1.5.0.</p>
+          </details>
+        </details>
+      </section>
+      <section id="ready">
+        <details class="topic">
+          <summary>Try a sample query</summary>
+          <ul id="ready-list" class="plain ready"></ul>
+        </details>
+      </section>
+      <section id="query">
+        <details class="topic">
+          <summary>Write a Cypher query</summary>
+          <p id="status" class="status" role="status" aria-live="polite">Loading Relate and the graph…</p>
+          <div id="query-ui" hidden>
+            <label for="cypher" class="box-label">One read-only statement. It runs in your browser.</label>
+            <textarea id="cypher" rows="8" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+            <div class="controls">
+              <button id="run" type="button" class="run">Run query</button>
+              <span class="muted">Ctrl+Enter</span>
+              <span id="result-meta" class="result-meta" aria-live="polite"></span>
+            </div>
+            <p id="result-note" class="muted" hidden></p>
+            <pre id="result-error" class="query-error" role="alert" hidden></pre>
+            <div class="table-scroll"><table id="result-table" class="result"></table></div>
+          </div>
+        </details>
+      </section>
+    </div>
   </main>
-
-  <noscript><p class="wrap">This page runs Relate in your browser with JavaScript and WebAssembly. Without them it
-    cannot run a query.</p></noscript>
+  <noscript><p class="wrap">Enable JavaScript and WebAssembly to trace clips.</p></noscript>
   <script src="explore.js"></script>
   <script src="query.js"></script>
 </body>

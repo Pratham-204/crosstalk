@@ -7,6 +7,7 @@ cannot open a window narrower than about 500 px, and an iframe is a viewport of 
 width. No test here needs the network; each skips when no Chromium-based browser is installed.
 """
 import json
+import logging
 import os
 import queue
 import shutil
@@ -142,6 +143,30 @@ def _stop(process: subprocess.Popen) -> None:
     except subprocess.TimeoutExpired:
         process.kill()
         process.wait(timeout=20)
+    if sys.platform == "win32":
+        _stop_profile_workers(process)
+
+
+def _stop_profile_workers(browser: subprocess.Popen) -> None:
+    """Catch Chrome helpers started after taskkill took its process tree snapshot."""
+    try:
+        import psutil
+    except ImportError:
+        return
+    profile = next(arg for arg in browser.args if arg.startswith("--user-data-dir="))
+    executable = Path(browser.args[0]).name.lower()
+    for proc in psutil.process_iter(["name", "cmdline"]):
+        args = proc.info["cmdline"] or []
+        if (proc.info["name"] or "").lower() != executable or profile not in args:
+            continue
+        if not any(arg.startswith("--type=") for arg in args):
+            continue
+        try:
+            logging.info("event=stop_browser_worker browser_pid=%d worker_pid=%d", browser.pid, proc.pid)
+            proc.kill()
+            proc.wait(timeout=5)
+        except psutil.NoSuchProcess:
+            continue
 
 
 def _left_running(profile: Path) -> list[int]:

@@ -347,6 +347,11 @@ get("cancel-files").addEventListener("click", () => {
   leave(false);
 });
 get("back-sample").addEventListener("click", () => leave(true));
+document.querySelector(".skip").addEventListener("click", event => {
+  if (get("private").hidden) return;
+  event.preventDefault();
+  get("main").focus();
+});
 window.addEventListener("popstate", () => {
   if (!get("private").hidden) leave(false);
 });

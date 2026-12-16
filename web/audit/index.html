@@ -7,10 +7,11 @@
   <meta name="page-type" content="software">
   <meta name="site-kind" content="software">
   <meta name="theme-color" content="#fbfaf7">
-  <title>Recording overlap example · Crosstalk</title>
-  <meta name="description" content="Check five invented audio rows against two Freesound ID lists and see how a repeated recording affects the result.">
+  <title>Compare Freesound IDs · Crosstalk</title>
+  <meta name="description" content="Find shared Freesound recordings in your CSV files. Run a private comparison in your browser or try the example.">
   <link rel="icon" href="./mark.svg">
   <link rel="stylesheet" href="./audit.css">
+  <link rel="stylesheet" href="./files.css">
   <script type="module" src="./audit.mjs"></script>
 </head>
 <body>
@@ -22,71 +23,130 @@
     <symbol id="file" viewBox="0 0 24 24"><path d="M13 3H5v18h14V9l-6-6Zm0 0v6h6M9 13h6m-6 4h4"/></symbol>
     <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
   </svg>
-  <a class="skip" href="#main">Skip to the example</a>
+  <a class="skip" href="#main">Skip to the comparison</a>
   <header><nav class="wrap" aria-label="Crosstalk">
     <a class="brand" href="../"><img src="./mark.svg" alt="" width="34" height="34">Crosstalk</a>
     <a href="../#published">Published findings</a>
     <a href="../query.html#explore">Explorer <svg aria-hidden="true"><use href="#out"/></svg></a>
   </nav></header>
   <main class="wrap" id="main">
-    <div class="hero" id="entry">
-      <div>
-        <p class="kicker">Interactive example</p>
-        <h1>Compare Freesound IDs</h1>
-        <p class="lede">Find the recordings that five sample rows share with two reference lists. All IDs in this example are invented.</p>
-        <button type="button" id="example-button" class="primary" disabled>Try the example <svg aria-hidden="true"><use href="#arrow"/></svg></button>
-      </div>
-      <svg class="wave" viewBox="0 0 510 246" preserveAspectRatio="none" aria-hidden="true" id="wave"></svg>
-    </div>
-    <div id="audit-status" role="status" aria-live="polite" data-state="loading">Preparing the example…</div>
-    <details id="diagnostics" hidden>
-      <summary>Technical details</summary>
-      <pre id="events"></pre>
-    </details>
-    <button type="button" id="cancel" hidden>Cancel check</button>
-    <noscript>Enable JavaScript to run the example in your browser.</noscript>
-    <div id="audit-result" hidden>
-      <div class="result-head">
+    <div id="sample">
+      <div class="hero" id="entry">
         <div>
-          <p class="kicker">Example results · Invented IDs</p>
-          <h1 id="result-title" tabindex="-1"><span id="matched-rows"></span> of <span id="total-rows"></span> rows match</h1>
-          <p class="lede">The matches cover <strong id="matched-recordings"></strong> <span id="recording-label"></span>. Excluding matched rows would leave <strong id="remaining-rows"></strong> rows.</p>
+          <p class="kicker">Recording overlap</p>
+          <h1>Compare Freesound IDs</h1>
+          <p class="lede">See which rows in your CSV share a recording with one or two reference lists. Your files stay in this browser.</p>
+          <div class="actions">
+            <button type="button" id="use-files" class="primary" disabled>Use my files <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+            <button type="button" id="example-button" disabled>Try the example</button>
+          </div>
         </div>
-        <button type="button" id="reset-button"><svg aria-hidden="true"><use href="#reset"/></svg>Start over</button>
+        <svg class="wave" viewBox="0 0 510 246" preserveAspectRatio="none" aria-hidden="true" id="wave"></svg>
+      </div>
+      <div id="audit-status" role="status" aria-live="polite" data-state="loading">Preparing the example…</div>
+      <details id="diagnostics" hidden>
+        <summary>Technical details</summary>
+        <pre id="events"></pre>
+      </details>
+      <button type="button" id="cancel" hidden>Cancel check</button>
+      <noscript>Enable JavaScript to run the example in your browser.</noscript>
+      <div id="audit-result" hidden>
+        <div class="result-head">
+          <div>
+            <p class="kicker">Example results · Invented IDs</p>
+            <h1 id="result-title" tabindex="-1"><span id="matched-rows"></span> of <span id="total-rows"></span> rows match</h1>
+            <p class="lede">The matches cover <strong id="matched-recordings"></strong> <span id="recording-label"></span>. Excluding matched rows would leave <strong id="remaining-rows"></strong> rows.</p>
+          </div>
+          <button type="button" id="reset-button"><svg aria-hidden="true"><use href="#reset"/></svg>Start over</button>
+        </div>
+      </div>
+      <div class="workspace" id="workspace" hidden>
+        <section class="sheet" aria-labelledby="table-title">
+          <div class="sheet-head">
+            <h2 id="table-title">Example · Invented IDs</h2>
+            <a id="download-input" download="example-input.csv"><svg aria-hidden="true"><use href="#download"/></svg>Input CSV</a>
+          </div>
+          <table id="preview-table" aria-label="Invented input rows">
+            <thead><tr><th>Row</th><th>Freesound ID</th><th>Class</th><th>Fold</th></tr></thead>
+            <tbody id="input-rows"></tbody>
+          </table>
+          <table id="result-table" aria-label="Example comparison by input row" hidden>
+            <thead><tr><th>Row</th><th>Freesound ID</th><th>Result</th><th>Found in</th></tr></thead>
+            <tbody id="result-rows"></tbody>
+          </table>
+        </section>
+        <section class="sheet refs" aria-labelledby="ref-title">
+          <div class="sheet-head"><h2 id="ref-title">Reference lists</h2></div>
+          <div class="reference">
+            <div><h3><svg aria-hidden="true"><use href="#file"/></svg>Reference 1</h3><span class="ids" id="reference-1-ids"></span></div>
+            <a id="download-ref-1" download="example-reference-1.csv" aria-label="Download Reference 1 CSV"><svg aria-hidden="true"><use href="#download"/></svg>CSV</a>
+          </div>
+          <div class="reference">
+            <div><h3><svg aria-hidden="true"><use href="#file"/></svg>Reference 2</h3><span class="ids" id="reference-2-ids"></span></div>
+            <a id="download-ref-2" download="example-reference-2.csv" aria-label="Download Reference 2 CSV"><svg aria-hidden="true"><use href="#download"/></svg>CSV</a>
+          </div>
+          <div id="change" hidden>
+            <label><input type="checkbox" id="example-toggle" checked>Include 1003 in Reference 2</label>
+            <p>Change this to see how row 3 is affected.</p>
+          </div>
+          <p id="reference-note">A row matches if its ID appears in at least one list. An ID in both lists still counts once per row.</p>
+        </section>
       </div>
     </div>
-    <div class="workspace" id="workspace" hidden>
-      <section class="sheet" aria-labelledby="table-title">
-        <div class="sheet-head">
-          <h2 id="table-title">Sample input</h2>
-          <a id="download-input" download="example-input.csv"><svg aria-hidden="true"><use href="#download"/></svg>Input CSV</a>
+    <section id="private" hidden aria-labelledby="file-title">
+      <div class="file-heading">
+        <h1 id="file-title" tabindex="-1"><span id="file-prompt">Compare your files</span><span id="file-headline"></span></h1>
+        <button type="button" id="file-reset"><svg aria-hidden="true"><use href="#reset"/></svg>Start over</button>
+      </div>
+      <div id="file-setup">
+        <p class="file-intro">Choose the CSV you want to check and a list of recordings to check it against. Nothing is uploaded.</p>
+        <fieldset id="file-controls" disabled>
+          <legend>Choose CSV files and map their columns</legend>
+          <div id="pickers" class="sheet"></div>
+          <button type="button" id="add-reference" class="text-action">+ Add a second reference</button>
+        </fieldset>
+        <p id="file-status" role="status" aria-live="polite"></p>
+        <div class="actions">
+          <button type="button" class="primary" id="run-check" disabled>Run check <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          <button type="button" id="cancel-files" hidden>Cancel</button>
+          <button type="button" id="back-sample" class="text-action">Try the example</button>
         </div>
-        <table id="preview-table" aria-label="Invented input rows">
-          <thead><tr><th>Row</th><th>Freesound ID</th><th>Class</th><th>Fold</th></tr></thead>
-          <tbody id="input-rows"></tbody>
-        </table>
-        <table id="result-table" aria-label="Example comparison by input row" hidden>
-          <thead><tr><th>Row</th><th>Freesound ID</th><th>Result</th><th>Found in</th></tr></thead>
-          <tbody id="result-rows"></tbody>
-        </table>
-      </section>
-      <section class="sheet refs" aria-labelledby="ref-title">
-        <div class="sheet-head"><h2 id="ref-title">Reference lists</h2></div>
-        <div class="reference">
-          <div><h3><svg aria-hidden="true"><use href="#file"/></svg>Reference 1</h3><span class="ids" id="reference-1-ids"></span></div>
-          <a id="download-ref-1" download="example-reference-1.csv" aria-label="Download Reference 1 CSV"><svg aria-hidden="true"><use href="#download"/></svg>CSV</a>
+        <details class="help">
+          <summary>What files can I use?</summary>
+          <p>Use UTF-8 CSVs with a header and a column of positive Freesound IDs. Each file can have up to 350,000 rows and be up to 25 MiB. The combined limit is 50 MiB.</p>
+          <p>Only have one file? Try the example to download a sample input and two invented reference lists.</p>
+        </details>
+      </div>
+      <div id="file-result" hidden>
+        <p id="file-summary" aria-live="polite"></p>
+        <div class="filters">
+          <label>Result<select id="status-filter">
+            <option value="">All rows</option><option value="match">Match</option>
+            <option value="no_match">No match</option><option value="unresolved">Unresolved</option>
+          </select></label>
+          <label>Found in<select id="ref-filter">
+            <option value="">All references</option><option value="ref_1">Reference 1</option><option value="ref_2">Reference 2</option>
+          </select></label>
+          <button type="button" id="edit-files">Change files or columns</button>
         </div>
-        <div class="reference">
-          <div><h3><svg aria-hidden="true"><use href="#file"/></svg>Reference 2</h3><span class="ids" id="reference-2-ids"></span></div>
-          <a id="download-ref-2" download="example-reference-2.csv" aria-label="Download Reference 2 CSV"><svg aria-hidden="true"><use href="#download"/></svg>CSV</a>
+        <div class="sheet">
+          <table aria-label="Input rows in file order">
+            <thead><tr><th>Row</th><th>Result</th><th>Found in</th></tr></thead>
+            <tbody id="review-rows"></tbody>
+          </table>
+          <p id="empty-filter" hidden>No rows match these filters.</p>
         </div>
-        <div id="change" hidden>
-          <label><input type="checkbox" id="example-toggle" checked>Include 1003 in Reference 2</label>
-          <p>Change this to see how row 3 is affected.</p>
+        <div class="pages">
+          <span id="page-range" role="status"></span>
+          <button type="button" id="previous">Previous</button>
+          <button type="button" id="next">Next</button>
         </div>
-        <p id="reference-note">A row matches if its ID appears in at least one list. An ID in both lists still counts once per row.</p>
-      </section>
-    </div>
+      </div>
+      <details class="help" id="file-diagnostics" hidden>
+        <summary>Technical details</summary>
+        <pre id="file-events"></pre>
+      </details>
+    </section>
     <footer>
       <span><svg aria-hidden="true"><use href="#lock"/></svg>Runs in your browser</span>
       <span>Shared IDs show a common source. The audio itself isn’t compared.</span>

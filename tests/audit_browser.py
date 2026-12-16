@@ -1,3 +1,4 @@
+import argparse
 import shutil
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -105,13 +106,16 @@ def run_audit(tmp_path, width, fragment=False, missing=None):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Preview the staged CSV comparison on loopback.")
+    parser.add_argument("--port", type=int, default=4185)
+    args = parser.parse_args()
     with TemporaryDirectory() as folder:
         root = Path(folder)
         shutil.copytree(REPO_ROOT / "site", root / "crosstalk")
         stage(root)
         handler = partial(SimpleHTTPRequestHandler, directory=root)
-        with ThreadingHTTPServer(("127.0.0.1", 4185), handler) as server:
-            print(f"Preview at http://127.0.0.1:4185{ROUTE}", flush=True)
+        with ThreadingHTTPServer(("127.0.0.1", args.port), handler) as server:
+            print(f"Preview at http://127.0.0.1:{server.server_port}{ROUTE}", flush=True)
             try:
                 server.serve_forever()
             except KeyboardInterrupt:

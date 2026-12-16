@@ -1,4 +1,5 @@
 import "./wave.mjs";
+import {openFiles} from "./files.mjs";
 
 const get = id => document.getElementById(id);
 const button = get("example-button");
@@ -9,6 +10,7 @@ const events = [];
 let worker;
 let runId = 0;
 let timeout;
+let autoRun = location.hash === "#example";
 
 function stage(state, message, fields = {}) {
   status.dataset.state = state;
@@ -76,7 +78,7 @@ function showResults(active) {
   get("audit-result").hidden = !active;
   get("result-table").hidden = !active;
   get("change").hidden = !active;
-  get("table-title").textContent = active ? "Row details" : "Sample input";
+  get("table-title").textContent = active ? "Row details" : "Example · Invented IDs";
 }
 
 function release() {
@@ -96,6 +98,7 @@ function fail(code) {
   showResults(false);
   get("workspace").hidden = true;
   button.textContent = "Try again";
+  get("use-files").disabled = true;
   button.disabled = false;
   button.focus();
 }
@@ -105,6 +108,7 @@ function request(type) {
   clearTimeout(timeout);
   timeout = setTimeout(() => fail("worker_timeout"), 10000);
   if (type === "compare") {
+    get("use-files").disabled = true;
     button.disabled = true;
     get("audit-result").hidden = true;
     get("result-table").hidden = true;
@@ -128,9 +132,13 @@ function receive({data}) {
     data.refs.forEach((ids, index) => showIds(index + 1, ids));
     data.files.forEach((csv, index) => setDownload(downloads[index], csv));
     get("workspace").hidden = false;
+    get("use-files").disabled = false;
     button.disabled = false;
     stage("ready", "The example is ready.");
-    if (location.hash === "#example") request("compare");
+    if (autoRun) {
+      autoRun = false;
+      request("compare");
+    }
     return;
   }
   const {matched, distinct, unmatched, unresolved} = data.summary;
@@ -161,6 +169,18 @@ function boot() {
   }
 }
 
+get("use-files").addEventListener("click", () => {
+  if (location.hash) history.replaceState(null, "", location.pathname);
+  for (const link of downloads) setDownload(link, null);
+  get("sample").hidden = true;
+  openFiles(tryExample => {
+    get("sample").hidden = false;
+    autoRun = tryExample;
+    reset();
+    if (!tryExample) get("use-files").focus();
+  });
+});
+
 button.addEventListener("click", () => {
   if (worker) request("compare");
   else location.reload();
@@ -169,6 +189,7 @@ button.addEventListener("click", () => {
 toggle.addEventListener("change", () => request("compare"));
 function reset() {
   if (location.hash) history.replaceState(null, "", location.pathname);
+  get("use-files").disabled = false;
   toggle.checked = true;
   get("result-rows").replaceChildren();
   showResults(false);

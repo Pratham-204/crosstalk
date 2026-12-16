@@ -1,4 +1,5 @@
 import {headersFor, readRows, compare, coverage} from "./match.mjs";
+import {buildReport, exportFile, groupLabel} from "./reports.mjs";
 
 const files = new Map();
 const maxFile = 25 * 1024 * 1024;
@@ -56,10 +57,12 @@ function mapFile({role, file, mapping}) {
   return {type: "mapped", headers, columns, stats};
 }
 
-function page({status = "", reference = "", offset = 0}) {
+function page({status = "", reference = "", group, offset = 0}) {
   if (!offset) {
-    view = !status && !reference ? result.rows : result.rows.filter(row =>
-      (!status || row.status === status) && (!reference || row.refs.includes(reference)));
+    const selected = group && result.report.groups[group.dimension][group.index];
+    view = !status && !reference && !group ? result.rows : result.rows.filter(row =>
+      (!status || row.status === status) && (!reference || row.refs.includes(reference)) &&
+      (!group || groupLabel(row, group.dimension) === selected.label));
   }
   const rows = view.slice(offset, offset + pageSize).map(({number, status, reason, refs, duplicateOf}) =>
     ({number, status, reason, refs, duplicateOf}));
@@ -70,19 +73,38 @@ function run() {
   const input = files.get("input");
   if (!input?.rows || !files.get("ref_1")?.rows) reject("missing_reference");
   const references = {};
-  let partial = false;
+  const sources = {input: input.stats};
   for (const key of ["ref_1", "ref_2"]) {
     const ref = files.get(key);
     if (!ref) continue;
     if (!ref.rows) reject("empty_reference");
     references[key] = ref.rows;
-    if (ref.stats.missing) partial = true;
+    sources[key] = ref.stats;
   }
   result = compare(input.rows, references);
-  return {type: "result", summary: result.summary, partial, ...page({})};
+  result.report = buildReport(result, sources, input.columns);
+  const {groups, complete} = result.report;
+  const partial = Boolean(sources.ref_1.missing || sources.ref_2?.missing);
+  return {type: "result", summary: result.summary, groups, complete, partial, ...page({})};
 }
 
-self.onmessage = ({data}) => {
+async function download({format, includeLabels, includeHashes}) {
+  const current = result;
+  if (!current) reject("no_result");
+  let report = current.report;
+  if (includeHashes && format === "json") {
+    const fingerprints = {algorithm: "SHA-256"};
+    for (const key of Object.keys(report.coverage)) {
+      const digest = await crypto.subtle.digest("SHA-256", bytes(files.get(key).file));
+      if (current !== result) return;
+      fingerprints[key] = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    }
+    report = {...report, fingerprints};
+  }
+  return {type: "export", ...exportFile(format, current, report, includeLabels)};
+}
+
+self.onmessage = async ({data}) => {
   const {runId, type, role} = data;
   try {
     let response;
@@ -91,6 +113,9 @@ self.onmessage = ({data}) => {
       response = mapFile(data);
     } else if (type === "compare") {
       response = run();
+    } else if (type === "export") {
+      response = await download(data);
+      if (!response) return;
     } else if (type === "page") {
       response = {type: "page", ...page(data)};
     } else {

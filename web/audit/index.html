@@ -119,27 +119,69 @@
       </div>
       <div id="file-result" hidden>
         <p id="file-summary" aria-live="polite"></p>
-        <div class="filters">
-          <label>Result<select id="status-filter">
-            <option value="">All rows</option><option value="match">Match</option>
-            <option value="no_match">No match</option><option value="unresolved">Unresolved</option>
-          </select></label>
-          <label>Found in<select id="ref-filter">
-            <option value="">All references</option><option value="ref_1">Reference 1</option><option value="ref_2">Reference 2</option>
-          </select></label>
-          <button type="button" id="edit-files">Change files or columns</button>
+        <div class="result-tools">
+          <details id="impact" hidden>
+            <summary id="impact-title">Group breakdown</summary>
+            <label id="group-choice">Group by
+              <select id="dimension"><option value="class">Class</option><option value="fold">Fold</option></select>
+            </label>
+            <p id="impact-note"></p>
+            <div class="sheet">
+              <table aria-labelledby="impact-title" aria-describedby="impact-note">
+                <thead><tr><th id="group-heading">Group</th><th>Total</th><th>Matched</th><th>Unresolved</th><th>Remaining</th></tr></thead>
+                <tbody id="group-rows"></tbody>
+              </table>
+            </div>
+            <div class="pages" id="group-pages" hidden>
+              <span id="group-range" role="status"></span>
+              <button type="button" id="prev-groups">Previous groups</button>
+              <button type="button" id="next-groups">Next groups</button>
+            </div>
+          </details>
+          <details id="downloads">
+            <summary>Download results</summary>
+            <p>Downloads cover all rows, even when you filter. They stay on your device after you start over.</p>
+            <p id="partial-note" hidden>Partial check. Some IDs could not be checked. Remaining counts are unavailable.</p>
+            <fieldset id="export-options" disabled>
+              <legend>Download options</legend>
+              <label id="include-labels"><input id="report-labels" type="checkbox">Include private group names in HTML and JSON</label>
+              <label><input id="report-hashes" type="checkbox">Include file fingerprints in JSON only</label>
+              <div class="actions">
+                <button type="button" data-format="html"><svg aria-hidden="true"><use href="#download"/></svg>Offline report (HTML)</button>
+                <button type="button" data-format="csv">Row review (CSV)</button>
+                <button type="button" data-format="json">Summary (JSON)</button>
+              </div>
+            </fieldset>
+            <span id="download-status" role="status"></span>
+          </details>
         </div>
-        <div class="sheet">
-          <table aria-label="Input rows in file order">
-            <thead><tr><th>Row</th><th>Result</th><th>Found in</th></tr></thead>
-            <tbody id="review-rows"></tbody>
-          </table>
-          <p id="empty-filter" hidden>No rows match these filters.</p>
-        </div>
-        <div class="pages">
-          <span id="page-range" role="status"></span>
-          <button type="button" id="previous">Previous</button>
-          <button type="button" id="next">Next</button>
+        <div id="row-tools">
+          <div id="chosen-group" hidden>
+            <span id="group-name"></span>
+            <button type="button" class="text-action" id="clear-group">Clear group</button>
+          </div>
+          <div class="filters">
+            <label>Result<select id="status-filter">
+              <option value="">All rows</option><option value="match">Match</option>
+              <option value="no_match">No match</option><option value="unresolved">Unresolved</option>
+            </select></label>
+            <label>Found in<select id="ref-filter">
+              <option value="">All references</option><option value="ref_1">Reference 1</option><option value="ref_2">Reference 2</option>
+            </select></label>
+            <button type="button" id="edit-files">Change files or columns</button>
+          </div>
+          <div class="sheet">
+            <table aria-label="Input rows in file order">
+              <thead><tr><th>Row</th><th>Result</th><th>Found in</th></tr></thead>
+              <tbody id="review-rows"></tbody>
+            </table>
+            <p id="empty-filter" hidden>No rows match these filters.</p>
+          </div>
+          <div class="pages">
+            <span id="page-range" role="status"></span>
+            <button type="button" id="previous">Previous</button>
+            <button type="button" id="next">Next</button>
+          </div>
         </div>
       </div>
       <details class="help" id="file-diagnostics" hidden>

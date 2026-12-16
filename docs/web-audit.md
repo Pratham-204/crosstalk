@@ -1,10 +1,10 @@
 # Compare Freesound IDs locally
 
-Run `python tests/audit_browser.py --port 4187` from the repository root and open [the local preview](http://127.0.0.1:4187/crosstalk/audit/). Stop the preview with Ctrl+C. This command serves a temporary copy of the public site and the staged audit on your computer. GitHub Pages still publishes only `site/`.
+Run `python tests/audit_browser.py --port 4188` from the repository root and open [the local preview](http://127.0.0.1:4188/crosstalk/audit/). Stop the preview with Ctrl+C. This command serves a temporary copy of the public site and the staged audit on your computer. GitHub Pages still publishes only `site/`.
 
 ## Try the example
 
-Choose **Try the example** or open the [direct link](http://127.0.0.1:4187/crosstalk/audit/#example). All sample IDs are invented. Rows 1 and 2 refer to one recording. Both lists contain it. Three rows match two distinct recordings. Clear **Include 1003 in Reference 2** and row 3 loses its match. Download the input and both references if you want CSVs to try. The second reference reflects your current selection.
+Choose **Try the example** or open the [direct link](http://127.0.0.1:4188/crosstalk/audit/#example). All sample IDs are invented. Rows 1 and 2 refer to one recording. Both lists contain it. Three rows match two distinct recordings. Clear **Include 1003 in Reference 2** and row 3 loses its match. Download the input and both references if you want CSVs to try. The second reference reflects your current selection.
 
 ## Check your own files
 
@@ -17,16 +17,30 @@ A match means the input and at least one reference share a recording ID. It says
 
 A blank, `Not found`, invalid or out-of-range ID leaves that input row unresolved. A reference with missing or invalid IDs makes the check partial. Known matches still count. Every other row stays unresolved. A reference with no usable IDs blocks the check. A complete result describes only the supplied files.
 
+## Compare groups
+
+Map a class or fold column before you run the check. On the results page, open the breakdown and select a group to see its rows. Blank labels have their own group. Each bar shows the share of matching rows. **Remaining** counts rows that would stay if you removed matches. A partial check leaves that count unknown for every group.
+
+## Save results
+
+Open **Download results**. Each download covers the entire comparison, even when the page shows a filtered list. None of these files changes the input.
+
+- **Offline report (HTML)** opens without a connection. It includes coverage, reasons and any mapped groups.
+- **Row review (CSV)** keeps the original row order. It lists the result, reason, matching reference keys and first occurrence of each duplicate. Use the row numbers to look up IDs in the original input. Partial checks produce `review.partial.csv`.
+- **Summary (JSON)** includes the comparison policy, schema version, coverage, counts and group totals. A partial check sets `complete` to `false` and `remaining` to `null`.
+
+Group names stay private by default. The report and summary number groups in order of first appearance. Select **Include private group names** only if the recipients may see those labels. **Include file fingerprints** adds SHA-256 digests of the supplied files to the JSON summary. A recipient with a copy can check if the files are identical.
+
 ## Formats and privacy
 
 Use UTF-8 CSV with a header. The parser accepts a byte order mark, quoted commas, escaped quotes and embedded line breaks. A blank record counts as an unresolved row. Use positive decimal integers up to 9223372036854775807. Surrounding whitespace and leading zeros do not affect matches. The checker compares digits as strings to preserve large IDs.
 
 The checker accepts up to 25 MiB per file, 50 MiB combined, 350,000 data records per file, 128 columns, 65,536 characters per field and 10,000 distinct nonblank values per mapped group column. These are validation limits. Capacity on a physical phone remains unverified.
 
-The host supplies the page and worker code. Once the file controls are ready, a dedicated worker reads and matches the files in browser memory. The page receives column choices, counts and requested row explanations. It keeps no audit data in browser storage. Cancel, reset and leaving the page release the private worker. The private flow offers no report downloads yet. Sample files already downloaded remain on disk.
+The host supplies the page and worker code. Once the file controls are ready, a dedicated worker reads and matches the files in browser memory. The page receives column choices, counts, group labels, requested row explanations and the downloads you select. It keeps no audit data in browser storage. Cancel, reset and leaving the page release the private worker. Changing files or starting over clears the report options. Downloads already saved stay on your device.
 
 ## Verify
 
-Run `python -m pytest -q tests/test_audit_example.py tests/test_audit_files.py` with the project's development dependencies and Chrome or Chromium. Check that the browser cases ran. The example tests read `fixtures/tiny.rl` in read-only mode. IDs and fold order agree with the fixture. The fifth sample label is rain, where the fixture uses crow.
+Run `python -m pytest -q tests/test_audit_example.py tests/test_audit_files.py tests/test_audit_reports.py` with the project's development dependencies and Chrome or Chromium. Check that the browser cases ran. The example tests read `fixtures/tiny.rl` in read-only mode. IDs and fold order agree with the fixture. The fifth sample label is rain, where the fixture uses crow.
 
 Both paths use [csv-parse 6.1.0](https://registry.npmjs.org/csv-parse/-/csv-parse-6.1.0.tgz). The package's `dist/esm/sync.js` is saved as [sync.mjs](../web/audit/vendor/csv-parse/sync.mjs) with its [MIT licence](../web/audit/vendor/csv-parse/LICENSE). Its SHA-256 digest is `fe762c1b47dc024a5e4e42e28abf0d379d871be0c712a54a2e4668f3e635a83b`.

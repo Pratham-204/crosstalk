@@ -1,3 +1,5 @@
+import {onGroupChange, resetImpact, showImpact} from "./impact.mjs";
+
 const get = id => document.getElementById(id);
 const labels = {input: "Input", ref_1: "Reference 1", ref_2: "Reference 2"};
 const outcomes = {match: "Match", no_match: "No match", unresolved: "Unresolved"};
@@ -35,6 +37,11 @@ const status = get("file-status");
 const run = get("run-check");
 const result = get("file-result");
 const body = get("review-rows");
+const exportsPanel = get("export-options");
+const downloadStatus = get("download-status");
+let downloadUrl;
+let downloadButton;
+let selectedGroup;
 const mappings = new Map();
 const events = [];
 let runId = 0;
@@ -54,8 +61,22 @@ function stage(state, message, fields = {}) {
   get("file-events").textContent = state === "failed" ? JSON.stringify(events, null, 2) : "";
 }
 
+function releaseDownload() {
+  if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+  downloadUrl = null;
+  downloadButton = null;
+  downloadStatus.textContent = "";
+}
+
 function clearResult() {
   result.hidden = true;
+  selectedGroup = null;
+  resetImpact();
+  releaseDownload();
+  get("downloads").open = false;
+  get("report-labels").checked = get("report-hashes").checked = false;
+  exportsPanel.disabled = true;
+  get("row-tools").inert = get("impact").inert = false;
   for (const id of ["previous", "next"]) {
     delete get(id).dataset.offset;
     get(id).disabled = true;
@@ -100,7 +121,7 @@ function stop(code) {
 function send(type, fields, message) {
   clearTimeout(timeout);
   const attempt = ++runId;
-  if (type !== "page") stage(type === "map" ? "reading" : "running", message);
+  if (type === "map" || type === "compare") stage(type === "map" ? "reading" : "running", message);
   timeout = setTimeout(() => stop("worker_timeout"), 60000);
   worker.postMessage({type, runId: attempt, ...fields});
 }
@@ -238,8 +259,9 @@ function showPage({rows, offset, total}) {
 }
 
 function changePage(offset) {
+  exportsPanel.disabled = true;
   get("next").disabled = get("previous").disabled = true;
-  send("page", {offset, status: get("status-filter").value, reference: get("ref-filter").value});
+  send("page", {offset, status: get("status-filter").value, reference: get("ref-filter").value, group: selectedGroup});
 }
 
 function showResult(data) {
@@ -248,6 +270,9 @@ function showResult(data) {
   get("file-setup").hidden = true;
   get("file-prompt").hidden = true;
   result.hidden = false;
+  showImpact(data);
+  get("partial-note").hidden = data.complete;
+  exportsPanel.disabled = false;
   const title = number(matched) + " of " + number(total) + " rows match";
   get("file-headline").textContent = total === 1
     ? (matched ? "1 row matches" : unresolved ? "1 row unresolved" : "No match for this row")
@@ -293,7 +318,19 @@ function receive({data}) {
     ready();
   } else if (data.type === "removed") {
     ready();
+  } else if (data.type === "export") {
+    const link = document.createElement("a");
+    link.download = data.filename;
+    downloadUrl = URL.createObjectURL(data.blob);
+    link.href = downloadUrl;
+    link.click();
+    downloadStatus.textContent = "Download requested for " + data.filename + ".";
+    get("row-tools").inert = get("impact").inert = false;
+    exportsPanel.disabled = false;
+    if (document.activeElement === document.body) downloadButton?.focus({preventScroll: true});
+    stage(status.dataset.state, "Report prepared.", {code: "export_ready"});
   } else if (data.type === "page") {
+    exportsPanel.disabled = false;
     showPage(data);
     stage(status.dataset.state, "Rows updated.", {count: data.total});
     if (!document.activeElement.matches("#status-filter, #ref-filter")) {
@@ -323,6 +360,26 @@ export function openFiles(exit) {
     stop("worker_load");
   }
 }
+
+onGroupChange(group => {
+  selectedGroup = group;
+  get("status-filter").value = get("ref-filter").value = "";
+  changePage(0);
+});
+
+exportsPanel.addEventListener("change", releaseDownload);
+exportsPanel.addEventListener("click", event => {
+  const button = event.target.closest("button[data-format]");
+  if (!button || exportsPanel.disabled) return;
+  releaseDownload();
+  if (button.matches(":focus-visible")) downloadButton = button;
+  exportsPanel.disabled = true;
+  get("row-tools").inert = get("impact").inert = true;
+  downloadStatus.textContent = "Preparing download…";
+  const format = button.dataset.format;
+  send("export", {format, includeLabels: get("report-labels").checked, includeHashes: get("report-hashes").checked});
+  stage(status.dataset.state, "Preparing report.", {code: "export_" + format});
+});
 
 get("add-reference").addEventListener("click", () => {
   get("add-reference").hidden = true;

@@ -105,7 +105,16 @@ async function run() {
   await wait(ready, "Restart");
   await choose("input", "sound_id\n1\n2\n");
   await choose("ref_1", "sound_id\n1\n");
+  const skip = () => {
+    doc.querySelector(".skip").click();
+    if (get("private").hidden || doc.activeElement !== get("main")) {
+      throw new Error("Skip link left the private comparison");
+    }
+  };
+  skip();
   await check();
+  skip();
+  result.afterSkip = [get("file-input").files.length, get("file-ref_1").files.length, rows().length];
   frame.contentWindow.history.back();
   await wait(() => get("private").hidden, "Back left private data visible");
   result.back = [get("review-rows").rows.length, doc.querySelectorAll("input[type=file]").length];
@@ -166,6 +175,7 @@ def test_private_file_review(tmp_path, width):
     assert seen["page"] == [True, True, "partial"]
     assert seen["stale"] == 0
     assert seen["cleared"] and not seen["overflow"]
+    assert seen["afterSkip"] == [1, 1, 2]
     assert seen["back"] == [0, 0]
     assert seen["cancel"] and seen["download"]
 

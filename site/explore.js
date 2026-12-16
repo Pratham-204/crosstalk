@@ -1,18 +1,25 @@
-// "Trace a clip" on the query page. It waits for query.js to say the page is ready, then asks Relate three
-// statements from explore.json through the read-only call it is handed. It never holds the database itself.
-// Every string goes in through textContent. It logs counts and timings, never a uid, a statement or a row.
 (function () {
   "use strict";
   var SAFE = /^[A-Za-z0-9_:.\-]+$/;    // a uid that may be written into a statement as a quoted literal
   var LABEL_CHARS = 20;                // longer labels are cut in the drawing and whole in the <title>
   var COLUMN_W = 170, NODE_W = 150, NODE_H = 24, ROW_H = 32, TOP = 34, PAD = 10;
   var COLUMNS = ["benchmark split", "benchmark clip", "shared source", "clips on that source", "their splits", "models"];
+  var SPLIT_LABELS = {
+    audiocaps_test: "AudioCaps test",
+    audioset_balanced: "AudioSet balanced",
+    audioset_eval: "AudioSet eval",
+    audioset_unbalanced: "AudioSet unbalanced",
+    esc50: "ESC-50",
+    us8k: "UrbanSound8K",
+    fsd50k_train: "FSD50K train",
+    wavcaps_fs: "WavCaps Freesound"
+  };
   var KINDS = { split: "split", clip: "clip", recording: "Freesound recording", video: "YouTube video", model: "model" };
   var EDGES = {
-    IN_SPLIT: "clip to its split",
-    CUT_FROM: "clip to the Freesound recording it is cut from",
-    FROM_VIDEO: "clip to the YouTube video it comes from",
-    TRAINED_ON: "model to a split, with the stored status"
+    IN_SPLIT: "Clip belongs to split",
+    CUT_FROM: "Clip comes from Freesound recording",
+    FROM_VIDEO: "Clip comes from YouTube video",
+    TRAINED_ON: "Reported training data"
   };
 
   var statusLine = document.getElementById("explore-status");
@@ -28,9 +35,9 @@
   var rowTable = document.getElementById("explore-rows");
   var openButton = document.getElementById("explore-open");
 
-  var kit = null;          // what query.js hands over: read, open, log, el, fmt, ms, rowCap
-  var statements = null;   // explore.json
-  var state = { pair: null, uid: null };   // the whole of the explorer's state; everything is drawn from it
+  var kit = null;
+  var statements = null;
+  var state = { pair: null, uid: null };
 
   function showError(step, lead, detail) {
     kit.log("explore_failed", { step: step, error: String(detail || lead).slice(0, 300) });
@@ -58,33 +65,37 @@
     }
     return { columns: envelope.columns || [], rows: envelope.rows || [], ms: performance.now() - started };
   }
-  function plural(n, one, many) { return kit.fmt(n) + " " + (n === 1 ? one : many); }
   function samePair(a, b) { return !!a && !!b && a.benchmark === b.benchmark && a.training === b.training; }
+  function splitLabel(key) { return SPLIT_LABELS[key] || String(key).replace(/_/g, " "); }
 
-  // Tables ------------------------------------------------------------------------------------------------------------
   function cell(value) {
     if (value === null || value === undefined) return kit.el("td", { className: "null", text: "null" });
     if (typeof value === "number") return kit.el("td", { className: "num", text: String(value) });
     return kit.el("td", { text: typeof value === "object" ? JSON.stringify(value) : String(value) });
   }
-  // Fills a table with at most rowCap rows. `pick`, when given, turns one column's value into a button.
-  function showRows(table, columns, rows, pickColumn, pick) {
+  function clipRow(row) {
+    var label = row.label ? String(row.label).replace(/_/g, " ") : "";
+    var button = kit.el("button", { type: "button", className: "link", "data-uid": row.uid,
+                                    "aria-pressed": "false" }, [
+      label ? kit.el("span", { text: label }) : null, kit.el("code", { text: row.uid })
+    ]);
+    button.addEventListener("click", function () { chooseClip(row.uid); });
+    return kit.el("tr", {}, [
+      kit.el("td", {}, [button]),
+      kit.el("td", {}, [kit.el("span", { text: row.source_kind === "video" ? "YouTube" : "Freesound" }),
+                         kit.el("code", { text: row.source_id })]),
+      cell(row.training_clips)
+    ]);
+  }
+
+  function showRows(table, columns, rows, render) {
     table.replaceChildren();
     if (!columns.length) return;
     table.appendChild(kit.el("thead", {}, [kit.el("tr", {}, columns.map(function (name) {
       return kit.el("th", { text: name, scope: "col" });
     }))]));
     var body = kit.el("tbody");
-    rows.slice(0, kit.rowCap).forEach(function (row) {
-      body.appendChild(kit.el("tr", {}, columns.map(function (name) {
-        if (name !== pickColumn || row[name] === null) return cell(row[name]);
-        var value = String(row[name]);
-        var button = kit.el("button", { type: "button", className: "link", text: value, "data-uid": value,
-                                        "aria-pressed": String(value === state.uid) });
-        button.addEventListener("click", function () { pick(value); });
-        return kit.el("td", {}, [button]);
-      })));
-    });
+    rows.slice(0, kit.rowCap).forEach(function (row) { body.appendChild(render(row)); });
     table.appendChild(body);
   }
   function markChosen() {
@@ -98,51 +109,61 @@
     pathBox.hidden = state.uid === null;
   }
 
-  // Pairs and clips ---------------------------------------------------------------------------------------------------
   function listPairs() {
     var answer = ask("pairs", statements.pairs, null);
     if (!answer) return;
+    var pairs = answer.rows.slice().sort(function (a, b) {
+      return Number(b.training === "fsd50k_train") - Number(a.training === "fsd50k_train") ||
+             splitLabel(a.benchmark).localeCompare(splitLabel(b.benchmark));
+    });
     pairList.replaceChildren();
-    answer.rows.forEach(function (row) {
+    pairs.forEach(function (row) {
       var pair = { benchmark: String(row.benchmark), training: String(row.training) };
+      var benchmark = splitLabel(pair.benchmark), training = splitLabel(pair.training);
+      var count = kit.fmt(row.affected);
       var button = kit.el("button", {
         type: "button", className: "pair", "aria-pressed": "false", "data-benchmark": pair.benchmark,
         "data-training": pair.training, "data-affected": String(row.affected),
-        text: pair.benchmark + " and " + pair.training + ": " + plural(row.affected, "clip", "clips")
-      });
+        "aria-label": benchmark + " and " + training + ", " + count + (row.affected === 1 ? " affected clip" : " affected clips")
+      }, [
+        kit.el("span", { className: "pair-benchmark", text: benchmark }),
+        kit.el("span", { className: "pair-training", text: training }),
+        kit.el("span", { className: "pair-count", text: count })
+      ]);
       button.addEventListener("click", function () { choosePair(pair); });
       pairList.appendChild(button);
     });
-    meta.textContent = "No pair chosen yet.";
+    meta.hidden = true;
     ui.hidden = false;
-    statusLine.textContent = "Relate found " + plural(answer.rows.length, "pair", "pairs") + " of a benchmark and a training " +
-      "split with a shared source in the proof subgraph on this page, in " + kit.ms(answer.ms) + ". Choose one.";
+    statusLine.textContent = "";
+    statusLine.hidden = true;
     statusLine.setAttribute("data-state", "ready");
     kit.log("explore_ready", { pairs: answer.rows.length, ms: Math.round(answer.ms) });
   }
   function choosePair(pair) {
     var answer = ask("clips", statements.clips, { benchmark: pair.benchmark, training: pair.training });
     if (!answer) return;
+    var changed = !samePair(state.pair, pair);
     state = { pair: pair, uid: null };
     var total = answer.rows.length, shown = Math.min(total, kit.rowCap);
-    var kinds = {};
-    answer.rows.forEach(function (row) { kinds[row.source_kind] = true; });
-    var shares = kinds.recording && kinds.video ? "shares a source recording or shares a YouTube video with"
-      : kinds.video ? "shares a YouTube video with" : "shares a source recording with";
-    showRows(clipTable, answer.columns, answer.rows, "uid", chooseClip);
-    meta.textContent = plural(total, "row", "rows") + ": each " + pair.benchmark + " clip listed " + shares +
-      " at least one " + pair.training + " clip. " +
-      "This is a contamination risk: exposure, not effect. Relate answered from the proof subgraph on this page in " +
-      kit.ms(answer.ms) + "." + (total > shown ? " Showing the first " + shown + " of " + kit.fmt(total) + " rows." : "") +
-      " Choose a clip to draw its path.";
+    showRows(clipTable, ["Test clip", "Source", "Training clips"], answer.rows, clipRow);
+    var capNote = total > shown ? "Showing " + kit.fmt(shown) + " of " + kit.fmt(total) + " clips. " : "";
+    meta.hidden = false;
+    meta.textContent = total ? capNote + "Choose a clip to trace its source." : "No matching clips.";
     meta.setAttribute("data-rows", String(total));
     meta.setAttribute("data-ms", answer.ms.toFixed(1));
     markChosen();
+    meta.focus({ preventScroll: true });
+    if (changed) {
+      clipTable.parentElement.scrollTop = 0;
+      var firstClip = clipTable.querySelector("button[data-uid]");
+      var results = (firstClip || meta).getBoundingClientRect();
+      if (results.top < 0 || results.bottom > window.innerHeight) meta.scrollIntoView({ block: "start" });
+    }
     kit.log("explore_pair", { benchmark: pair.benchmark, training: pair.training, rows: total, shown: shown,
                               ms: Math.round(answer.ms) });
   }
 
-  // The path ----------------------------------------------------------------------------------------------------------
   // Pure: the rows of the path statement in, PathGraph out. Nodes are unique by id, edges by from, type and to.
   function pathGraph(rows) {
     var graph = { nodes: [], edges: [] }, seenNodes = {}, seenEdges = {};
@@ -161,7 +182,7 @@
     }
     (rows || []).forEach(function (row) {
       var clip = node("clip", row.eval_uid, 1, String(row.eval_uid));
-      edge(clip, node("split", row.eval_split, 0, String(row.eval_split)), "IN_SPLIT");
+      edge(clip, node("split", row.eval_split, 0, splitLabel(row.eval_split)), "IN_SPLIT");
       if (row.source_id === null || row.source_id === undefined) return;
       var kind = row.source_kind === "video" ? "video" : "recording";
       var cut = kind === "video" ? "FROM_VIDEO" : "CUT_FROM";
@@ -169,7 +190,7 @@
       edge(clip, source, cut);
       if (row.train_uid === null || row.train_uid === undefined) return;
       var other = node("clip", row.train_uid, 3, String(row.train_uid));
-      var split = node("split", row.train_split, 4, String(row.train_split));
+      var split = node("split", row.train_split, 4, splitLabel(row.train_split));
       edge(other, source, cut);
       edge(other, split, "IN_SPLIT");
       if (row.model === null || row.model === undefined) return;
@@ -209,7 +230,7 @@
       var left = a.x <= b.x ? a : b, right = a.x <= b.x ? b : a;
       var attrs = { "class": "edge", "data-type": edge.type, x1: left.x + NODE_W, y1: left.y + NODE_H / 2,
                     x2: right.x, y2: right.y + NODE_H / 2 };
-      var said = a.node.label + " " + edge.type + " " + b.node.label;
+      var said = EDGES[edge.type] + ". " + a.node.label + " to " + b.node.label;
       if (edge.type === "TRAINED_ON") {
         attrs["data-status"] = String(edge.status);
         said += " (status: " + String(edge.status) + ")";
@@ -239,14 +260,14 @@
     Object.keys(KINDS).forEach(function (kind) {
       if (kinds[kind]) legend.appendChild(kit.el("li", {}, [
         kit.el("span", { className: "swatch", "data-kind": kind, "aria-hidden": "true" }),
-        kit.el("span", { text: "Box: " + KINDS[kind] })
+        kit.el("span", { text: KINDS[kind] })
       ]));
     });
     Object.keys(EDGES).forEach(function (type) {
       if (types[type]) legend.appendChild(kit.el("li", {}, [
         kit.el("span", { className: "stroke", "data-type": type, "aria-hidden": "true" }),
-        kit.el("span", { text: "Line " + type + ": " + EDGES[type] +
-          (type === "TRAINED_ON" ? " (here: " + Object.keys(statuses).sort().join(", ") + ")" : "") })
+        kit.el("span", { text: EDGES[type] +
+          (type === "TRAINED_ON" ? " (" + Object.keys(statuses).sort().join(", ") + ")" : "") })
       ]));
     });
   }
@@ -257,19 +278,25 @@
     var graph = pathGraph(answer.rows), total = answer.rows.length, shown = Math.min(total, kit.rowCap);
     drawGraph(graph);
     drawLegend(graph);
-    showRows(rowTable, answer.columns, answer.rows, null, null);
-    svg.setAttribute("aria-label", "Path of " + uid + " in the proof subgraph: " + plural(graph.nodes.length, "node", "nodes") +
-      " and " + plural(graph.edges.length, "relationship", "relationships") + ", from its benchmark split through the source it " +
-      "shares to the clips on that source, their splits and the models. The table below holds the same content.");
-    pathMeta.textContent = "Path of " + uid + ": " + plural(total, "row", "rows") + " from Relate in " + kit.ms(answer.ms) +
-      ", drawn as " + plural(graph.nodes.length, "node", "nodes") + " and " +
-      plural(graph.edges.length, "relationship", "relationships") + ". Exposure, not effect." +
-      (total > shown ? " The table shows the first " + shown + " of " + kit.fmt(total) + " rows." : "");
+    showRows(rowTable, answer.columns, answer.rows, function (row) {
+      return kit.el("tr", {}, answer.columns.map(function (name) { return cell(row[name]); }));
+    });
+    svg.setAttribute("aria-label", "Path for " + uid + ". Its shared source links clips, their splits, and any models.");
+    var first = answer.rows[0];
+    var splits = graph.nodes.filter(function (node) { return node.kind === "split"; })
+      .map(function (node) { return node.label; });
+    pathMeta.textContent = first && first.source_id != null
+      ? KINDS[first.source_kind] + " " + first.source_id + " appears in " + new Intl.ListFormat("en").format(splits) + "."
+      : "Path for " + uid + ".";
+    if (total > shown) pathMeta.textContent += " The path table shows " + kit.fmt(shown) + " of " + kit.fmt(total) + " rows.";
     pathMeta.setAttribute("data-rows", String(total));
     pathMeta.setAttribute("data-ms", answer.ms.toFixed(1));
     openButton.hidden = !SAFE.test(uid);
     markChosen();
+    pathBox.querySelector("details").open = false;
+    pathBox.querySelector(".graph-scroll").scrollLeft = 0;
     pathBox.scrollIntoView({ block: "nearest" });
+    pathMeta.focus({ preventScroll: true });
     kit.log("explore_path", { rows: total, nodes: graph.nodes.length, edges: graph.edges.length, ms: Math.round(answer.ms) });
   }
   openButton.addEventListener("click", function () {
@@ -280,9 +307,10 @@
 
   window.addEventListener("crosstalk:ready", function (event) {
     var handed = event.detail;
-    kit = { read: handed.read, open: handed.open, log: handed.log, el: handed.el, fmt: handed.fmt, ms: handed.ms,
+    kit = { read: handed.read, open: handed.open, log: handed.log, el: handed.el, fmt: handed.fmt,
             rowCap: handed.rowCap };
-    statusLine.textContent = "Asking Relate which pairs share a source.";
+    statusLine.textContent = "Loading pairs.";
+    statusLine.hidden = false;
     fetch("explore.json").then(function (response) {
       if (!response.ok) throw new Error("explore.json answered " + response.status);
       return response.json();
@@ -291,6 +319,7 @@
       listPairs();
     }).catch(function (error) {
       statusLine.textContent = "The explorer did not start.";
+      statusLine.hidden = false;
       statusLine.className = "status failed";
       statusLine.setAttribute("data-state", "failed");
       showError("load", "The explorer could not start. The query box below still works.", error && error.message || error);
@@ -300,6 +329,7 @@
   window.addEventListener("crosstalk:not-ready", function (event) {
     var handed = event.detail || {};
     var fromDisk = handed.state === "from-disk";
+    statusLine.hidden = false;
     statusLine.textContent = fromDisk
       ? "Not started: this copy was opened from a file on disk, so Relate cannot load here. The note at the top of " +
         "the page says where it runs."

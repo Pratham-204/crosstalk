@@ -4,7 +4,8 @@
   "use strict";
   var data = window.CROSSTALK;
   if (!data) {
-    document.getElementById("worked-paths").textContent = "data.js is missing. Run: python -m crosstalk.export_page";
+    document.getElementById("highlights").textContent = "The counts could not load. Reload this page to try again.";
+    console.error(JSON.stringify({ stage: "findings", event: "data_missing" }));
     return;
   }
 
@@ -26,6 +27,50 @@
   function fmt(n) { return Number(n).toLocaleString("en-US"); }
   function pct(part, whole) { return whole ? (100 * part / whole).toFixed(1) + "%" : "n/a"; }
   function role(split) { return (data.splits[split] || {}).role || ""; }
+
+  var benchmarks = { esc50: "ESC-50", us8k: "UrbanSound8K", clotho_eval: "Clotho" };
+  var splitNames = {
+    audiocaps_test: "AudioCaps test", audiocaps_train: "AudioCaps train", audiocaps_val: "AudioCaps validation",
+    audioset_eval: "AudioSet evaluation", audioset_balanced: "AudioSet balanced", audioset_unbalanced: "AudioSet unbalanced",
+    clotho_dev: "Clotho development", clotho_val: "Clotho validation", clotho_eval: "Clotho evaluation",
+    esc50: "ESC-50", us8k: "UrbanSound8K", fsd50k_eval: "FSD50K evaluation",
+    fsd50k_train: "FSD50K train", fsd50k_val: "FSD50K validation", vggsound_test: "VGGSound test",
+    vggsound_train: "VGGSound train", wavcaps_as: "WavCaps AudioSet", wavcaps_fs: "WavCaps Freesound"
+  };
+  function splitName(key) { return splitNames[key] || key; }
+  var highlights = document.getElementById("highlights");
+  data.matrix.freesound.filter(function (row) {
+    return row.train_split === "fsd50k_train" && row.level === "sound_id" && benchmarks[row.eval_split];
+  }).sort(function (a, b) {
+    return b.eval_items_affected / b.eval_split_size - a.eval_items_affected / a.eval_split_size;
+  }).forEach(function (row) {
+    var count = row.eval_items_affected, total = row.eval_split_size;
+    var share = (100 * count / total).toFixed(2) + "%";
+    var fill = el("span");
+    fill.style.width = share;
+    highlights.appendChild(el("li", {}, [
+      el("strong", { text: benchmarks[row.eval_split] }),
+      el("span", { className: "fraction", text: fmt(count) + " of " + fmt(total) }),
+      el("span", { className: "share", text: share }),
+      el("div", { className: "scale", "aria-hidden": "true" }, [fill])
+    ]));
+  });
+  if (!highlights.children.length) highlights.closest("figure").hidden = true;
+  console.info(JSON.stringify({ stage: "findings", event: "summary_ready", commit: data.commit, rows: highlights.children.length }));
+
+  function revealTopic() {
+    var section = document.getElementById(location.hash.slice(1));
+    var topic = section && section.querySelector(":scope > details.topic");
+    if (topic) {
+      topic.open = true;
+      section.scrollIntoView({block: "start"});
+    }
+  }
+  window.addEventListener("hashchange", revealTopic);
+  document.querySelector('a[href="#published"]').addEventListener("click", function () {
+    document.querySelector("#published > details").open = true;
+  });
+  revealTopic();
 
   // Worked paths ---------------------------------------------------------------------------------------------------
   function workedPath(entry) {
@@ -85,10 +130,13 @@
           document.createTextNode(m.model + " reports " + m.benchmark + ": " + span(m.low, m.high, m.benchmark_size) + ". "),
           partialMark(modelByName(m.model)), document.createTextNode(" "), modelLink(m.model, "Model view")
         ]);
-        item.appendChild(modelFields(modelByName(m.model), m.benchmark, trainedBy[m.model] || []));
+        item.appendChild(el("details", {}, [
+          el("summary", { text: "Evidence from the paper" }),
+          modelFields(modelByName(m.model), m.benchmark, trainedBy[m.model] || [])
+        ]));
         reported.appendChild(item);
       });
-      box.appendChild(reported);
+      box.appendChild(el("details", {}, [el("summary", { text: "Model results and citations" }), reported]));
     }
     box.appendChild(el("p", { className: "caption" }, [
       document.createTextNode("Reproduce: "), el("code", { text: "crosstalk explain " + entry.uid })
@@ -136,7 +184,10 @@
     var button = el("button", { type: "button", className: "link", text: text || name });
     button.addEventListener("click", function () {
       showModel(name);
-      document.getElementById("models").scrollIntoView();
+      var modelsSection = document.getElementById("models");
+      modelsSection.querySelector("details").open = true;
+      modelsSection.scrollIntoView();
+      document.getElementById("model-select").focus({ preventScroll: true });
     });
     return button;
   }
@@ -214,24 +265,32 @@
     select.value = name;
     detail.appendChild(el("h3", {}, [document.createTextNode(m.name + " "), partialMark(m)]));
     if (m.partial) detail.appendChild(el("p", { className: "muted", text: notes.partial }));
-    detail.appendChild(el("div", { className: "muted", text: "On overlap, the paper says:" }));
-    detail.appendChild(quoteBlock(m.overlap_statement, m.overlap_url));
+    detail.appendChild(el("details", {}, [
+      el("summary", { text: "What the paper says about overlap" }),
+      quoteBlock(m.overlap_statement, m.overlap_url)
+    ]));
     if (m.not_in_graph.length) {
       var missing = el("ul");
       m.not_in_graph.forEach(function (row) { missing.appendChild(el("li", { text: "Not counted (" + row.table_split + "): " + row.note })); });
-      detail.appendChild(missing);
+      detail.appendChild(el("details", {}, [
+        el("summary", { text: "These counts exclude training data outside the graph" }), missing
+      ]));
     }
     m.benchmarks.forEach(function (b) {
-      detail.appendChild(el("h4", { text: b.benchmark + ": " + span(b.low, b.high, b.benchmark_size) }));
-      if (b.cleaned) detail.appendChild(el("p", { text: "The paper says it removed overlaps with this benchmark." }));
+      var name = splitName(b.benchmark);
+      var panel = el("details", { className: "model-result" }, [
+        el("summary", { text: name + (b.cleaned ? " · Paper reports removing overlaps" : "") }),
+        el("p", { text: span(b.low, b.high, b.benchmark_size) })
+      ]);
       var reported = el("ul");
       b.metrics.forEach(function (x) {
         var item = el("li", { text: "Reported " + reportedText(x) });
         if (x.caveat) item.appendChild(el("span", { className: "muted", text: ". The paper's own label: \u201c" + x.caveat + "\u201d" }));
         reported.appendChild(item);
       });
-      detail.appendChild(reported);
-      detail.appendChild(edgeTable(m, b));
+      panel.appendChild(reported);
+      panel.appendChild(edgeTable(m, b));
+      detail.appendChild(panel);
     });
   }
   function drawModels() {
@@ -275,11 +334,11 @@
     var rows = splitsWhere(state.family, "matrix_row"), cols = splitsWhere(state.family, "matrix_col");
     table.appendChild(el("caption", { text: (state.family === "freesound" ? "Freesound splits, " : "YouTube splits, ") + LEVEL_WORDS[level] }));
     var head = el("tr", {}, [el("th", { scope: "col", text: "training split ↓ / benchmark →" })]);
-    cols.forEach(function (c) { head.appendChild(el("th", { scope: "col", text: c })); });
+    cols.forEach(function (c) { head.appendChild(el("th", { scope: "col", text: splitName(c), title: c })); });
     table.appendChild(el("thead", {}, [head]));
     var body = el("tbody");
     rows.forEach(function (r) {
-      var tr = el("tr", {}, [el("th", { scope: "row", text: r })]);
+      var tr = el("tr", {}, [el("th", { scope: "row", text: splitName(r), title: r })]);
       cols.forEach(function (c) {
         if (r === c) { tr.appendChild(el("td", { className: "zero", text: "—" })); return; }
         var cell = byKey[r + "|" + c];
@@ -371,7 +430,7 @@
   var pairRows = data.benchmark_pairs.filter(function (p) { return p.level === "sound_id" || p.level === "video"; })
     .concat(data.folds)
     .map(function (p) {
-      return [p.eval_split, p.train_split, p.relation, LEVEL_WORDS[p.level] || p.level,
+      return [splitName(p.eval_split), splitName(p.train_split), p.relation, LEVEL_WORDS[p.level] || p.level,
               fmt(p.eval_items_affected) + " of " + fmt(p.eval_split_size), pct(p.eval_items_affected, p.eval_split_size)];
     });
   listTable("benchmark-table", "Benchmark clips that share a source with another benchmark",
@@ -380,10 +439,10 @@
 
   // Coverage -------------------------------------------------------------------------------------------------------
   var listRows = data.coverage.wavcaps.map(function (r) {
-    return [r.eval_split, r.train_split, r.list_name === "wavcaps_any" ? "any of the three" : r.list_name,
+    return [splitName(r.eval_split), splitName(r.train_split), r.list_name === "wavcaps_any" ? "any of the three" : r.list_name,
             fmt(r.eval_items_affected), fmt(r.covered), fmt(r.eval_items_affected - r.covered)];
   });
-  listTable("coverage-table", "WavCaps's lists against the clips that overlap WavCaps",
+  listTable("coverage-table", "WavCaps exclusion lists",
             [{ label: "benchmark" }, { label: "WavCaps part" }, { label: "list" }, { label: "affected", num: true },
              { label: "on the list", num: true }, { label: "not on it", num: true }], listRows);
   listTable("dcase-table", "DCASE 2024's forbidden Freesound IDs",
@@ -394,18 +453,29 @@
   // Published numbers ----------------------------------------------------------------------------------------------
   (function () {
     var table = document.getElementById("published-table");
-    table.appendChild(el("caption", { text: "Each published number beside the store's count" }));
+    table.appendChild(el("caption", { text: "Clip and list counts" }));
     table.appendChild(el("thead", {}, [el("tr", {}, [
-      el("th", { scope: "col", text: "number" }), el("th", { scope: "col", className: "num", text: "published" }),
-      el("th", { scope: "col", className: "num", text: "Relate" }), el("th", { scope: "col", text: "" }),
-      el("th", { scope: "col", text: "where it was published" })])]));
+      el("th", { scope: "col", text: "Comparison" }), el("th", { scope: "col", className: "num", text: "Published" }),
+      el("th", { scope: "col", className: "num", text: "Ours" })])]));
     var body = el("tbody");
-    (data.published || []).forEach(function (row) {
+    var listNames = {
+      "wavcaps_list listed": "Recordings on the WavCaps list",
+      "wavcaps_list derived": "WavCaps matches with ESC-50 or UrbanSound8K",
+      "wavcaps_list both": "Matching recordings on the list"
+    };
+    (data.published || []).slice().sort(function (a, b) {
+      return Number(b.key.startsWith("fsd50k_train x ")) - Number(a.key.startsWith("fsd50k_train x "));
+    }).forEach(function (row) {
+      var title = listNames[row.key] || row.key.replace(/ (sound_id|video)$/, "").replace(/^pengi /, "Pengi · ")
+        .replace(/\w+/g, splitName).replace(" x ", " × ");
       body.appendChild(el("tr", {}, [
-        el("td", { text: row.key }), el("td", { className: "num", text: fmt(row.published) }),
-        el("td", { className: "num", text: fmt(row.relate) }),
-        el("td", { className: row.matches ? "ok" : "differs", text: row.matches ? "same" : "differs" }),
-        el("td", { text: row.citation })]));
+        el("td", {}, [el("details", {}, [
+          el("summary", { text: title }),
+          el("code", { text: row.key }),
+          el("span", { className: "muted", text: row.citation })
+        ])]),
+        el("td", { className: "num", text: fmt(row.published) }),
+        el("td", { className: row.matches ? "num" : "num differs", text: fmt(row.relate) + (row.matches ? "" : " (differs)") })]));
     });
     table.appendChild(body);
   })();
@@ -438,11 +508,12 @@
   Array.prototype.forEach.call(document.querySelectorAll("[data-figure]"), function (node) {
     var figure = (data.figures || {})[node.getAttribute("data-figure")];
     if (!figure) { node.hidden = true; return; }
-    node.appendChild(document.createTextNode(figure.statement ? "Query, in " : "Query: "));
-    node.appendChild(el("code", { text: figure.query_file }));
-    node.appendChild(document.createTextNode(". Rerun: "));
-    node.appendChild(el("code", { text: figure.command }));
-    if (figure.statement) node.appendChild(el("details", {}, [el("summary", { text: "the statement" }), el("pre", {}, [el("code", { text: figure.statement })])]));
+    var details = el("details", {}, [
+      el("summary", { text: "Reproduce with " + figure.query_file }),
+      el("pre", {}, [el("code", { text: figure.command })])
+    ]);
+    if (figure.statement) details.appendChild(el("pre", {}, [el("code", { text: figure.statement })]));
+    node.appendChild(details);
   });
 
   // Footer and banner ----------------------------------------------------------------------------------------------

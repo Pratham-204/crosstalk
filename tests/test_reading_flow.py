@@ -1,3 +1,5 @@
+import pytest
+
 from test_pages_browser import _copy_site, _drive
 
 DRIVER = """<!doctype html>
@@ -24,7 +26,16 @@ async function read() {
   seen.matrix = visible(one("#matrix-table"));
   await visit("index.html#published");
   seen.published = visible(one("#published-table"));
-  await visit("query.html#explore");
+  await visit("index.html?linked#worked");
+  seen.worked = visible(one("#worked-paths")) && !one("iframe");
+  seen.source = one("#worked-paths .source .id").innerText;
+  const trace = one('a[href="TRACE_LINK"]');
+  seen.trace = trace.innerText;
+  await new Promise(resolve => {
+    frame.onload = resolve;
+    trace.click();
+  });
+  seen.target = doc().location.pathname + doc().location.hash;
   for (let i = 0; i < 150 && !one(".pair"); i++) {
     await new Promise(resolve => setTimeout(resolve, 100));
   }
@@ -48,16 +59,20 @@ window.onload = () => read().catch(error => ({error: error.message})).then(seen 
 """
 
 
-def test_reader_can_trace_a_finding_before_opening_the_query_editor(tmp_path):
+@pytest.mark.parametrize("target, label", [("query.html#explore", "Explorer"), ("query.html", "Trace a clip")])
+def test_reader_can_trace_a_finding_before_opening_the_query_editor(tmp_path, target, label):
     site = _copy_site(tmp_path)
-    (site / "_driver.html").write_text(DRIVER, encoding="utf-8")
+    (site / "_driver.html").write_text(DRIVER.replace("TRACE_LINK", target), encoding="utf-8")
     seen = _drive(tmp_path, site)
     assert "error" not in seen, seen
+    assert seen["worked"] and seen["trace"] == label
+    assert seen["target"].endswith("/" + target)
     assert seen["rawTables"] == 0
     assert "ESC-50" in seen["intro"] and "399" in seen["intro"] and "2,000" in seen["intro"]
     assert seen["matrix"] and seen["published"] and seen["introPair"]
     assert not seen["editorBefore"]
     assert seen["count"] == "399" and seen["path"]
-    assert "Freesound recording 101336" in seen["summary"]
+    assert seen["source"] == "Freesound recording 101336"
+    assert seen["source"] in seen["summary"]
     assert all(name in seen["summary"] for name in ("ESC-50", "FSD50K train", "WavCaps Freesound"))
     assert seen["editorAfter"] and seen["answer"]

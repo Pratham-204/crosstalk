@@ -701,7 +701,7 @@ window.CROSSTALK = {
    "withheld": null
   }
  },
- "commit": "493c7261a071db440f08fc43bd1f735532b98789",
+ "commit": "60a6e8dd26747ac30989dfc649f2e232c3d7fc3f",
  "coverage": {
   "dcase": [
    {
@@ -1036,11 +1036,6 @@ window.CROSSTALK = {
   "models": {
    "command": "crosstalk model <name> --store data/crosstalk.rl",
    "query_file": "queries/06-model-exposure.cypher"
-  },
-  "path_view": {
-   "command": "python -m crosstalk.export_page --store data/crosstalk.rl",
-   "query_file": "crosstalk/export_page.py",
-   "statement": "MATCH p = (e:Clip {uid: $uid})-[:IN_SPLIT]->(:Split)\nOPTIONAL MATCH q = (e)-[:CUT_FROM|FROM_VIDEO]->(:Recording|Video)<-[:CUT_FROM|FROM_VIDEO]-(t:Clip)-[:IN_SPLIT]->(s:Split)\nWHERE t <> e\nOPTIONAL MATCH r = (:Model)-[:TRAINED_ON]->(s)\nRETURN p, q, r"
   },
   "published": {
    "command": "crosstalk check --store data/crosstalk.rl --only published-freesound,published",
@@ -4699,10 +4694,6 @@ window.CROSSTALK = {
   "stated_end": "all stated splits",
   "successor": "The model's own paper does not list this split; the quote is the successor paper's sentence.",
   "successor_label": "in the training data, per the successor paper"
- },
- "path_view": {
-  "file": "path.html",
-  "uid": "esc50:1-101336-A-30.wav"
  },
  "published": [
   {

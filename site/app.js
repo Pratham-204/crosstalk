@@ -496,14 +496,6 @@
               }));
   }
 
-  // The first worked path, drawn by relate.viz ------------------------------------------------------------------
-  if (data.path_view) {
-    document.getElementById("path-frame").setAttribute("src", data.path_view.file);
-    document.getElementById("path-caption").textContent = "The path through " + data.path_view.uid +
-      ", drawn by relate.viz render_html: the clip, its source, the clips of other splits cut from it, and the models that say they trained on those splits.";
-    document.getElementById("path-figure").hidden = false;
-  }
-
   // Provenance: every figure names its query file and a command that reruns it ----------------------------------
   Array.prototype.forEach.call(document.querySelectorAll("[data-figure]"), function (node) {
     var figure = (data.figures || {})[node.getAttribute("data-figure")];
@@ -512,7 +504,6 @@
       el("summary", { text: "Reproduce with " + figure.query_file }),
       el("pre", {}, [el("code", { text: figure.command })])
     ]);
-    if (figure.statement) details.appendChild(el("pre", {}, [el("code", { text: figure.statement })]));
     node.appendChild(details);
   });
 

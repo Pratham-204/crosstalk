@@ -1,6 +1,6 @@
 """Export the store's answers for the static page: site/data.js, loaded by site/index.html from disk or GitHub Pages.
 
-    python -m crosstalk.export_page --store build/crosstalk.rl --out site/data.js
+    python -m crosstalk.export_page
     python -m crosstalk.export_page --store fixtures/tiny.rl --out site/data.js        the fixture, bannered
 
 The page reads `window.CROSSTALK` from a script file instead of fetching JSON, so it renders from file:// with no
@@ -25,8 +25,6 @@ The export also writes:
 - the published-number strip: each number crosstalk/check.py compares with a paper, beside Relate's own count;
 - per matrix cell, the first clips query 07 lists, so a click on the cell shows them. Clotho columns list none:
   Clotho clip ids are file names its uploaders wrote;
-- site/path.html, the lead worked path drawn by relate.viz render_html, with its ids made stable so two exports of
-  one store and one commit are identical;
 - tier 2, the uploader hop: query 04 for each benchmark in check.py's TIER2 against FSD50K dev, with the clips the
   hop cannot check because no dataset names their recording's uploader. It needs query 04 and a class map
   (`--class-map`, default class_map.csv). A store under fixtures/ gets no tier 2 unless a class map is named,
@@ -35,7 +33,6 @@ The export also writes:
 import argparse
 import hashlib
 import json
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -109,15 +106,6 @@ WITHHELD_SPLITS = {"clotho_dev", "clotho_val", "clotho_eval"}
 CLOTHO_SPLITS = {name for name, info in SPLITS.items() if info.dataset == "clotho"}
 WITHHELD_NOTE = ("Clotho clip ids are file names its uploaders wrote, so the page lists none. crosstalk audit lists "
                  "them on your machine.")
-PATH_FILE = "path.html"
-# The lead worked path as a graph: the clip and its split, its source, every clip of another split cut from that
-# source with that split, and the models that say they trained on it. One statement for relate.viz to draw.
-PATH_QUERY = """MATCH p = (e:Clip {uid: $uid})-[:IN_SPLIT]->(:Split)
-OPTIONAL MATCH q = (e)-[:CUT_FROM|FROM_VIDEO]->(:Recording|Video)<-[:CUT_FROM|FROM_VIDEO]-(t:Clip)-[:IN_SPLIT]->(s:Split)
-WHERE t <> e
-OPTIONAL MATCH r = (:Model)-[:TRAINED_ON]->(s)
-RETURN p, q, r"""
-PATH_CAPTIONS = {"Clip": "uid", "Split": "name", "Model": "name", "Recording": "fsid", "Video": "ytid"}
 # Design s10 item 4: the range's two ends are named, not called low and high, because a YouTube row can be an upper
 # bound or no bound. The JSON keys stay low and high: they are data keys, not prose.
 CONFIRMED_END = "confirmed whole splits"
@@ -210,8 +198,6 @@ def figures(store: Path) -> dict[str, dict]:
                       "command": f"crosstalk check --store {db} --only published-freesound,published"},
         "tier2": {"query_file": "queries/04-uploader-hop.cypher",
                   "command": f"crosstalk check --store {db} --only tier2"},
-        "path_view": {"query_file": "crosstalk/export_page.py", "statement": PATH_QUERY,
-                      "command": f"python -m crosstalk.export_page --store {db}"},
     }
 
 
@@ -253,22 +239,6 @@ def _published(conn, cells: list[dict], view: dict) -> list[dict]:
              "matches": values.get(key, 0) == number} for _, key, number, citation in PUBLISHED]
 
 
-def render_path(store: Path, uid: str) -> str:
-    """The worked path through `uid` as standalone HTML from relate.viz render_html, with stable ids."""
-    from relate.viz import render_html, to_visualization_graph
-
-    conn = open_store(store)
-    try:
-        rows = conn.execute(PATH_QUERY, {"uid": uid}).fetchall()
-        graph = to_visualization_graph(rows, node_caption=PATH_CAPTIONS)
-    finally:
-        conn.close()
-    html = render_html(graph, height="460px").data
-    digest = hashlib.sha256(uid.encode("utf-8")).hexdigest()[:12]
-    html = re.sub(r"neo4j-viz-data-[0-9a-f]+-[0-9a-f]+", f"neo4j-viz-data-{digest}", html)
-    return re.sub(r"neo4j-viz-[0-9a-f]{12}\b", f"neo4j-viz-{digest}", html)
-
-
 def _clotho_among(conn, uids: set[str]) -> set[str]:
     if not uids:
         return set()
@@ -278,13 +248,14 @@ def _clotho_among(conn, uids: set[str]) -> set[str]:
 
 
 def _refuse_clotho_clips(conn, paths: list[dict], clips: dict[str, dict], run_id: str) -> None:
+    """Refuse Clotho IDs in worked paths, neighbors of the lead clip, or cell examples."""
     for number, path in enumerate(paths, start=1):
         listed = {path["uid"]} | {row[key] for row in path["paths"] for key in ("eval_uid", "train_uid") if row[key]}
         if number == 1:
-            drawn_clips = conn.execute(
+            neighboring_clips = conn.execute(
                 "MATCH (e:Clip {uid: $uid})-[:CUT_FROM|FROM_VIDEO]->()<-[:CUT_FROM|FROM_VIDEO]-(t:Clip) "
                 "RETURN DISTINCT t.uid AS uid", {"uid": path["uid"]})
-            listed.update(row["uid"] for row in drawn_clips.fetchall())
+            listed.update(row["uid"] for row in neighboring_clips.fetchall())
         refused = _clotho_among(conn, listed)
         if refused:
             asked_is_clotho = path["uid"] in refused
@@ -494,7 +465,6 @@ def collect(store: Path, worked: list[str] | None = None, unions: Path | None = 
         "models": view["models"],
         "cell_clips": clips,
         "published": published,
-        "path_view": {"uid": paths[0]["uid"], "file": PATH_FILE} if paths else None,
         "strip": view["strip"],
         "notes": {"range": RANGE_NOTE, "confirmed_end": CONFIRMED_END, "stated_end": STATED_END,
                   "partial": PARTIAL_NOTE, "successor_label": SUCCESSOR_LABEL, "successor": SUCCESSOR_NOTE},
@@ -518,7 +488,7 @@ def read_data_js(path: Path) -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="crosstalk.export_page",
                                      description="Write site/data.js, the static page's data, from a store.")
-    parser.add_argument("--store", type=Path, default=Path("build/crosstalk.rl"))
+    parser.add_argument("--store", type=Path, default=REPO_ROOT / "data" / "crosstalk.rl")
     parser.add_argument("--out", type=Path, default=REPO_ROOT / "site" / "data.js")
     parser.add_argument("--worked", action="append", metavar="UID",
                         help="a clip uid for a worked path (repeatable); default: one per family, see WORKED_DEFAULTS")
@@ -537,9 +507,6 @@ def main(argv: list[str] | None = None) -> int:
         print(f"crosstalk export_page: {error}", file=sys.stderr)
         return 1
     write_data_js(data, args.out)
-    if data["path_view"]:
-        (args.out.parent / PATH_FILE).write_text(render_path(args.store, data["path_view"]["uid"]), encoding="utf-8",
-                                                 newline="\n")
     log_event(run_id, "export", "page_data", store=data["store"]["file"], sha256=data["store"]["sha256"],
               out=str(args.out), cells=len(data["matrix"]["freesound"]) + len(data["matrix"]["youtube"]),
               worked=[path["uid"] for path in data["worked"]], models=len(data["models"]),

@@ -282,11 +282,10 @@ names. An uploader appears as a hashed key. The proof subgraph holds no uploader
 The code is under the Apache License 2.0, in [LICENSE](LICENSE). The datasets are not: each keeps its own terms,
 and some allow academic use only. [DATA_LICENSES.md](DATA_LICENSES.md) lists them.
 
-Two parts of `site/` carry terms of their own:
+The site bundles two third-party libraries.
 
 - [site/vendor/relate-wasm](site/vendor/relate-wasm) is Relate's WebAssembly build, under the Apache License 2.0. Its
   `LICENSE` and `THIRDPARTY-NOTICES.md` are in that folder, and its `VERSION` file names the package and the SHA-256
   of each file.
-- [site/path.html](site/path.html) is the graph view of one path, drawn by Relate's `relate.viz`. The stylesheet
-  bundled inside it has a notice from Neo4j Sweden AB under the GNU General Public License, version 3 or later. The
-  notice stays in the file as Relate wrote it.
+- The CSV checker uses csv-parse under the MIT License. Its `LICENSE` is in
+  [site/audit/vendor/csv-parse](site/audit/vendor/csv-parse).

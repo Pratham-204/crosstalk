@@ -96,8 +96,9 @@ def test_store_named_without_a_local_path(data, tmp_path):
 def test_two_exports_of_one_store_are_identical(tmp_path):
     assert export_page.main(["--store", str(FIXTURE), "--out", str(tmp_path / "a" / "data.js")]) == 0
     assert export_page.main(["--store", str(FIXTURE), "--out", str(tmp_path / "b" / "data.js")]) == 0
-    for name in ("data.js", "path.html"):
-        assert (tmp_path / "a" / name).read_bytes() == (tmp_path / "b" / name).read_bytes(), name
+    for folder in ("a", "b"):
+        assert [p.name for p in (tmp_path / folder).iterdir()] == ["data.js"]
+    assert (tmp_path / "a" / "data.js").read_bytes() == (tmp_path / "b" / "data.js").read_bytes()
     assert read_data_js(tmp_path / "a" / "data.js") == collect(FIXTURE)
 
 
@@ -154,8 +155,6 @@ def test_no_names_in_site_data(tmp_path):
         text = path.read_text(encoding="utf-8").lower()
         assert "alice" not in text and "bob_sound" not in text, path
 
-
-# B9: the model view, the worked path's model fields, the strip, the cell clips and the drawn path
 
 def _view(data, name):
     (entry,) = [m for m in data["models"] if m["name"] == name]
@@ -344,13 +343,14 @@ def test_rows_are_relate_output(data):
     assert data["strip"] == model[2]
 
 
-def test_path_view_is_drawn_by_relate_viz(tmp_path):
+def test_export_writes_no_path_page(tmp_path):
     out = tmp_path / "site" / "data.js"
     assert export_page.main(["--store", str(FIXTURE), "--out", str(out)]) == 0
-    html = (out.parent / "path.html").read_text(encoding="utf-8")
-    assert "neo4j-viz-data-" in html and "esc50:1-1001-A-0.wav" in html and '"fsid": 1001' in html
-    assert not re.search(r'(?:src|href)="https?://', html)   # self-contained: no file from the network
-    assert read_data_js(out)["path_view"] == {"uid": "esc50:1-1001-A-0.wav", "file": "path.html"}
+    assert list(out.parent.iterdir()) == [out]
+    data = read_data_js(out)
+    assert "path_view" not in data and "path_view" not in data["figures"]
+    assert data["worked"][0]["uid"] == "esc50:1-1001-A-0.wav"
+    assert {row["source_id"] for row in data["worked"][0]["paths"]} == {"1001"}
 
 
 # The committed page
@@ -394,15 +394,20 @@ def test_app_js_parses():
 
 
 def test_page_has_no_fetch():
-    """The page reads data.js from disk: no request from the page's own code, and the drawn path loads nothing."""
+    """The findings page reads its data from disk without fetching additional resources."""
     for name in ("index.html", "app.js", "data.js", "style.css"):
         text = (SITE / name).read_text(encoding="utf-8")
         for call in ("fetch(", "XMLHttpRequest", "WebSocket", "EventSource", "import(", "sendBeacon"):
             assert call not in text, (name, call)
-    path = (SITE / "path.html").read_text(encoding="utf-8")
-    assert not re.search(r'(?:src|href)="https?://', path) and not re.search(r"<link[^>]*modulepreload", path)
-    # neo4j-viz's bundle carries Vite's modulepreload helper, which fetches only <link rel=modulepreload> hrefs.
-    assert path.count("fetch(") <= 1
+    assert "<iframe" not in (SITE / "index.html").read_text(encoding="utf-8")
+    assert not (SITE / "path.html").exists()
+
+
+def test_site_carries_no_gpl_notice():
+    for path in SITE.rglob("*"):
+        if path.is_file() and "vendor" not in path.relative_to(SITE).parts:
+            text = path.read_bytes().lower()
+            assert b"gnu general public license" not in text and b"gpl-3.0" not in text, path
 
 
 def _browsers() -> list[str]:
@@ -531,7 +536,7 @@ def _refused(capsys, tmp_path, argv: list[str], hidden: list[str]) -> str:
     logs = [path.read_text(encoding="utf-8") for path in (tmp_path / "build" / "logs").rglob("*") if path.is_file()]
     for uid in hidden:
         assert uid not in err and all(uid not in text for text in logs)
-    assert not out.exists() and not (out.parent / export_page.PATH_FILE).exists()
+    assert not out.parent.exists() or not any(out.parent.iterdir())
     return line
 
 
@@ -592,6 +597,12 @@ def test_store_check_reports_a_data_js_from_another_store(tmp_path):
     assert store_mismatches(copy) == [f"store.sha256 is {changed!r}, but crosstalk.rl gives {digest!r}"]
 
 
-def test_committed_path_html_is_the_shipped_store_drawing_of_the_lead_path():
-    uid = read_data_js(SITE / "data.js")["path_view"]["uid"]
-    assert export_page.render_path(SHIPPED, uid) == (SITE / export_page.PATH_FILE).read_text(encoding="utf-8")
+def test_export_reads_the_shipped_store_by_default(tmp_path):
+    out = tmp_path / "site" / "data.js"
+    assert export_page.main(["--out", str(out)]) == 0
+    assert store_mismatches(out) == []
+    fresh = read_data_js(out)
+    committed = read_data_js(SITE / "data.js")
+    assert fresh["worked"] == committed["worked"]
+    for data in (fresh, committed):
+        assert "path_view" not in data and "path_view" not in data["figures"]

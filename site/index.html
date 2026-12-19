@@ -3,37 +3,44 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Audio dataset overlap · Crosstalk</title>
-  <meta name="description" content="See which test clips share a recording or YouTube video with training data. Trace an example or check the published counts.">
+  <title>Check for shared recordings · Crosstalk</title>
+  <meta name="description" content="Compare Freesound IDs from two CSV files in your browser and explore published findings on audio dataset overlap.">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <a class="skip" href="#findings">Skip to findings</a>
+  <a class="skip" href="#findings">Skip to main content</a>
   <div id="fixture-banner" class="banner" hidden>Test data only. These IDs are invented.</div>
   <header class="mast">
     <nav class="wrap" aria-label="Crosstalk">
       <span class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 15v6M9 9v18M15 4v28M21 12v12M27 7v22M33 15v6"/></svg>Crosstalk</span>
-      <a href="./" aria-current="page">Findings</a>
+      <a href="#more-findings">Findings</a>
       <a href="query.html#explore">Explorer</a>
     </nav>
   </header>
 
-  <main class="wrap" id="findings">
+  <main class="wrap" id="findings" tabindex="-1">
     <section id="explore" class="overview" aria-labelledby="findings-title">
       <div>
-        <h1 id="findings-title">Where audio datasets overlap</h1>
-        <p class="lede">Some test clips come from recordings also used for training. A shared source alone can’t tell us whether a model scored higher.</p>
-        <a class="primary" href="query.html">Trace a clip <span aria-hidden="true">→</span></a>
+        <h1 id="findings-title">Check for shared recordings</h1>
+        <p class="lede">Compare Freesound IDs from two CSV files. Your files stay in this browser.</p>
+        <div class="overview-actions">
+          <a class="primary" href="./audit/#files">Check my CSV</a>
+          <a href="./audit/#example">Try the example</a>
+        </div>
       </div>
       <figure class="comparison" aria-labelledby="comparison-title">
         <figcaption id="comparison-title">Test clips that share a recording with FSD50K training data</figcaption>
         <ul id="highlights"></ul>
-        <a href="#published">Check the published counts <span aria-hidden="true">↓</span></a>
+        <p class="note">A shared recording shows possible exposure during training. It can’t tell us whether a model scored higher.</p>
+        <div class="comparison-links">
+          <a href="#published">Check the published counts <span aria-hidden="true">↓</span></a>
+          <a href="query.html">Trace a clip</a>
+        </div>
       </figure>
     </section>
 
     <div class="reading-list">
-      <h2>More findings</h2>
+      <h2 id="more-findings">More findings</h2>
       <section id="matrix">
         <details class="topic">
           <summary>Compare training and test datasets</summary>

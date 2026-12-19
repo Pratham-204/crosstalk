@@ -169,32 +169,39 @@ function boot() {
   }
 }
 
-get("use-files").addEventListener("click", () => {
+function useFiles() {
   if (location.hash) history.replaceState(null, "", location.pathname);
   for (const link of downloads) setDownload(link, null);
+  button.disabled = true;
   get("sample").hidden = true;
   openFiles(tryExample => {
     get("sample").hidden = false;
     autoRun = tryExample;
-    reset();
+    prepareExample();
     if (!tryExample) get("use-files").focus();
   });
-});
+}
 
+get("use-files").addEventListener("click", useFiles);
 button.addEventListener("click", () => {
   if (worker) request("compare");
   else location.reload();
 });
 
 toggle.addEventListener("change", () => request("compare"));
-function reset() {
+function prepareExample() {
   if (location.hash) history.replaceState(null, "", location.pathname);
   get("use-files").disabled = false;
   toggle.checked = true;
   get("result-rows").replaceChildren();
   showResults(false);
+  if (worker) request("preview");
+  else boot();
+}
+
+function reset() {
+  prepareExample();
   button.disabled = false;
-  request("preview");
   button.focus();
 }
 get("reset-button").addEventListener("click", reset);
@@ -206,4 +213,5 @@ window.addEventListener("pagehide", release);
 window.addEventListener("pageshow", event => {
   if (event.persisted) location.reload();
 });
-boot();
+if (location.hash === "#files") useFiles();
+else boot();

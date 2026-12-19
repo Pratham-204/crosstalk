@@ -1,14 +1,14 @@
 # Compare Freesound IDs locally
 
-Run `python tests/audit_browser.py --port 4188` from the repository root and open [the local preview](http://127.0.0.1:4188/crosstalk/audit/). Stop the preview with Ctrl+C. This command serves a temporary copy of the public site and the staged audit on your computer. GitHub Pages still publishes only `site/`.
+Run `python tests/audit_browser.py --port 4189` from the repository root. Open [the local homepage](http://127.0.0.1:4189/crosstalk/) and choose **Check my CSV** or **Try the example**. The preview serves a copy of `site/` under the same path as GitHub Pages. Stop it with Ctrl+C and restart it after edits.
 
 ## Try the example
 
-Choose **Try the example** or open the [direct link](http://127.0.0.1:4188/crosstalk/audit/#example). All sample IDs are invented. Rows 1 and 2 refer to one recording. Both lists contain it. Three rows match two distinct recordings. Clear **Include 1003 in Reference 2** and row 3 loses its match. Download the input and both references if you want CSVs to try. The second reference reflects your current selection.
+Choose **Try the example** or open the [direct link](http://127.0.0.1:4189/crosstalk/audit/#example). All sample IDs are invented. Rows 1 and 2 refer to one recording. Both lists contain it. Three rows match two distinct recordings. Clear **Include 1003 in Reference 2** and row 3 loses its match. Download the input and both references if you want CSVs to try. The second reference reflects your current selection.
 
 ## Check your own files
 
-1. Choose **Use my files**. Pick the CSV you want to check and a reference CSV containing recordings to compare it with. Add a second reference if needed. The checker refuses a byte-for-byte copy of your input as a reference.
+1. On the [audit page](http://127.0.0.1:4189/crosstalk/audit/), choose **Use my files**. The homepage shortcut opens the same form. Pick the CSV you want to check and a reference CSV containing recordings to compare it with. Add a second reference if needed. The checker refuses a byte-for-byte copy of your input as a reference.
 2. Check the ID column for each file. The page suggests a unique `sound_id` header. You can also map input class and fold columns. They do not affect matches. Review the usable, missing and duplicate counts before choosing **Run check**.
 3. Filter by result or reference. Open a row's result to see the reason and, for duplicates, the first row with that ID. Row numbers start at one after the header. A quoted newline stays inside its record. The table shows up to 50 rows per page.
 4. Use **Change files or columns** to correct a choice. Run again to see the new result. **Start over** clears the private session. Nothing edits or removes rows from your files.
@@ -43,4 +43,4 @@ The host supplies the page and worker code. Once the file controls are ready, a 
 
 Run `python -m pytest -q tests/test_audit_example.py tests/test_audit_files.py tests/test_audit_reports.py` with the project's development dependencies and Chrome or Chromium. Check that the browser cases ran. The example tests read `fixtures/tiny.rl` in read-only mode. IDs and fold order agree with the fixture. The fifth sample label is rain, where the fixture uses crow.
 
-Both paths use [csv-parse 6.1.0](https://registry.npmjs.org/csv-parse/-/csv-parse-6.1.0.tgz). The package's `dist/esm/sync.js` is saved as [sync.mjs](../web/audit/vendor/csv-parse/sync.mjs) with its [MIT licence](../web/audit/vendor/csv-parse/LICENSE). Its SHA-256 digest is `fe762c1b47dc024a5e4e42e28abf0d379d871be0c712a54a2e4668f3e635a83b`.
+Both paths use [csv-parse 6.1.0](https://registry.npmjs.org/csv-parse/-/csv-parse-6.1.0.tgz). The package's `dist/esm/sync.js` is saved as [sync.mjs](../site/audit/vendor/csv-parse/sync.mjs) with its [MIT licence](../site/audit/vendor/csv-parse/LICENSE). Its SHA-256 digest is `fe762c1b47dc024a5e4e42e28abf0d379d871be0c712a54a2e4668f3e635a83b`.

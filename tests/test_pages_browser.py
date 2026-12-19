@@ -4,7 +4,7 @@ Each test copies site/ to a temp folder, removes what the case needs removed, an
 127.0.0.1 (the WebAssembly engine needs http, not file). A small driver page, served from the same copy, opens the page
 under test in an iframe of the wanted width, waits for it, and posts what it sees back to the server. Headless Chrome
 cannot open a window narrower than about 500 px, and an iframe is a viewport of its own, so media queries follow its
-width. No test here needs the network; each skips when no Chromium-based browser is installed.
+width. Tests run offline. Linux CI requires Chromium and process checks.
 """
 import json
 import logging
@@ -124,10 +124,16 @@ def _copy_site(tmp_path: Path, remove: tuple[str, ...] = ()) -> Path:
     return site
 
 
+def _unavailable(reason: str) -> None:
+    if os.getenv("CROSSTALK_REQUIRE_BROWSER") == "1":
+        pytest.fail(reason)
+    pytest.skip(reason)
+
+
 def _browser() -> str:
     browsers = _browsers()
     if not browsers:
-        pytest.skip("no Chromium-based browser to render the page")
+        _unavailable("no Chromium-based browser to render the page")
     return browsers[0]
 
 
@@ -173,6 +179,8 @@ def _left_running(profile: Path) -> list[int]:
     try:
         import psutil
     except ImportError:
+        if os.getenv("CROSSTALK_REQUIRE_BROWSER") == "1":
+            pytest.fail("browser process checks require psutil")
         return []
     left = []
     for proc in psutil.process_iter(["pid", "cmdline"]):
@@ -244,7 +252,7 @@ def test_trace_a_clip_says_it_cannot_start_from_a_file_on_disk(tmp_path):
                             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
     assert not _left_running(profile), "browser processes left running"
     if not result.stdout.strip():
-        pytest.skip(f"{Path(browser).name} printed no DOM")
+        _unavailable(f"{Path(browser).name} printed no DOM")
     dom = result.stdout
     assert 'id="status"' in dom and 'data-state="from-disk"' in dom.split('id="status"', 1)[1].split(">", 1)[0]
     tag, rest = dom.split('id="explore-status"', 1)[1].split(">", 1)

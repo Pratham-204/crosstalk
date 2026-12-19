@@ -39,7 +39,7 @@ if [ "$os" = linux ]; then
 fi
 
 if [ "$VERSION" = latest ]; then
-  tag="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)"
+  tag="$(curl -fsSL --retry 3 "https://api.github.com/repos/$REPO/releases/latest" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)"
   [ -n "$tag" ] || die "could not resolve the latest release tag"
   VERSION="${tag#v}"
 fi
@@ -61,11 +61,11 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 base="https://github.com/$REPO/releases/download/v$VERSION"
 
-curl -fsSL -o "$tmp/$asset" "$base/$asset" || die "could not download $base/$asset"
+curl -fsSL --retry 3 -o "$tmp/$asset" "$base/$asset" || die "could not download $base/$asset"
 if [ -n "${RELATE_SHA256SUMS:-}" ]; then
   cp "$RELATE_SHA256SUMS" "$tmp/SHA256SUMS" || die "could not read $RELATE_SHA256SUMS"
 else
-  curl -fsSL -o "$tmp/SHA256SUMS" "$base/SHA256SUMS" || die "could not download $base/SHA256SUMS"
+  curl -fsSL --retry 3 -o "$tmp/SHA256SUMS" "$base/SHA256SUMS" || die "could not download $base/SHA256SUMS"
 fi
 
 want="$(awk -v name="$asset" '$2 == name {print $1}' "$tmp/SHA256SUMS")"

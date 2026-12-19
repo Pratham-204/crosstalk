@@ -1,6 +1,6 @@
 """Static checks on the query page (site/query.html), its vendored engine and the committed subgraph.
 
-Nothing here starts a browser. The page itself is checked by hand in headless Chrome; the PR records that run.
+The headless Chrome checks are in tests/test_pages_browser.py.
 """
 import hashlib
 import json

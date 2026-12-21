@@ -136,7 +136,7 @@
     "url": "https://dcase.community/documents/challenge2024/dcase2024_task6_excluded_freesound_ids.csv",
     "sha256": "67f44b9a268236e3a843488b6152d4e81c1702bb84234fafc32ac36cde5a3fac",
     "size_bytes": 16026,
-    "license": "Published on the DCASE 2024 Task 6 page as the list of excluded Freesound IDs; licence not recorded",
+    "license": "No explicit redistribution licence found on 2026-12-21 on the DCASE 2024 Task 6 page (https://dcase.community/challenge2024/task-automated-audio-captioning) or in the CSV response headers. No mirror.",
     "mirror_url": ""
   },
   {

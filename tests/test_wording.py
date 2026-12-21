@@ -16,7 +16,7 @@ OLD_TERMS = re.compile(
 def test_no_contest_words_in_tracked_text():
     paths = subprocess.check_output(
         ["git", "ls-files", "-z", "--", ".", ":!README.md", ":!tests/test_readme.py",
-         ":!DATA_LICENSES.md", ":!LICENSE", ":!site/vendor/"],
+         ":!LICENSE", ":!site/vendor/"],
         cwd=ROOT,
     )
     hits = []

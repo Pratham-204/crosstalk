@@ -8,8 +8,18 @@ keeps the terms its authors gave it, and you must follow those terms when you fe
 Crosstalk reads metadata files only. It downloads no audio and no video.
 
 The shipped store, `data/crosstalk.rl`, holds clip IDs, source IDs (Freesound recording IDs and YouTube video IDs),
-split membership, class labels, fold numbers and start seconds. It holds no audio, no captions, no descriptions, no
-tags and no uploader names.
+split membership, class labels, fold numbers and start seconds. It excludes audio, captions, descriptions and
+tags. It links recordings to pseudonymous uploader keys.
+Clotho clip IDs include uploader-supplied filenames. The browser graph omits Clotho clips and uploader keys.
+
+## Files in the browser
+
+The CSV checker uses invented data for its example. When you choose your own input and reference files,
+the comparison runs on your device. Crosstalk does not upload those files or add them to the public store.
+You choose whether to include group names or file fingerprints in downloads.
+
+The published findings and Explorer use metadata from the store. They are separate from the CSV example.
+Before publishing any built-in reference, I will document its source, attribution and redistribution terms here.
 
 ## Each dataset's terms
 
@@ -19,7 +29,7 @@ SHA-256 of every file.
 | Key | Dataset | Terms | What Crosstalk reads |
 |---|---|---|---|
 | `esc50` | ESC-50 | CC BY-NC 3.0. The ESC-10 subset is CC BY 3.0. | Clip names, folds, classes and source recording IDs. The attribution file, for uploader keys only. |
-| `us8k` | UrbanSound8K | CC BY-NC 4.0 (Zenodo record 1203745). | Slice names, folds, classes and source recording IDs, through the index file of the soundata library. We did not check the licence of that index file. |
+| `us8k` | UrbanSound8K | CC BY-NC 4.0 (Zenodo record 1203745). | Slice names, folds, classes and source recording IDs from the soundata index. I have not verified the licence for that index. |
 | `fsd50k` | FSD50K | CC BY 4.0 for the dataset. Each clip keeps its own Freesound licence (CC0, CC BY, CC BY-NC or Sampling+). | Clip IDs, splits and labels. The clip info file, for uploader keys only. |
 | `clotho` | Clotho v2.1 | Each audio file keeps its Freesound licence. The captions are under Tampere University's non-commercial licence. | Clip names, splits and source recording IDs. The uploader column, for uploader keys only. No caption. |
 | `wavcaps_fs` | WavCaps, FreeSound part | The Hugging Face card says CC BY 4.0. The README says "Only academic uses are allowed". | Freesound recording IDs. The author field, for uploader keys only. No caption or description. |
@@ -27,16 +37,22 @@ SHA-256 of every file.
 | `audiocaps` | AudioCaps | Its README says "free to use for academic purposes only". | YouTube video IDs, start seconds and splits. No caption. |
 | `audioset` | AudioSet | CC BY 4.0. | YouTube video IDs, start seconds, labels and splits. |
 | `vggsound` | VGGSound | CC BY 4.0. | YouTube video IDs, start seconds, labels and splits. |
-| `lists` | Exclusion lists | WavCaps's three lists carry WavCaps's terms. DCASE 2024 published its list of excluded Freesound IDs on the Task 6 page. We did not find a licence for it. | The listed IDs. |
+| `lists` | Exclusion lists | WavCaps's terms cover its three lists. On 21 December 2026 I found no explicit redistribution licence for the DCASE CSV on the [Task 6 page](https://dcase.community/challenge2024/task-automated-audio-captioning) or in the CSV response headers. | Freesound and YouTube IDs. |
 
 ## Academic-only datasets
 
-WavCaps and AudioCaps allow academic use only. The team decided to ship their IDs and split membership in the store,
-and nothing else from them. On the demo page, in screenshots and in the video, their data appears only as counts and
-a few IDs.
+The [WavCaps card](https://huggingface.co/datasets/cvssp/WavCaps/blob/0930ec11ded28fa0eaa910fde2f6fc3538acbeac/README.md)
+lists CC BY 4.0, but its licence section limits use to academic work. The
+[AudioCaps README](https://github.com/cdjkim/audiocaps/blob/d004db3ea1b01cf4fd0347dd8d27db90cadc8809/README.md)
+also limits use to academic work.
 
-A stricter reading is possible: that a hackathon entry is not academic use. The team accepted that risk on 9
-December 2026 and records it here.
+I chose to keep metadata from both datasets in the public store for this personal research project.
+It includes source IDs and split membership, AudioCaps start times, WavCaps exclusion links and
+uploader keys derived from WavCaps FreeSound metadata. Start times for WavCaps AudioSet-SL come from
+AudioSet. The site shows counts and lets readers inspect individual source IDs.
+
+Public distribution in a portfolio may fall outside academic use. I accept that risk for this project.
+The code licence grants no additional rights to the data.
 
 ## The mirror
 
@@ -45,16 +61,16 @@ the three AudioSet CSV files, the VGGSound CSV file and FSD50K's ground-truth ar
 name no person. `crosstalk fetch` checks a mirrored file against the same SHA-256 as the original.
 
 FSD50K's clip info file is not mirrored, because it carries an uploader field. Its Zenodo record is its only source.
+The DCASE list also has no mirror. A fresh rebuild depends on the
+[original CSV address](https://dcase.community/documents/challenge2024/dcase2024_task6_excluded_freesound_ids.csv).
 
 ## Uploader keys
 
-Four datasets name the Freesound user who uploaded a recording. Crosstalk never stores a name. It stores a key: the
-first 12 hex characters of `sha256("crosstalk-v1:" + lowercased name)`. Names do not reach a CSV file, the store, a
-log or the demo page.
+Four datasets name the Freesound user who uploaded a recording. The adapters replace that name with the
+first 12 hex characters of `sha256("crosstalk-v1:" + lowercased name)` before writing the canonical rows.
 
 The keys are not secret. Anyone who holds the public source files can recompute them, and a key links to public
-Freesound IDs, so a person can be found from the store. The keys keep names out of this submission. They do not hide
-anyone.
+Freesound IDs. Someone with that metadata can identify an uploader.
 
 ## The model table
 

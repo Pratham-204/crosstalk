@@ -11,9 +11,9 @@ The page cannot hold the full store, so it gets the part that proves the lead fi
 - all 18 Split nodes, every Model, every ExclusionList (as the target of APPLIED; none of its LISTS edges), and the
   TRAINED_ON, REPORTS, APPLIED and CLEANED_AGAINST edges with their properties.
 
-It holds no Uploader node and no uploader key. It holds no Clotho clip: Clotho clip ids are file names written by
-uploaders, and this project lists them in nothing it publishes. The three Clotho Split nodes stay, so a paper's
-training claim on Clotho is still an edge.
+The shipped store contains 5,929 Clotho clips and 28,682 uploader keys. The browser subgraph omits both.
+Clotho clip IDs contain filenames supplied by uploaders. The three Clotho Split nodes remain so the graph
+can still show which models report training on Clotho.
 
 Four files, all read from the store read-only through crosstalk.store. Rows are sorted, the store is named by file
 name and SHA-256 only, and nothing carries a timestamp, so two exports of one store are identical bytes:

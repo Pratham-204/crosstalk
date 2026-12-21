@@ -99,8 +99,6 @@ own crawl or on data the graph does not hold, say that no count includes it.
 
 ## Work on the code
 
-- Two lanes split the work. Each person edits only their own lane's files. `pyproject.toml`, `schema.md`,
-  `crosstalk/schema.py`, `crosstalk/log.py` and `fixtures/` change only when both agree.
 - Run `pytest -m "not live"` before a pull request. `live` tests need `data/raw/`, a server or the network.
 - A FAIL line from `crosstalk check` or `crosstalk build` is a defect in the code or the data. Never loosen a check or
   a test to make it pass.

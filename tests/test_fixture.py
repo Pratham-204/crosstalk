@@ -1,4 +1,4 @@
-"""The fixture is the seam both lanes test against, so its rows must obey the contract they illustrate."""
+"""Check that the shared fixture rows follow the schema and cover the overlap cases."""
 import csv
 from collections import Counter
 from pathlib import Path
@@ -79,7 +79,6 @@ def test_fixture_cases_are_present():
     assert [r for r in by_split["clotho_dev"] if r.source_id == ""]
     # a split with no rows at all, which the store must still give a Split node
     assert "audioset_balanced" not in by_split
-    # YouTube: an unknown start stays None, and one video sits in a single split (the core rule drops it)
     assert [r for r in by_split["wavcaps_as"] if r.start_s is None]
     videos = Counter(r.source_id for r in all_rows() if r.family == "youtube")
     assert videos["fixtureVidF"] == 1

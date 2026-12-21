@@ -175,7 +175,6 @@ def test_edge_properties(loaded):
 
 
 def test_fallback_rows_apply_only_when_the_main_target_is_not_in_the_store(store, tmp_path):
-    # audioset_strong_train is not a split of this store (cut 4), so its two fallback rows apply.
     table = models_csv(tmp_path, [{**TRAINED, "split": "audioset_strong_train"}])
     load_models(store, table, SPLIT_MAP, "test")
     rows = query(store, "MATCH ()-[e:TRAINED_ON]->(s:Split) WHERE e.edge_id = 21 RETURN s.name AS split, e.coverage AS coverage ORDER BY split")

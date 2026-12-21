@@ -116,4 +116,4 @@ def test_real_files_row_counts():
         "audiocaps_train": 49838, "audiocaps_val": 495, "audiocaps_test": 975, "wavcaps_as": 108317,
     }
     assert all(SPLITS[split].family == "youtube" for split in counts)
-    assert missing_start == 0  # every WavCaps AudioSet-SL video is in an AudioSet table (schema.md s6)
+    assert missing_start == 0

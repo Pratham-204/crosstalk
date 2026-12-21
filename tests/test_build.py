@@ -20,7 +20,6 @@ UNIONS = REPO / "fixtures" / "tiny" / "model_unions.json"
 MODELS = REPO / "fixtures" / "tiny" / "models.csv"
 SPLIT_MAP = REPO / "models" / "split_map.csv"
 
-# What the 16 fixture cases imply: 25 rows, one dropped by the core rule (video F).
 FIXTURE_NODES = {"Split": 18, "Clip": 24, "Recording": 6, "Video": 5, "Uploader": 2, "ExclusionList": 4}
 FIXTURE_EDGES = {"IN_SPLIT": 24, "CUT_FROM": 13, "FROM_VIDEO": 10, "UPLOADED_BY": 4, "LISTS": 2}
 

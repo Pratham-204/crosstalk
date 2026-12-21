@@ -5,6 +5,10 @@
     crosstalk check --only published     print one PASS or FAIL line per number
     crosstalk serve                      HTTP Query API, Bolt and MCP on the store, read-only, loopback only
     crosstalk query "MATCH (n) RETURN count(n)"   one Cypher statement on the store, read-only
+    crosstalk audit --eval esc50 --train fsd50k_train
+                                         count ESC-50 clips that share a recording with FSD50K train
+    crosstalk explain esc50:1-101336-A-30.wav
+                                         trace one clip to its source, other splits and model training claims
     crosstalk model Pengi                what one model's stated training data shares with the benchmarks it reports
     crosstalk clean-manifest --eval esc50 --train fsd50k_train wavcaps_fs > clean.csv
                                          the clips of a split that share no source with the training splits
@@ -197,8 +201,6 @@ def query(argv: list[str]) -> int:
         command += ["--format", args.format]
     return subprocess.run(command + [args.statement], env=relate_env()).returncode
 
-
-# audit and explain read the store through relate-db, read-only, with the query files lane A owns.
 
 QUERIES = REPO_ROOT / "queries"
 AUDIT_QUERY = "queries/07-audit-manifest.cypher"
@@ -425,8 +427,6 @@ def explain(argv: list[str]) -> int:
     return 0
 
 
-# clean-manifest and audit-manifest: design goal 5. crosstalk/manifest.py reads the store and the file.
-
 VIDEO_LEVEL = "For YouTube splits a shared source is the same video, which need not mean the same seconds of audio."
 
 
@@ -558,7 +558,7 @@ def audit_manifest(argv: list[str]) -> int:
 # model reads query 06 through export_page, so the page and the terminal say the same thing.
 
 def _span(low: int, high: int, size: int) -> str:
-    """A model's range by its two named ends (design s10 item 4), never as low and high."""
+    """Show separate counts for confirmed whole splits and all stated splits."""
     from crosstalk.export_page import CONFIRMED_END, STATED_END
 
     if low == high:

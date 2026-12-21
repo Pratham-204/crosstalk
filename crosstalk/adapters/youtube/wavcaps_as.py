@@ -1,7 +1,7 @@
 """WavCaps AudioSet-SL: one row per entry of wavcaps/as_final.json. Captions are dropped.
 
-An entry's `id` is "Y<ytid>.wav" and carries no start. The start is borrowed from the AudioSet segment tables when the
-video appears there, and left empty otherwise, so window-level counts that use it are inferred (schema.md s6).
+An entry's `id` is "Y<ytid>.wav" and carries no start time. If the video appears in AudioSet, use its start
+time to estimate window overlap. Otherwise, leave the start time empty.
 """
 import json
 import re

@@ -121,7 +121,6 @@
   // Models -----------------------------------------------------------------------------------------------------------
   var models = data.models || [];
   var notes = data.notes || {};
-  // A model's range by its two named ends (design s10 item 4). The data keys stay low and high.
   var CONFIRMED = notes.confirmed_end || "confirmed whole splits", STATED = notes.stated_end || "all stated splits";
   function span(low, high, size) {
     if (low === high) return fmt(low) + " of " + fmt(size) + " clips (" + pct(low, size) + ") through " + CONFIRMED + " and " + STATED + " alike";

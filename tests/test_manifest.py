@@ -88,8 +88,6 @@ def test_usage_lists_both_commands(capsys):
     assert "  clean-manifest" in out and "  audit-manifest" in out
 
 
-# The design's own test: goal 5, "Re-auditing it returns zero."
-
 def test_cleaning_then_auditing_reports_zero(capsys, tmp_path):
     clean = tmp_path / "out" / "clean.csv"   # --out makes the folder
     code, out, err = _run(capsys, "clean-manifest", "--eval", "esc50", "--train", *TRAIN, "--out", str(clean))

@@ -142,7 +142,7 @@ def test_every_figure_names_its_query(data):
 
 
 def test_no_names_in_site_data(tmp_path):
-    """A3's raw samples name two uploaders; a store built from them and exported names neither."""
+    """Build from samples with uploader names and check that the page export omits both names."""
     rows_dir, store, out = tmp_path / "rows", tmp_path / "names.rl", tmp_path / "site" / "data.js"
     collect_rows(REPO_ROOT / "tests" / "data" / "freesound", rows_dir, "names",
                  datasets={"esc50", "us8k", "fsd50k", "clotho", "wavcaps_fs"})
@@ -154,8 +154,6 @@ def test_no_names_in_site_data(tmp_path):
         text = path.read_text(encoding="utf-8").lower()
         assert "alice" not in text and "bob_sound" not in text, path
 
-
-# B9: the model view, the worked path's model fields, the strip, the cell clips and the drawn path
 
 def _view(data, name):
     (entry,) = [m for m in data["models"] if m["name"] == name]
@@ -193,8 +191,6 @@ def test_worked_path_model_fields(data, tmp_path):
     on_path = data["worked"][0]["models"]
     assert on_path == [{"model": "M1", "benchmark": "esc50", "reports": True, "low": 2, "high": 3, "benchmark_size": 5},
                        {"model": "M2", "benchmark": "esc50", "reports": True, "low": 1, "high": 1, "benchmark_size": 5}]
-    # Design s10 item 2: the reported number, the training statement, the overlap statement, the caveat and the
-    # exposure type sit beside the count on the page, never as the opening line.
     site = tmp_path / "site"
     shutil.copytree(SITE, site)
     export_page.write_data_js(data, site / "data.js")
@@ -228,7 +224,7 @@ def test_reported_setting_shown(data, tmp_path):
 
 
 def test_range_names(data, tmp_path, capsys):
-    """Design s10 item 4: the two ends are "confirmed whole splits" and "all stated splits", never low and high."""
+    """The page and CLI name the range ends "confirmed whole splits" and "all stated splits"."""
     from crosstalk import cli
 
     words = re.compile(r"\b(low|high)\b", re.I)
@@ -253,14 +249,13 @@ def test_range_names(data, tmp_path, capsys):
 
 
 def test_partial_marked(monkeypatch, tmp_path, capsys):
-    """Plan B9, decision 3: the design's order, then Microsoft CLAP 2023 and GAMA marked partial everywhere."""
+    """The page and CLI use the model display order and mark Microsoft CLAP 2023 and GAMA as partial."""
     from crosstalk import cli
 
     names = ["GAMA", "CAV-MAE", "Microsoft CLAP 2023", "LTU", "Pengi", "AudioLDM-L-Full", "Microsoft CLAP 2022", "Z"]
     assert sorted(names, key=export_page.model_order) == [
         "Pengi", "Microsoft CLAP 2022", "LTU", "AudioLDM-L-Full", "CAV-MAE", "Microsoft CLAP 2023", "GAMA", "Z"]
     assert export_page.PARTIAL_MODELS == {"Microsoft CLAP 2023", "GAMA"}
-    # The fixture's models stand in: M2 marked partial, listed after M1 as GAMA follows the five.
     monkeypatch.setattr(export_page, "MODEL_ORDER", ("M2", "M1"))
     monkeypatch.setattr(export_page, "PARTIAL_MODELS", {"M2"})
     view = collect(FIXTURE)

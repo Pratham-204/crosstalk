@@ -1,13 +1,13 @@
-"""Every surface a judge or an agent uses answers the same questions the same way, on one store, at once.
+"""Compare concurrent queries over HTTP, MCP, Bolt, the CLI, and Python on the same store.
 
 One `relate serve` hosts the HTTP Query API, MCP (streamable HTTP) and Bolt on free loopback ports, read-only, with
 a password made for this run and never printed. Beside it, the relate CLI and relate-db (Python) open the same
 store read-only. The reference answers come from relate-db before the server starts.
 
-The live tests run twice: on the --store option (default fixtures/tiny.rl) and on data/crosstalk.rl, the shipped
-store (B10). On the shipped store they also ask the model gate's question, and run every Cypher block in
-docs/agents.md and docs/browser.md through Bolt, the surface Neo4j Browser uses, checking the count each block's
-comment states. The CLI needs --read-only: a plain open asks for the writer lease, which `serve` holds.
+The live tests use the path passed to `--store` (default `fixtures/tiny.rl`) and the shipped store
+`data/crosstalk.rl`. On the shipped store, they also check the published model exposure count and run the
+Cypher examples in `docs/agents.md` and `docs/browser.md` over Bolt. The CLI needs `--read-only` because
+a plain open requests the writer lease that `serve` holds.
 
 The tests without a server check what an agent starts from: .mcp.json launches and answers on the shipped store, the
 agent files point at files that exist, and serve's connection lines carry no secret.
@@ -193,7 +193,7 @@ def test_each_surface_matches_relate_db(surface, served, store, expected):
 
 @pytest.mark.live
 def test_all_surfaces_at_once(served, store, expected):
-    """The end-of-build gate: MCP, Bolt and a CLI query on one store at the same time, plus HTTP and Python."""
+    """Query the same store concurrently over MCP, Bolt, HTTP, the CLI, and Python."""
     clients = {
         "http": lambda s, p: http_rows(served, s, p),
         "mcp": lambda s, p: mcp_rows(served, s, p),
@@ -245,8 +245,6 @@ def test_served_surfaces_refuse_a_wrong_password(served):
     with pytest.raises(AuthError):
         bolt_rows(wrong, "RETURN 1 AS n", {})
 
-
-# The shipped store, through every surface (B10)
 
 def _shipped_only(store: Path) -> None:
     if store != SHIPPED:
@@ -334,7 +332,7 @@ def test_agent_files_point_at_what_exists():
         for query in re.findall(r"queries/[\w./-]+\.cypher", text):
             assert (REPO_ROOT / query).is_file(), (path.name, query)
         for name in re.findall(r"`((?:docs/)?[\w-]+\.md)`", text):
-            if name != "AI_USE.md":   # B11 writes it
+            if name != "AI_USE.md":
                 assert (REPO_ROOT / name).is_file(), (path.name, name)
     agents = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
     assert "read_cypher" in agents and "get_schema" in agents and "exposure, not effect" in agents
@@ -397,7 +395,7 @@ def test_agents_md_queries_run_through_bolt(served, store):
 
 
 def test_agent_files_name_the_range_ends():
-    """Design s10 item 4: a model's range has two named ends, never "low" and "high" in prose."""
+    """The agent docs name the range ends "confirmed whole splits" and "all stated splits"."""
     for path in (REPO_ROOT / "AGENTS.md", *DOCS):
         text = path.read_text(encoding="utf-8")
         assert not re.search(r"\b(low|high)\b", text, flags=re.I), path.name

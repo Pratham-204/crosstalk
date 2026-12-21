@@ -1,4 +1,4 @@
-"""Every adapter, keyed by dataset. Each lane edits only its own registry; this module only merges the two."""
+"""Freesound and YouTube adapters, keyed by dataset."""
 from crosstalk.adapters.freesound import ADAPTERS as FREESOUND_ADAPTERS
 from crosstalk.adapters.youtube import ADAPTERS as YOUTUBE_ADAPTERS
 

@@ -1,5 +1,5 @@
 {
- "generated_by": "lane A, worked out from fixtures/tiny/rows (zero cells left out)",
+ "generated_by": "Hand-counted from fixtures/tiny/rows (zero cells omitted)",
  "raw_sha256": {},
  "split_sizes": {
   "esc50": 5,

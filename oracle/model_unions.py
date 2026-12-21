@@ -9,7 +9,7 @@ the loader or the queries: it reads the row files with its own CSV code and impo
 - A benchmark item is a clip of the benchmark split. It is affected through a training split when its source (the
   Freesound recording or the YouTube video, as queries 01 and 02 count) also has a clip in that split. A clip with no
   source (Clotho's "Not found") is never affected. A split is never compared with itself.
-- Sources on any exclusion list the model APPLIED are left out of every count (s8 step 6; per edge too, my call).
+- Every count, including each training edge's count, excludes sources on lists the model applied.
 - per_edge: one row per TRAINED_ON edge (a models.csv line and one graph split it maps to) and distinct benchmark the
   model reports, zeros included. edge_id is the models.csv line number, the header being line 1.
 - unions: low is the union over the model's splits where at least one edge is confirmed with coverage full; high is

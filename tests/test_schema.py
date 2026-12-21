@@ -16,7 +16,6 @@ from crosstalk.schema import (
     validate_row,
 )
 
-# split -> (dataset, family, role, matrix_row, matrix_col), copied from the plan's split table.
 EXPECTED_SPLITS = {
     "esc50": ("esc50", "freesound", "benchmark", False, True),
     "us8k": ("us8k", "freesound", "benchmark", False, True),

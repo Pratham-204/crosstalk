@@ -1,6 +1,6 @@
-"""Shared by the YouTube adapters: the AudioSet segment tables, which B1 turns into rows and B2 reads for starts.
+"""Read AudioSet segments and look up start times for WavCaps AudioSet-SL.
 
-Counting and logging reuse lane A's Tally, so both lanes write the same "done" log line.
+YouTube and Freesound adapters share `Tally` for row counts and the "done" log line.
 """
 import csv
 from collections.abc import Iterator
@@ -36,7 +36,7 @@ def segments(path: Path) -> Iterator[Segment]:
 
 
 def audioset_starts(raw_dir: Path, wanted: set[str]) -> dict[str, int]:
-    """ytid -> start for each video in `wanted` that an AudioSet table lists. No video sits in two tables (measured)."""
+    """Look up each requested video's first listed start time in the AudioSet tables."""
     found: dict[str, int] = {}
     for file in AUDIOSET_TABLES.values():
         for segment in segments(raw_dir / "audioset" / file):

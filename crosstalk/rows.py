@@ -1,7 +1,7 @@
 """Canonical rows on disk: one UTF-8 CSV per dataset whose header is exactly the field names.
 
-An empty cell means None for start_s and fold. Both lanes' adapters write through this module, so the files
-cannot drift apart. The recounts in oracle/ read the files with their own code and do not import it.
+An empty cell means `None` for `start_s` and `fold`. Every adapter uses this writer. The recounts in
+`oracle/` read the CSV files independently.
 """
 import csv
 from collections.abc import Iterable

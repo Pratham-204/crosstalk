@@ -60,7 +60,7 @@ def test_models_are_the_table_seven_and_the_three_mitigations(table):
 
 
 def test_k2c_row_is_left_out(table):
-    """Seed line 18, LAION-CLAP (CLAP+K2C Aug.) with VGGSound 46.2, is left out on purpose (schema.md s6)."""
+    """The model table omits the seed's LAION-CLAP K2C augmentation result for VGGSound."""
     _, seed = read(MODELS / "source" / "model-table-seed.csv")
     assert seed[18 - 2]["model"] == "LAION-CLAP (CLAP+K2C Aug.)"
     assert not any("K2C" in row["model"] or row["value"] == "46.2" for row in table)
@@ -88,7 +88,7 @@ def test_trained_on_rows(table, split_map):
 
 
 def test_coverage_overrides_are_ltus_two_quoted_subsets(lines):
-    """schema.md s6: LTU's 500K sample of AudioSet-2M and its WavCaps FreeSound clips under 10 s."""
+    """LTU's coverage overrides mark its 500K AudioSet-2M sample and WavCaps FreeSound clips under 10 s as subsets."""
     overridden = {line: row for line, row in lines.items() if row["coverage"]}
     assert set(overridden) == {70, 80}
     assert all(row["model"] == "LTU" and row["coverage"] == "subset" for row in overridden.values())
@@ -134,7 +134,7 @@ def test_one_overlap_statement_per_model(table):
 
 
 def test_mitigation_rows(table):
-    """Seed lines 19, 22 and 23: APPLIED and CLEANED_AGAINST only, no TRAINED_ON or REPORTS (schema.md s6)."""
+    """Seed lines 19, 22 and 23 describe exclusion measures through APPLIED and CLEANED_AGAINST."""
     edges = {(row["model"], row["role"], row["split"]) for row in table if row["role"] in ("applied", "cleaned_against")}
     assert edges == {
         ("WavCaps HTSAT-BERT", "applied", "ub8k_esc50_vggsound"),
@@ -159,5 +159,5 @@ def test_mitigation_rows(table):
 
 
 def test_no_reported_model_has_a_mitigation_edge(table):
-    """schema.md s6: none of the seven reported models has an APPLIED or CLEANED_AGAINST edge."""
+    """The table records no APPLIED or CLEANED_AGAINST edge for the seven models with reported results."""
     assert not any(row["model"] in TABLE_MODELS and row["role"] in ("applied", "cleaned_against") for row in table)

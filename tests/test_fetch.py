@@ -12,7 +12,6 @@ from crosstalk.fetch import FetchError, Source, fetch, load_sources
 
 REPO = Path(__file__).resolve().parent.parent
 
-# The Raw files table in schema.md: every file A2 downloads, as a path under data/raw/.
 CONTRACT_FILES = {
     "esc50/esc50.csv",
     "esc50/esc50_LICENSE",

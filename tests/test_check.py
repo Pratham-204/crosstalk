@@ -83,7 +83,7 @@ def test_published_constants_cited():
         assert group in ("published-freesound", "published") and key and number > 0 and citation.strip(), key
     assert {key: number for group, key, number, _ in PUBLISHED if group == "published"} == {
         "wavcaps_as x audiocaps_test video": 173,
-        "pengi fsd50k_train x esc50": 399, "pengi fsd50k_train x us8k": 697}   # the model gate's anchors
+        "pengi fsd50k_train x esc50": 399, "pengi fsd50k_train x us8k": 697}
 
 
 def test_check_matrix_both_ways(tmp_path):

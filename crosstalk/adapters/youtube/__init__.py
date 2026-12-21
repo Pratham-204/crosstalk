@@ -1,4 +1,4 @@
-"""Lane B's registry of YouTube adapters, keyed by dataset. B1 adds AudioSet and VGGSound, B2 AudioCaps and WavCaps AS."""
+"""YouTube adapters, keyed by dataset."""
 from collections.abc import Callable, Iterator
 from pathlib import Path
 

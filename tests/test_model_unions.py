@@ -140,7 +140,7 @@ def test_committed_file_drops_what_the_map_drops(committed):
 
 @pytest.mark.live
 def test_committed_file_is_current(committed):
-    """The gate's diff: a fresh recount from build/rows equals the committed file."""
+    """Compare a fresh recount from `build/rows` with the committed file."""
     if not RAW_ROWS.is_dir():
         pytest.skip("build/rows is not built")
     assert recount(RAW_ROWS, REPO_ROOT / "models" / "models.csv", SPLIT_MAP) == {**committed, "rows_dir": RAW_ROWS.as_posix()}

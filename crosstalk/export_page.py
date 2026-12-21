@@ -4,7 +4,7 @@
     python -m crosstalk.export_page --store fixtures/tiny.rl --out site/data.js        the fixture, bannered
 
 The page reads `window.CROSSTALK` from a script file instead of fetching JSON, so it renders from file:// with no
-server. Everything comes from lane A's query files, run read-only through relate-db. The file names the store by its
+server. The exporter runs the queries in `queries/` read-only through relate-db. The file names the store by its
 file name and SHA-256 only, never a local path, and carries no timestamp, so two exports of one store are identical.
 
 Worked paths lead the page. Without --worked, the export picks, for each family, the first clip (by uid) of the
@@ -118,15 +118,11 @@ WHERE t <> e
 OPTIONAL MATCH r = (:Model)-[:TRAINED_ON]->(s)
 RETURN p, q, r"""
 PATH_CAPTIONS = {"Clip": "uid", "Split": "name", "Model": "name", "Recording": "fsid", "Video": "ytid"}
-# Design s10 item 4: the range's two ends are named, not called low and high, because a YouTube row can be an upper
-# bound or no bound. The JSON keys stay low and high: they are data keys, not prose.
 CONFIRMED_END = "confirmed whole splits"
 STATED_END = "all stated splits"
 RANGE_NOTE = ("A benchmark clip counts when it shares a source with a clip of the training data the paper names. "
               f"\"{CONFIRMED_END}\" counts the splits a paper names in full and confirms; \"{STATED_END}\" counts every "
               "split it says it trained on, including partial, unclear and subset claims.")
-# Plan B9 and decision 3: the five models with both sides quoted first, in the design's order, then the two whose
-# training side names a dataset but no split or filter, marked partial. A model not listed follows, by name.
 MODEL_ORDER = ("Pengi", "Microsoft CLAP 2022", "LTU", "AudioLDM-L-Full", "CAV-MAE", "Microsoft CLAP 2023", "GAMA")
 PARTIAL_MODELS = {"Microsoft CLAP 2023", "GAMA"}
 PARTIAL_NOTE = "Partial: the paper names its training datasets but not the split or filter for each."

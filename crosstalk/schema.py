@@ -1,4 +1,4 @@
-"""The contract between the lanes: canonical rows, list rows, and the 18 splits.
+"""Define canonical rows, exclusion-list rows, and the 18 dataset splits.
 
 Every adapter writes `CanonicalRow`s, the build and both recounts read them, and nothing else defines a split.
 The matrix_row and matrix_col flags decide which pairs queries 01 and 02 and the oracle compute, so Relate and

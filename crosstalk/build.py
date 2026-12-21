@@ -12,8 +12,8 @@ oracle/model_unions.json, and the published numbers are checked too. A failed ch
 A build that passes all of it then ships the store: it copies it over data/crosstalk.rl, the store a clone
 explores without building. Only the real rows can pass every group, so no other build changes that file.
 
-The core rule keeps every Freesound clip, every clip in a benchmark or validation split, and a YouTube training
-clip only when its video sits in two or more splits. `Split.size` counts every row before that rule.
+The store keeps every Freesound clip and every benchmark or validation clip. It keeps a YouTube training clip
+only if its video appears in at least two splits. `Split.size` counts all rows before filtering.
 
 relate import guesses an ID column's type from its first rows and cannot be told "string". So every property
 column carries an explicit type, and Video and Uploader nodes use a prefixed `id` column ("v:<ytid>",
@@ -120,7 +120,7 @@ def _read_list_rows(rows_dir: Path) -> Iterator[ListRow]:
 
 
 def _kept(row: CanonicalRow, shared_videos: set[str]) -> bool:
-    """The core rule (design, section 6)."""
+    """Keep a YouTube training clip only if its video appears in at least two splits."""
     if row.family == "freesound" or SPLITS[row.split].role != "training":
         return True
     return row.source_id in shared_videos

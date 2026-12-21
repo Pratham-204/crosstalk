@@ -138,7 +138,7 @@ def test_serve_refuses_all_off_and_a_missing_store(capsys):
 
 
 def test_serve_mcp_over_stdio():
-    """What an MCP host (B10's .mcp.json) runs: JSON-RPC on stdin and stdout, logs on stderr only."""
+    """The MCP server uses stdin and stdout for JSON-RPC and sends logs to stderr."""
     process = subprocess.Popen([sys.executable, "-m", "crosstalk.cli", "serve", "--store", str(FIXTURE), "--mcp", "stdio"],
                                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     messages = [
@@ -180,7 +180,7 @@ def _port_open(port: int) -> bool:
 
 @pytest.mark.live
 def test_serve_hosts_three_surfaces_and_stops_cleanly(tmp_path):
-    conn = open_store(FIXTURE)  # the reference count comes from relate-db: the fixture grows as build steps land
+    conn = open_store(FIXTURE)
     try:
         nodes = conn.execute("MATCH (n) RETURN count(n) AS n").fetchall()[0]["n"]
     finally:
@@ -433,7 +433,7 @@ def test_model_names_each_reported_setting(capsys):
 
 
 def test_model_logs_shown_and_unknown(capsys):
-    """Plan B9: model/shown and model/unknown, each with the run id."""
+    """The model command logs the run ID for known and unknown models."""
     _, _, err = _run(capsys, "model", "M1", "--store", str(FIXTURE))
     events = [json.loads(line) for line in err.splitlines() if line.startswith('{"ts"')]
     assert [(e["stage"], e["event"]) for e in events] == [("model", "shown")] and events[0]["run_id"]

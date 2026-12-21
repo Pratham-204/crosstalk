@@ -61,17 +61,13 @@ PUBLISHED: list[tuple[str, str, int, str]] = [
     ("published-freesound", "fsd50k_val x clotho_eval sound_id", 15, _LAION),
     ("published-freesound", "fsd50k_eval x clotho_eval sound_id", 33, _LAION),
     ("published", "wavcaps_as x audiocaps_test video", 173, "Omni-Embed-Audio, Appendix B"),
-    # The model gate's anchors. Pengi trains on FSD50K, so query 06 must give its edge to fsd50k_train the
-    # count Table 4 prints for that training split.
+    # Pengi trains on FSD50K, so its exposure through fsd50k_train should match Table 4.
     ("published", "pengi fsd50k_train x esc50", 399, _LAION),
     ("published", "pengi fsd50k_train x us8k", 697, _LAION),
 ]
 
-# Tier 2, the uploader hop (query 04) against FSD50K dev, which is these two splits. No paper prints these
-# numbers: they were measured in recon with plain Python, with no graph, so their lines say recon.
 TIER2_TRAIN = ("fsd50k_train", "fsd50k_val")
-_RECON = ("measured in recon with plain Python (overlap-oracle, scripts/hop.py), not from a paper; "
-          "design s7 quotes the numbers")
+_RECON = "Independent count in plain Python before graph import (recon)"
 # (benchmark split, clips, recordings, where the numbers come from)
 TIER2: list[tuple[str, int, int, str]] = [
     ("esc50", 283, 189, _RECON),
